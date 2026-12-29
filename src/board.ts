@@ -52,8 +52,9 @@ export function updateBoard(input:Game) {
     else status(key ? "Ready to build. Usage is measured after linking."
       : "Sketch export works offline. For builds and USB upload, start npm run studio and open the local URL.");
   } catch(err) {
-    el("cpp").textContent="Fix the highlighted project limit to regenerate code.";
-    status((err as Error).message,true);
+    el("cpp").textContent="Board build unavailable. See the message below.";
+    el("cpp").textContent=(err as Error).message;
+    status("Resolve these blocks before building. You can still run simulator-only projects.",true);
   }
   controls();
 }

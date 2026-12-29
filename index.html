@@ -59,7 +59,9 @@
           ></button>
         </nav>
         <div id="coding">
+          <div id="categories" aria-label="Block categories"></div>
           <div id="workspace"></div>
+          <button id="makeData" hidden></button>
           <div class="tools">
             <button id="minus" title="Zoom out" data-icon="minus"></button
             ><button id="fit" title="Fit all blocks" data-icon="fit"></button
@@ -101,7 +103,7 @@
           <strong>Live preview</strong>
           <div class="spacer"></div>
           <span id="state">Ready</span>
-          <button title="Sound on or off" id="sound" data-icon="muted"></button
+          <button title="Sound on or off" id="sound" data-icon="volume"></button
           ><button id="pause" title="Pause or resume" data-icon="pause"></button
           ><button
             id="restart"
@@ -140,6 +142,12 @@
           </div>
           <div class="vents"></div>
         </div>
+        <div id="readout" hidden></div>
+        <form id="askForm" hidden>
+          <label for="reply" id="question"></label>
+          <input id="reply" maxlength="256" autocomplete="off"><button>Send</button>
+        </form>
+        <div id="watch" hidden></div>
         <div class="info">
           <div class="row">
             <strong>Controls</strong>
@@ -152,6 +160,10 @@
             ><span><kbd>↵</kbd> Menu</span>
           </div>
           <p id="hint"></p>
+          <details class="sensorOptions"><summary>Simulator inputs</summary>
+            <label>Username <input id="nickname" maxlength="32" placeholder="Student"></label>
+            <label>Simulated loudness <input id="level" type="range" min="0" max="100" value="0"></label>
+          </details>
         </div>
         <div class="stats">
           <span>OLED <b>128 × 64</b></span

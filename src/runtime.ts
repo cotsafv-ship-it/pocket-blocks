@@ -1,14 +1,48 @@
 // Fixed-storage runtime embedded in each exported sketch. No project text enters this template.
 export const runtime = String.raw`
 struct Pocket {
-  struct Body { int x=60,y=28,vx=0,vy=0; bool visible=false; };
+  struct Body { float x=60,y=28,vx=0,vy=0; bool visible=false; };
   Body pilot, star;
-  int score=0, lives=3, counter=0, scene=0, cue=0, light=0;
+  int score=0, lives=3, scene=0, cue=0, light=0;
+  float counter=0, heading=90, volume=100, pitch=0, vars[16]={};
+  uint32_t timerStart=0, durationMs=100;
+  static constexpr double rad=3.141592653589793/180.0;
+  float bound(float v,float lo,float hi) { return v<lo?lo:v>hi?hi:v; }
+  float safe(double v) { return !isfinite(v)?0:(v>1e9?1e9:v< -1e9?-1e9:v); }
+  float quotient(double x,double y) { return y?safe(x/y):0; }
+  float modulo(double x,double y) {
+    if(!y) return 0;
+    double m=fmod(x,y);
+    return safe(m && ((x<0)!=(y<0))?m+y:m);
+  }
+  float signOf(double v) { return (v>0)-(v<0); }
+  float trig(int fn,double x) {
+    if(fn==2 && fabs(fmod(x,180.0))==90) return 0;
+    return safe(fn==0?sin(x*rad):fn==1?cos(x*rad):tan(x*rad));
+  }
+  float pick(double x,double y) {
+    double lo=fmin(x,y),hi=fmax(x,y);
+    if(floor(lo)==lo && floor(hi)==hi) return safe(lo+roll(int(hi-lo)+1));
+    return safe(lo+(roll(16777216)/16777216.0)*(hi-lo));
+  }
+  float wrap(double v) { return fmod(fmod(v,360.0)+540.0,360.0)-180.0; }
+  void advance(float distance) {
+    pilot.x=safe(pilot.x+sin(heading*rad)*distance);
+    pilot.y=safe(pilot.y-cos(heading*rad)*distance);
+  }
+  void bounce() {
+    if(pilot.x<=0||pilot.x>=120){pilot.vx=-pilot.vx;heading=-heading;}
+    if(pilot.y<=0||pilot.y>=56){pilot.vy=-pilot.vy;heading=wrap(180-heading);}
+  }
+  void play(float hz,float seconds) {
+    cue=volume>0?int(bound(roundf(hz*powf(2,pitch/120)),30,8000)):-1;
+    durationMs=uint32_t(bound(seconds,0.01f,5)*1000+0.5f);
+  }
   bool hud=false, over=false;
   uint32_t frame=0, seed=17;
   uint8_t previous=0, keys=0;
 
-  int clip(int value, int limit) { return value<0 ? 0 : value>limit ? limit : value; }
+  float clip(float value, float limit) { return value<0 ? 0 : value>limit ? limit : value; }
   bool down(int bit) { return keys & (1u<<bit); }
   bool pressed(int bit) { return down(bit) && !(previous & (1u<<bit)); }
   void bounds(Body &b) { b.x=clip(b.x,120); b.y=clip(b.y,56); }
@@ -16,10 +50,10 @@ struct Pocket {
   void scatter(Body &b,bool top) {
     b.visible=true; b.x=roll(121); b.y=top ? (hud?10:0) : roll(57);
   }
-  void place(Body &b,int x,int y) { b.visible=true; b.x=x; b.y=y; }
-  void shift(Body &b,int x,int y) { b.x+=x; b.y+=y; }
-  void velocity(Body &b,int x,int y) { b.vx=x; b.vy=y; }
-  void steer(int x,int y) { shift(pilot,(down(1)-down(0))*x,(down(3)-down(2))*y); }
+  void place(Body &b,float x,float y) { b.visible=true; b.x=clip(x,120); b.y=clip(y,56); }
+  void shift(Body &b,float x,float y) { b.x=safe(b.x+x); b.y=safe(b.y+y); }
+  void velocity(Body &b,float x,float y) { b.vx=bound(x,-8,8); b.vy=bound(y,-8,8); }
+  void steer(float x,float y) { shift(pilot,(down(1)-down(0))*x,(down(3)-down(2))*y); }
 
   // EVENTS
 
@@ -38,7 +72,7 @@ struct Pocket {
     shift(star,star.vx,star.vy);
     bool missed=star.visible && star.y>56;
     bounds(pilot); bounds(star);
-    if (pilot.visible && star.visible && abs(pilot.x-star.x)<8 && abs(pilot.y-star.y)<8)
+    if (pilot.visible && star.visible && fabs(pilot.x-star.x)<8 && fabs(pilot.y-star.y)<8)
       onHit();
     else if (missed) onMiss();
     bounds(pilot); bounds(star);
@@ -116,7 +150,8 @@ struct Pocket {
   void display() {
     digitalWrite(17,!(light&1)); digitalWrite(16,!(light&2)); digitalWrite(25,!(light&4));
 #if PB_HANDHELD
-    if(cue) tone(3,cue,100);
+    if(cue<0) noTone(3);
+    else if(cue>0) tone(3,cue,durationMs);
     draw();
 #endif
   }

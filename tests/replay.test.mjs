@@ -26,6 +26,7 @@ test("native and simulator state match for 720 ticks", t => {
       assert.ok(core.includes("void step("));
       const cpp=`#include <cstdint>
 #include <cstdlib>
+#include <math.h>
 #include <cstdio>
 ${core}
 };
@@ -35,7 +36,7 @@ int main() {
   for(int i=0;i<240;i++) {
     g.step((i*11+3)&127);
     printf("%d %d %d %d %d %d %d %d %d %d %d %d %d %d %d\\n",
-      g.pilot.x,g.pilot.y,g.star.x,g.star.y,g.score,g.lives,g.over,g.counter,
+      int(g.pilot.x),int(g.pilot.y),int(g.star.x),int(g.star.y),g.score,g.lives,g.over,int(g.counter),
       g.light,g.star.visible,g.pilot.visible,int(g.frame),g.cue,g.scene,g.hud);
   }
 }`;

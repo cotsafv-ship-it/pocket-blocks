@@ -1,164 +1,311 @@
-import {
-  profile,
-  type Button,
-  type Game, type Predicate,
-  type Instruction,
-  event,
-} from "./model.ts";
-const { width, height } = profile;
-const body = (visible: boolean) => ({ x: 60, y: 28, vx: 0, vy: 0, visible });
-const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
-/** Deterministic integer simulation. A tick receives the complete held button set. */
+import { artLibrary, event, finite, type Button, type Game, type Instruction } from "./model.ts";
+
+export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
+const scenes=["Plain","Orbit","Hills"];
+const body=(visible:boolean)=>({x:60,y:28,vx:0,vy:0,visible,angle:90,rotation:"don't rotate",
+  costume:visible?6:7,size:100,layer:visible?1:0,fx:new Map<string,number>(),bubble:"",think:false});
+type Actor=ReturnType<typeof body>;
+type Context={actor:Actor;input:string;depth:number};
+type Job={actor:Actor;code:Instruction[];run:Generator<void>};
+export type Cue={hz:number;duration:number;volume:number;pan:number;shape:OscillatorType;stop?:boolean};
+const clip=(v:number,max:number,min=0)=>Math.max(min,Math.min(max,v));
+const text=(v:unknown)=>String(v).slice(0,256);
+const deg=Math.PI/180;
+const angle=(n:number)=>((n%360+540)%360)-180;
+const note:Record<string,number>={ping:880,bloop:220,chirp:600,pop:330,buzz:110,sweep:700};
+
 export class Machine {
-  pilot = body(true);
-  star = body(false);
-  led: string = "off";
-  counter = 0;
-  score = 0;
-  lives = 3;
-  over = false;
-  hud = false;
-  scene = "Plain";
-  frame = 0;
-  sound = "";
-  private seed = 17;
-  private previous = new Set<Button>();
-  private handlers: Instruction[][];
-  constructor(game: Game) {
-    this.handlers = game.stacks
-      .map((s) => s.code)
-      .filter((c) => event(c[0][0]));
+  pilot=body(true); star=body(false); clones:Actor[]=[];
+  led="off"; counter=0; score=0; lives=3; over=false; hud=false; scene="Plain"; frame=0;
+  sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
+  vars=new Map<string,number>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
+  mouse={x:0,y:0,down:false,click:false}; draggable=false;
+  keyboard=new Set<string>(); previousKeys=new Set<string>();
+  loudness=0; answer=""; question:string|null=null; username="Student";
+  private timerStart=0;
+  private seed=17;
+  private keys=new Set<Button>(); private previous=new Set<Button>();
+  private handlers:Instruction[][];
+  private jobs=new Set<Job>();
+  private edges=new Set<Instruction[]>();
+  private budget=1500;
+  private stopped=false;
+  private active?:Job;
+  constructor(game:Game) {
+    this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
     this.dispatch("start");
     this.bounds();
   }
-  private roll(n: number) {
-    this.seed = (Math.imul(this.seed, 1664525) + 1013904223) >>> 0;
-    return (this.seed >>> 8) % n;
+  private roll(n:number) {
+    this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
+    return (this.seed>>>8)%n;
   }
   private bounds() {
-    for (const obj of [this.pilot, this.star]) {
-      obj.x = clamp(obj.x, width - 8);
-      obj.y = clamp(obj.y, height - 8);
+    for(const a of [this.pilot,this.star,...this.clones]) {
+      a.x=clip(finite(a.x),120); a.y=clip(finite(a.y),56);
     }
   }
-  private dispatch(
-    phase: "start" | "step" | "hit" | "miss",
-    keys = new Set<Button>(),
-  ) {
-    for (const handler of this.handlers) {
-      const head = handler[0];
-      if (this.over) return;
-      const match =
-        phase !== "step"
-          ? head[0] === phase
-          : head[0] === "tick" ||
-            (head[0] === "every" && this.frame % head[1] === 0) ||
-            (head[0] === "held" && keys.has(head[1])) ||
-            (head[0] === "press" &&
-              keys.has(head[1]) &&
-              !this.previous.has(head[1]));
-      if (!match) continue;
-      for (let index = 1; index < handler.length; index++) {
-        const instruction = handler[index];
-        this.execute(instruction, keys);
-        if (this.over) return;
-      }
-    }
+  private key(name:string) {return name==="any"?this.keyboard.size>0:this.keyboard.has(name);}
+  private list(name:string) {
+    if(!this.lists.has(name))this.lists.set(name,[]);
+    return this.lists.get(name)!;
   }
-  private test(p: Predicate | null, keys: Set<Button>) {
-    if (!p) return false;
-    if (p[0] === "pressed") return keys.has(p[1]);
-    if (!p[3]) return false;
-    const v = {counter:this.counter, score:this.score, lives:this.lives,
-      "Pilot x":this.pilot.x, "Pilot y":this.pilot.y}[p[3][1]];
-    return p[1] === "=" ? v === p[2] : p[1] === ">" ? v > p[2] : v < p[2];
+  private target(name:string) {return name==="Star"?this.star:name==="Pilot"?this.pilot:this.mouse;}
+  private destination(name:string) {
+    return name==="random position"?{x:this.roll(121),y:this.roll(57)}:this.target(name);
   }
-  private execute(i: Instruction, keys: Set<Button>) {
-    const target = (name: string) => (name === "Star" ? this.star : this.pilot);
-    const delta = (a: Button, b: Button) =>
-      Number(keys.has(a)) - Number(keys.has(b));
-    switch (i[0]) {
-      case "led": this.led = i[1]; break;
-      case "set": this.counter = i[1]; break;
-      case "add": this.counter = Math.min(999, Math.max(-999, this.counter + i[1])); break;
-      case "branch":
-      case "repeat": {
-        const body = i[0] === "branch" ? (this.test(i[1], keys) ? i[2] : i[3]) : i[2];
-        const n = i[0] === "repeat" ? i[1] : 1;
-        for (let j = 0; j < n; j++) for (const child of body) {
-          this.execute(child, keys);
-          if (this.over) return;
+  get timer() {return finite((this.frame-this.timerStart)/30);}
+  // Values are evaluated left to right. Only arithmetic is rounded to float32.
+  value(v:unknown,c:Context={actor:this.pilot,input:"",depth:0}):number|string|boolean {
+    if(!Array.isArray(v))return typeof v==="number"?finite(v):typeof v==="string"?v:false;
+    const [op,a,b]=v as Instruction, p=c.actor;
+    const num=(x:unknown)=>finite(Number(this.value(x,c)));
+    const str=(x:unknown)=>text(this.value(x,c));
+    const item=(index:number)=>Math.round(index)-1;
+    switch(op){
+      case "pressed":return this.keys.has(a);
+      case "read":return a==="Pilot x"?this.pilot.x:a==="Pilot y"?this.pilot.y:a==="score"?this.score:a==="lives"?this.lives:this.counter;
+      case "variable":return this.vars.get(a)??0;
+      case "number":return num(a);
+      case "x":return p.x; case "y":return p.y; case "direction":return p.angle;
+      case "size":return p.size; case "volume":return this.volume;
+      case "timer":return this.timer; case "loud":return this.loudness;
+      case "key":return this.key(a);
+      case "mouse":return this.mouse.down;case "mx":return this.mouse.x;case "my":return this.mouse.y;
+      case "distance":return finite(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
+      case "touching":return a==="edge"?p.x<=0||p.x>=120||p.y<=0||p.y>=56:
+        a==="Star"?this.star.visible&&Math.abs(p.x-this.star.x)<8&&Math.abs(p.y-this.star.y)<8:this.onMouse(p);
+      case "colour":return this.touchColours(p,null,str(a));
+      case "colours":return this.touchColours(p,str(a),str(b));
+      case "answer":return this.answer; case "user":return this.username;
+      case "days":return (Date.now()-Date.UTC(2000,0,1))/86400000;
+      case "current":{const d=new Date();return ({year:d.getFullYear(),month:d.getMonth()+1,date:d.getDate(),
+        "day of week":d.getDay()+1,hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()} as Record<string,number>)[a];}
+      case "attribute":{const t=b==="Pilot"?this.pilot:this.star;
+        return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":costumes[t.costume],
+          "costume number":t.costume+1,size:t.size,volume:this.volume} as Record<string,string|number>)[a];}
+      case "costumeInfo":return a==="name"?costumes[p.costume]:p.costume+1;
+      case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
+      case "argument":return c.input;
+      case "list":return text(this.list(a).join(" "));
+      case "item":return this.list(b)[item(num(a))]??"";
+      case "index":return this.list(b).indexOf(str(a))+1;
+      case "count":return this.list(a).length;
+      case "includes":return this.list(a).includes(str(b));
+      case "join":return text(str(a)+str(b));
+      case "letter":return [...str(b)][item(num(a))]??"";
+      case "length":return [...str(a)].length;
+      case "contains":return str(a).toLowerCase().includes(str(b).toLowerCase());
+      case "and":return Boolean(this.value(a,c)&&this.value(b,c));
+      case "or":return Boolean(this.value(a,c)||this.value(b,c));
+      case "not":return !this.value(a,c);
+      case "compare":{if(!v[3])return false;const x=num(v[3]),y=num(b);return a==="="?x===y:a===">"?x>y:x<y;}
+      case "pi":return finite(Math.PI);
+      case "round":return Math.round(num(a));
+      case "math":{
+        const x=num(b);
+        switch(a) {
+          case "abs":return Math.abs(x); case "floor":return Math.floor(x);case "ceiling":return Math.ceil(x);
+          case "sqrt":return finite(Math.sqrt(x));case "sin":return finite(Math.sin(x*deg));case "cos":return finite(Math.cos(x*deg));
+          case "tan":return Math.abs(x%180)===90?0:finite(Math.tan(x*deg));
+          case "asin":return finite(Math.asin(x)/deg);case "acos":return finite(Math.acos(x)/deg);case "atan":return finite(Math.atan(x)/deg);
+          case "ln":return finite(Math.log(x));case "log":return finite(Math.log10(x));
+          case "e ^":return finite(Math.exp(x));case "10 ^":return finite(10**x);
+          case "truncate":return Math.trunc(x);case "sign":return Math.sign(x);
         }
-        break;
       }
-      case "place":
-        Object.assign(target(i[1]), { x: i[2], y: i[3], visible: true });
-        break;
-      case "move":
-        target(i[1]).x += i[2];
-        target(i[1]).y += i[3];
-        break;
-      case "drift":
-        target(i[1]).vx = i[2];
-        target(i[1]).vy = i[3];
-        break;
-      case "scatter":
-        Object.assign(target(i[1]), {
-          visible: true,
-          x: this.roll(width - 7),
-          y: i[2] === "top" ? (this.hud ? 10 : 0) : this.roll(height - 7),
-        });
-        break;
-      case "steer":
-        if (i[1] !== "↑ ↓") this.pilot.x += delta("Right", "Left") * i[2];
-        if (i[1] !== "← →") this.pilot.y += delta("Down", "Up") * i[2];
-        break;
-      case "scene":
-        this.scene = i[1];
-        break;
-      case "show":
-        target(i[2]).visible = i[1] === "show";
-        break;
-      case "hud":
-        this.hud = i[1] === "on";
-        break;
-      case "tone":
-        this.sound = i[1];
-        break;
-      case "score":
-        this.score = clamp(this.score + i[1], 999);
-        break;
-      case "life":
-        this.lives = clamp(this.lives + i[1], 9);
-        this.over = this.lives === 0;
-        break;
-      case "end":
-        this.over = true;
+    }
+    const x=num(a),y=num(b);
+    switch(op){
+      case "plus":return finite(x+y);case "minus":return finite(x-y);
+      case "times":return finite(x*y);case "divide":return finite(x/y);
+      case "mod":return y?finite(x%y && Math.sign(x)!==Math.sign(y)?x%y+y:x%y):0;
+      case "min":return Math.min(x,y);case "max":return Math.max(x,y);case "pow":return finite(x**y);
+      case "random":{const low=Math.min(x,y),high=Math.max(x,y);
+        return Number.isInteger(x)&&Number.isInteger(y)?finite(low+this.roll(high-low+1)):
+          finite(low+this.roll(16777216)/16777216*(high-low));}
+      case "gt":return x>y;case "lt":return x<y;case "eq":return x===y;
+      case "gte":return x>=y;case "lte":return x<=y;case "ne":return x!==y;
+      default:throw Error("Unknown reporter "+op);
     }
   }
-  step(keys: Set<Button>) {
-    if (this.over) return;
-    this.frame++;
-    this.sound = "";
-    this.dispatch("step", keys);
-    this.previous = new Set(keys);
-    if (this.over) return;
-    const p = this.pilot,
-      s = this.star;
-    for (const b of [p, s]) {
-      b.x += b.vx;
-      b.y += b.vy;
+  private onMouse(p:Actor) {return this.mouse.x>=p.x&&this.mouse.x<p.x+8&&this.mouse.y>=p.y&&this.mouse.y<p.y+8;}
+  // Packed colour samples for the previous frame, populated by the renderer.
+  contacts=new Map<Actor,Set<string>>();
+  private touchColours(p:Actor,own:string|null,other:string) {
+    const samples=this.contacts.get(p);
+    return !!samples && [...samples].some(pair=>pair.endsWith("/"+other.toLowerCase())&&(!own||pair.startsWith(own.toLowerCase()+"/")));
+  }
+  private resume(j:Job) {
+    if(this.over||this.stopped||!this.jobs.has(j)||this.budget<=0)return;
+    const prev=this.active;this.active=j;
+    if(j.run.next().done)this.jobs.delete(j);
+    this.active=prev;
+  }
+  private dispatch(phase:string,name="",actor=this.pilot,depth=0) {
+    const started:Job[]=[];
+    if(depth>8)return started;
+    for(const code of this.handlers){
+      if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)break;
+      const [op,a,b]=code[0];
+      let match=op===phase;
+      if(phase==="step") {
+        match=op==="tick" || op==="every" && this.frame%clip(Math.round(Number(this.value(a))),900,1)===0 ||
+          op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
+          op==="keyEvent"&&this.key(a)&&!(a==="any"?this.previousKeys.size:this.previousKeys.has(a)) ||
+          op==="click"&&this.mouse.click&&this.onMouse(actor)&&actor.visible;
+        if(op==="above"){
+          const high=(a==="timer"?this.timer:this.loudness)>Number(this.value(b));
+          match=high&&!this.edges.has(code);
+          if(high)this.edges.add(code);else this.edges.delete(code);
+        }
+      }
+      if(!match || ((phase==="receive"||phase==="sceneEvent")&&a!==name))continue;
+      if([...this.jobs].some(j=>j.code===code&&j.actor===actor))continue;
+      const j={code,actor,run:this.script(code.slice(1),{actor,input:"",depth})};
+      started.push(j);this.jobs.add(j);this.resume(j);
     }
-    const missed = s.visible && s.y > height - 8;
+    return started;
+  }
+  private *script(code:Instruction[],ctx:Context):Generator<void> {
+    const p=ctx.actor;
+    const num=(x:unknown)=>finite(Number(this.value(x,ctx)));
+    const str=(x:unknown)=>text(this.value(x,ctx));
+    const frames=(x:unknown)=>clip(Math.round(num(x)*30),108000,1);
+    const dest=(name:string)=>name==="Star"?this.star:p;
+    const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
+    for(const [op,a,b,d] of code){
+      if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
+      if(--this.budget<=0)yield;
+      switch(op){
+        case "if":case "branch":yield* this.script(this.value(a,ctx)?b:d??[],ctx);break;
+        case "repeat":{const n=clip(Math.round(num(a)),16,1);for(let i=0;i<n&&!this.over;i++)yield* this.script(b,ctx);break;}
+        case "forever":case "until":
+          while(!this.over && (op==="forever"||!this.value(a,ctx))){
+            yield* this.script(op==="forever"?a:b,ctx);yield;
+          }break;
+        case "waitUntil":while(!this.value(a,ctx))yield;break;
+        case "wait":for(let n=frames(a);n>0;n--)yield;break;
+        case "stop":
+          if(a==="all"){this.jobs.clear();this.stopped=true;return;}
+          if(a==="this script"){this.jobs.delete(this.active);return;}
+          for(const j of this.jobs)if(j!==this.active&&j.actor===p)this.jobs.delete(j);
+          break;
+        case "call":{
+          const fn=this.handlers.find(s=>s[0][0]==="define"&&s[0][1]===a);
+          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:str(b),depth:ctx.depth+1});
+          break;
+        }
+        case "broadcast":case "sendWait":{
+          const jobs=this.dispatch("receive",a,this.pilot,ctx.depth+1);
+          if(op==="sendWait")while(jobs.some(j=>this.jobs.has(j)))yield;
+          break;
+        }
+        case "clone":if(this.clones.length<16){
+          const src=a==="Star"?this.star:p;
+          const child={...src,fx:new Map(src.fx)};
+          this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
+        }break;
+        case "removeClone":if(this.clones.includes(p)){
+          this.clones.splice(this.clones.indexOf(p),1);
+          for(const j of this.jobs)if(j.actor===p)this.jobs.delete(j);
+          return;
+        }break;
+        case "set":this.counter=num(a);break;
+        case "add":this.counter=finite(this.counter+num(a));break;
+        case "assign":case "increment":this.vars.set(a,finite((op==="assign"?0:this.vars.get(a)??0)+num(b)));break;
+        case "showVar":case "showList":this.monitors.add((op==="showVar"?"v":"l")+a);break;
+        case "hideVar":case "hideList":this.monitors.delete((op==="hideVar"?"v":"l")+a);break;
+        case "append":if(this.list(b).length<128)this.list(b).push(str(a));break;
+        case "clear":this.list(a).length=0;break;
+        case "delete":{const i=Math.round(num(a))-1;if(i>=0)this.list(b).splice(i,1);break;}
+        case "insert":{const i=Math.round(num(b))-1,l=this.list(d);if(i>=0&&i<=l.length&&l.length<128)l.splice(i,0,str(a));break;}
+        case "replace":{const i=Math.round(num(a))-1,l=this.list(b);if(i>=0&&i<l.length)l[i]=str(d);break;}
+        case "led":this.led=a;break;
+        case "place":Object.assign(dest(a),{x:clip(num(b),120),y:clip(num(d),56),visible:true});break;
+        case "move":dest(a).x=finite(dest(a).x+num(b));dest(a).y=finite(dest(a).y+num(d));break;
+        case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
+        case "scatter":Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
+        case "steer":{const speed=clip(num(b),8,1);
+          if(a!=="↑ ↓")p.x=finite(p.x+delta("Right","Left")*speed);
+          if(a!=="← →")p.y=finite(p.y+delta("Down","Up")*speed);break;}
+        case "steps":{const distance=num(a);
+          p.x=finite(p.x+Math.sin(p.angle*deg)*distance);p.y=finite(p.y-Math.cos(p.angle*deg)*distance);break;}
+        case "right":case "left":p.angle=finite(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
+        case "point":p.angle=finite(angle(num(a)));break;
+        case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
+        case "go":{const {x,y}=this.destination(a);p.x=x;p.y=y;break;}
+        case "goXY":p.x=num(a);p.y=num(b);break;
+        case "glide":case "glideXY":{
+          const n=frames(a),fromX=p.x,fromY=p.y;
+          const {x,y}=op==="glide"?this.destination(b):{x:num(b),y:num(d)};
+          for(let i=1;i<=n;i++){yield;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
+          break;
+        }
+        case "rotation":p.rotation=a;break;
+        case "changex":p.x=finite(p.x+num(a));break;case "changey":p.y=finite(p.y+num(a));break;
+        case "setx":p.x=num(a);break;case "sety":p.y=num(a);break;
+        case "bounce":
+          if(p.x<=0||p.x>=120){p.vx=-p.vx;p.angle=-p.angle;}
+          if(p.y<=0||p.y>=56){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
+        case "scene":case "sceneWait":case "nextScene":{
+          this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%3]:a;
+          const jobs=this.dispatch("sceneEvent",this.scene,this.pilot,ctx.depth+1);
+          if(op==="sceneWait")while(jobs.some(j=>this.jobs.has(j)))yield;
+          break;
+        }
+        case "show":dest(b).visible=a==="show";break;
+        case "reveal":case "hide":p.visible=op==="reveal";break;
+        case "say":case "think":case "sayFor":case "thinkFor":
+          p.bubble=str(a);p.think=op.startsWith("think");
+          if(op.endsWith("For")){for(let n=frames(b);n>0;n--)yield;p.bubble="";}break;
+        case "costume":p.costume=costumes.indexOf(a);break;
+        case "nextCostume":p.costume=(p.costume+1)%costumes.length;break;
+        case "grow":case "sizeTo":p.size=clip((op==="grow"?p.size:0)+num(a),500,10);break;
+        case "effect":case "changeEffect":p.fx.set(a,clip((op==="effect"?0:p.fx.get(a)??0)+num(b),1000,-1000));break;
+        case "clearEffects":p.fx.clear();break;
+        case "layer":p.layer=(a==="front"?Math.max:Math.min)(...[this.star,this.pilot,...this.clones].map(a=>a.layer))+(a==="front"?1:-1);break;
+        case "layers":p.layer+=Math.round(num(b))*(a==="forward"?1:-1);break;
+        case "drag":this.draggable=a==="draggable";break;
+        case "ask":while(this.question!==null)yield;this.question=str(a);while(this.question!==null)yield;break;
+        case "resetTimer":this.timerStart=this.frame;break;
+        case "hud":this.hud=a==="on";break;
+        case "score":this.score=clip(this.score+Math.trunc(num(a)),999);break;
+        case "life":this.lives=clip(this.lives+clip(Math.trunc(num(a)),9,-9),9);this.over=!this.lives;break;
+        case "end":this.over=true;return;
+        case "volumeTo":case "volumeBy":this.volume=clip((op==="volumeBy"?this.volume:0)+num(a),100);break;
+        case "soundFx":case "effectBy":{
+          const prop=a==="pitch"?"pitch":"pan", max=prop==="pitch"?360:100;
+          this[prop]=clip((op==="effectBy"?this[prop]:0)+num(b),max,-max);break;
+        }
+        case "resetFx":this.pitch=this.pan=0;break;
+        case "silence":this.sound="";this.audio=[{stop:true,hz:0,duration:0,volume:0,pan:0,shape:"sine"}];break;
+        case "beep":case "tone":case "soundWait":{
+          const hz=clip(Math.round((op==="beep"?num(a):note[a])*2**(this.pitch/120)),8000,30);
+          const duration=op==="beep"?clip(num(b),5,0.01):0.1;
+          this.sound=op==="beep"?"beep":a;
+          if(this.audio.length<32)this.audio.push({hz,duration,pan:this.pan,volume:this.volume,
+            shape:a==="buzz"?"sawtooth":a==="pop"?"sine":a==="sweep"?"triangle":"square"});
+          if(op==="soundWait")for(let n=Math.ceil(duration*30);n>0;n--)yield;
+          break;
+        }
+        default:throw Error("Unknown action "+op);
+      }
+    }
+  }
+  step(keys:Set<Button>) {
+    if(this.over||this.stopped)return;
+    this.frame++;this.keys=keys;this.budget=1500;this.sound="";this.audio=[];
+    for(const job of [...this.jobs])this.resume(job);
+    this.dispatch("step");
+    this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;
+    if(this.over||this.stopped)return;
+    const p=this.pilot,s=this.star;
+    for(const a of [p,s,...this.clones]){a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);}
+    const missed=s.visible&&s.y>56;
     this.bounds();
-    if (
-      p.visible &&
-      s.visible &&
-      Math.abs(p.x - s.x) < 8 &&
-      Math.abs(p.y - s.y) < 8
-    )
-      this.dispatch("hit", keys);
-    else if (missed) this.dispatch("miss", keys);
+    if(p.visible&&s.visible&&Math.abs(p.x-s.x)<8&&Math.abs(p.y-s.y)<8)this.dispatch("hit");
+    else if(missed)this.dispatch("miss");
     this.bounds();
   }
 }

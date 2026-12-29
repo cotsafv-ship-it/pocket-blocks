@@ -28,106 +28,215 @@ export const colors = {
   Sensing: "#37a5ca",
   Operators: "#43ae51",
   Variables: "#ed8015",
+  Lists: "#e26729",
+  "My Blocks": "#e75571",
   Board: "#137c99",
 };
-type Field = readonly string[] | { min: number; max: number; value: number };
-type Spec = {
-  group: keyof typeof colors;
-  label: string;
-  fields: readonly Field[];
-};
-const num = (value: number, min = -128, max = 128) => ({ min, max, value });
-const targets = ["Pilot", "Star"] as const;
+// [category, block text, arguments, shape, native support]. Numbers and
+// plain strings are editable reporter sockets. @ names are direct fields.
+// ? is a Boolean, ~ a nullable legacy numeric input, {} a statement chain.
+export type Slot = number | string | readonly string[] | {value:number;min:number;max:number};
+type Spec = readonly [keyof typeof colors,string,readonly Slot[],string,boolean];
 export const specs = {
-  led: { group: "Board", label: "set RGB light to %1",
-    fields: [["red","green","blue","yellow","cyan","purple","white","off"]] },
-  repeat: { group: "Control", label: "repeat %1", fields: [num(3, 1, 16)] },
-  branch: { group: "Control", label: "if %1 then", fields: [] },
-  pressed: { group: "Sensing", label: "button %1 down?", fields: [buttons] },
-  compare: { group: "Operators", label: "%1 %2 %3", fields: [["<","=",">"], num(5,-999,999)] },
-  read: { group: "Variables", label: "%1", fields: [["counter","score","lives","Pilot x","Pilot y"]] },
-  set: { group: "Variables", label: "set counter to %1", fields: [num(0,-999,999)] },
-  add: { group: "Variables", label: "change counter by %1", fields: [num(1)] },
-  start: { group: "Events", label: "when game starts", fields: [] },
-  tick: { group: "Events", label: "every frame", fields: [] },
-  held: { group: "Events", label: "while %1 held", fields: [buttons] },
-  press: { group: "Events", label: "when %1 pressed", fields: [buttons] },
-  hit: { group: "Events", label: "when Pilot touches Star", fields: [] },
-  miss: { group: "Events", label: "when Star falls out", fields: [] },
-  every: {
-    group: "Events",
-    label: "every %1 frames",
-    fields: [num(30, 1, 900)],
-  },
-  steer: {
-    group: "Motion",
-    label: "move Pilot %1 speed %2",
-    fields: [["D-pad", "← →", "↑ ↓"], num(2, 1, 8)],
-  },
-  place: {
-    group: "Motion",
-    label: "put %1 at x %2 y %3",
-    fields: [targets, num(60, 0, 120), num(28, 0, 56)],
-  },
-  move: {
-    group: "Motion",
-    label: "move %1 by x %2 y %3",
-    fields: [targets, num(1), num(0)],
-  },
-  drift: {
-    group: "Motion",
-    label: "velocity of %1 x %2 y %3",
-    fields: [targets, num(0, -8, 8), num(1, -8, 8)],
-  },
-  scatter: {
-    group: "Motion",
-    label: "send %1 to %2",
-    fields: [targets, ["anywhere", "top"]],
-  },
-  scene: {
-    group: "Looks",
-    label: "background %1",
-    fields: [["Orbit", "Plain", "Hills"]],
-  },
-  show: { group: "Looks", label: "%1 %2", fields: [["show", "hide"], targets] },
-  score: { group: "Game", label: "change score by %1", fields: [num(1)] },
-  life: {
-    group: "Game",
-    label: "change lives by %1",
-    fields: [num(-1, -9, 9)],
-  },
-  hud: { group: "Game", label: "score and lives %1", fields: [["on", "off"]] },
-  end: { group: "Game", label: "end game", fields: [] },
-  tone: {
-    group: "Sound",
-    label: "play %1",
-    fields: [["chirp", "bloop", "ping"]],
-  },
-} as const satisfies Record<string, Spec>;
-export type Op = keyof typeof specs;
-type Value<T> = T extends readonly string[] ? T[number] : number;
-type Params<T> = { -readonly [K in keyof T]: Value<T[K]> };
-type Simple = {
-  [K in Op]: [K, ...Params<(typeof specs)[K]["fields"]>];
-};
-export type Predicate = Simple["pressed"] |
-  ["compare", "<"|"="|">", number, Simple["read"] | null];
-export type Instruction =
-  | Simple[Exclude<Op, "branch"|"compare"|"repeat">]
-  | Predicate
-  | ["repeat", number, Instruction[]]
-  | ["branch", Predicate | null, Instruction[], Instruction[]];
-export function output(op: Op) {
-  if (op === "pressed" || op === "compare") return "Boolean";
-  if (op === "read") return "Number";
-  return null;
+  steps: ["Motion","move %1 steps",[10],"",true],
+  right: ["Motion","turn ↻ %1 degrees",[15],"",true],
+  left: ["Motion","turn ↺ %1 degrees",[15],"",true],
+  go: ["Motion","go to %1",[["random position","mouse-pointer","Star"]],"",false],
+  goXY: ["Motion","go to x %1 y %2",[60,28],"",true],
+  glide: ["Motion","glide %1 secs to %2",[1,["random position","mouse-pointer","Star"]],"",false],
+  glideXY: ["Motion","glide %1 secs to x %2 y %3",[1,60,28],"",false],
+  point: ["Motion","point in direction %1",[90],"",true],
+  towards: ["Motion","point towards %1",[["mouse-pointer","Star"]],"",false],
+  changex: ["Motion","change x by %1",[10],"",true],
+  setx: ["Motion","set x to %1",[0],"",true],
+  changey: ["Motion","change y by %1",[10],"",true],
+  sety: ["Motion","set y to %1",[0],"",true],
+  bounce: ["Motion","if on edge, bounce",[],"",true],
+  rotation: ["Motion","set rotation style %1",[["left-right","all around","don't rotate"]],"",false],
+  x: ["Motion","x position",[],"Number",true],
+  y: ["Motion","y position",[],"Number",true],
+  direction: ["Motion","direction",[],"Number",true],
+  steer: ["Motion","move Pilot %1 speed %2",[["D-pad","← →","↑ ↓"],{"value":2,"min":1,"max":8}],"",true],
+  place: ["Motion","put %1 at x %2 y %3",[["Pilot","Star"],{"value":60,"min":0,"max":120},{"value":28,"min":0,"max":56}],"",true],
+  move: ["Motion","move %1 by x %2 y %3",[["Pilot","Star"],1,0],"",true],
+  drift: ["Motion","velocity of %1 x %2 y %3",[["Pilot","Star"],{"value":0,"min":-8,"max":8},{"value":1,"min":-8,"max":8}],"",true],
+  scatter: ["Motion","send %1 to %2",[["Pilot","Star"],["anywhere","top"]],"",true],
+  sayFor: ["Looks","say %1 for %2 seconds",["Hello!",2],"",false],
+  say: ["Looks","say %1",["Hello!"],"",false],
+  thinkFor: ["Looks","think %1 for %2 seconds",["Hmm…",2],"",false],
+  think: ["Looks","think %1",["Hmm…"],"",false],
+  costume: ["Looks","switch costume to %1",[["Ship","Star","Cat","Bot","Gem","Bug","Pilot art","Star art"]],"",false],
+  nextCostume: ["Looks","next costume",[],"",false],
+  scene: ["Looks","switch backdrop to %1",[["Orbit","Plain","Hills"]],"",true],
+  sceneWait: ["Looks","switch backdrop to %1 and wait",[["Orbit","Plain","Hills"]],"",false],
+  nextScene: ["Looks","next backdrop",[],"",true],
+  grow: ["Looks","change size by %1",[10],"",false],
+  sizeTo: ["Looks","set size to %1 %",[100],"",false],
+  changeEffect: ["Looks","change %1 effect by %2",[["colour","fisheye","whirl","pixelate","mosaic","brightness","ghost"],25],"",false],
+  effect: ["Looks","set %1 effect to %2",[["colour","fisheye","whirl","pixelate","mosaic","brightness","ghost"],0],"",false],
+  clearEffects: ["Looks","clear graphic effects",[],"",false],
+  reveal: ["Looks","show",[],"",true],
+  hide: ["Looks","hide",[],"",true],
+  show: ["Looks","%1 %2",[["show","hide"],["Pilot","Star"]],"",true],
+  layer: ["Looks","go to %1 layer",[["front","back"]],"",false],
+  layers: ["Looks","go %1 %2 layers",[["forward","backward"],1],"",false],
+  costumeInfo: ["Looks","costume %1",[["number","name"]],"String",false],
+  backdrop: ["Looks","backdrop %1",[["number","name"]],"String",false],
+  size: ["Looks","size",[],"Number",false],
+  soundWait: ["Sound","play sound %1 until done",[["ping","bloop","chirp","pop","buzz","sweep"]],"",false],
+  tone: ["Sound","start sound %1",[["ping","bloop","chirp","pop","buzz","sweep"]],"",true],
+  beep: ["Sound","play %1 Hz for %2 seconds",[440,0.25],"",true],
+  silence: ["Sound","stop all sounds",[],"",true],
+  effectBy: ["Sound","change %1 effect by %2",[["pitch","pan"],10],"",true],
+  soundFx: ["Sound","set %1 effect to %2",[["pitch","pan"],100],"",true],
+  resetFx: ["Sound","clear sound effects",[],"",true],
+  volumeBy: ["Sound","change volume by %1",[-10],"",true],
+  volumeTo: ["Sound","set volume to %1 %",[100],"",true],
+  volume: ["Sound","volume",[],"Number",true],
+  start: ["Events","when ⚑ clicked",[],"hat",true],
+  keyEvent: ["Events","when %1 key pressed",[["space","up arrow","down arrow","left arrow","right arrow","any","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"]],"hat",false],
+  click: ["Events","when this sprite clicked",[],"hat",false],
+  sceneEvent: ["Events","when backdrop switches to %1",[["Orbit","Plain","Hills"]],"hat",false],
+  above: ["Events","when %1 > %2",[["loudness","timer"],10],"hat",false],
+  receive: ["Events","when I receive %1",["@message1"],"hat",false],
+  broadcast: ["Events","broadcast %1",["@message1"],"",false],
+  sendWait: ["Events","broadcast %1 and wait",["@message1"],"",false],
+  tick: ["Events","every frame",[],"hat",true],
+  held: ["Events","while %1 held",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
+  press: ["Events","when %1 pressed",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
+  hit: ["Events","when Pilot touches Star",[],"hat",true],
+  miss: ["Events","when Star falls out",[],"hat",true],
+  every: ["Events","every %1 frames",[{"value":30,"min":1,"max":900}],"hat",true],
+  wait: ["Control","wait %1 seconds",[1],"",false],
+  repeat: ["Control","repeat %1",[{"value":3,"min":1,"max":16},"{}"],"",true],
+  forever: ["Control","forever",["{}"],"",false],
+  if: ["Control","if %1 then",["?","{}"],"",true],
+  branch: ["Control","if %1 then",["?","{}","{}"],"",true],
+  waitUntil: ["Control","wait until %1",["?"],"",false],
+  until: ["Control","repeat until %1",["?","{}"],"",false],
+  stop: ["Control","stop %1",[["all","this script","other scripts in sprite"]],"",false],
+  cloneStart: ["Control","when I start as a clone",[],"hat",false],
+  clone: ["Control","create clone of %1",[["myself","Star"]],"",false],
+  removeClone: ["Control","delete this clone",[],"",false],
+  touching: ["Sensing","touching %1 ?",[["mouse-pointer","edge","Star"]],"Boolean",false],
+  colour: ["Sensing","touching colour %1 ?",["#182641"],"Boolean",false],
+  colours: ["Sensing","colour %1 is touching %2 ?",["#182641","#c2fadd"],"Boolean",false],
+  distance: ["Sensing","distance to %1",[["mouse-pointer","Star"]],"Number",false],
+  ask: ["Sensing","ask %1 and wait",["What's your name?"],"",false],
+  answer: ["Sensing","answer",[],"String",false],
+  key: ["Sensing","key %1 pressed?",[["space","up arrow","down arrow","left arrow","right arrow","any","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"]],"Boolean",false],
+  pressed: ["Sensing","button %1 down?",[["Left","Right","Up","Down","A","B","Menu"]],"Boolean",true],
+  mouse: ["Sensing","mouse down?",[],"Boolean",false],
+  mx: ["Sensing","mouse x",[],"Number",false],
+  my: ["Sensing","mouse y",[],"Number",false],
+  drag: ["Sensing","set drag mode %1",[["draggable","not draggable"]],"",false],
+  loud: ["Sensing","loudness",[],"Number",false],
+  timer: ["Sensing","timer",[],"Number",true],
+  resetTimer: ["Sensing","reset timer",[],"",true],
+  attribute: ["Sensing","%1 of %2",[["x position","y position","direction","costume number","costume name","size","volume"],["Pilot","Star"]],"String",false],
+  current: ["Sensing","current %1",[["year","month","date","day of week","hour","minute","second"]],"Number",false],
+  days: ["Sensing","days since 2000",[],"Number",false],
+  user: ["Sensing","username",[],"String",false],
+  plus: ["Operators","%1 + %2",[1,2],"Number",true],
+  minus: ["Operators","%1 − %2",[1,2],"Number",true],
+  times: ["Operators","%1 × %2",[1,2],"Number",true],
+  divide: ["Operators","%1 ÷ %2",[1,2],"Number",true],
+  random: ["Operators","pick random %1 to %2",[1,10],"Number",true],
+  gt: ["Operators","%1 > %2",[0,50],"Boolean",true],
+  lt: ["Operators","%1 < %2",[0,50],"Boolean",true],
+  eq: ["Operators","%1 = %2",[0,50],"Boolean",true],
+  gte: ["Operators","%1 ≥ %2",[0,50],"Boolean",true],
+  lte: ["Operators","%1 ≤ %2",[0,50],"Boolean",true],
+  ne: ["Operators","%1 ≠ %2",[0,50],"Boolean",true],
+  and: ["Operators","%1 and %2",["?","?"],"Boolean",true],
+  or: ["Operators","%1 or %2",["?","?"],"Boolean",true],
+  not: ["Operators","not %1",["?"],"Boolean",true],
+  join: ["Operators","join %1 %2",["apple","banana"],"String",false],
+  letter: ["Operators","letter %1 of %2",[1,"apple"],"String",false],
+  length: ["Operators","length of %1",["apple"],"Number",false],
+  contains: ["Operators","%1 contains %2 ?",["apple","a"],"Boolean",false],
+  mod: ["Operators","%1 mod %2",[10,3],"Number",true],
+  round: ["Operators","round %1",[1.5],"Number",true],
+  math: ["Operators","%1 of %2",[["abs","floor","ceiling","sqrt","sin","cos","tan","asin","acos","atan","ln","log","e ^","10 ^","truncate","sign"],9],"Number",true],
+  pow: ["Operators","%1 ^ %2",[2,3],"Number",true],
+  min: ["Operators","min %1 %2",[1,2],"Number",true],
+  max: ["Operators","max %1 %2",[1,2],"Number",true],
+  pi: ["Operators","π",[],"Number",true],
+  number: ["Operators","%1",[0.5],"Number",true],
+  compare: ["Operators","%3 %1 %2",[["<","=",">"],5,"~"],"Boolean",true],
+  variable: ["Variables","%1",["@points"],"Number",true],
+  assign: ["Variables","set %1 to %2",["@points",0],"",true],
+  increment: ["Variables","change %1 by %2",["@points",1],"",true],
+  showVar: ["Variables","show variable %1",["@points"],"",false],
+  hideVar: ["Variables","hide variable %1",["@points"],"",false],
+  read: ["Variables","%1",[["counter","score","lives","Pilot x","Pilot y"]],"Number",true],
+  set: ["Variables","set counter to %1",[0],"",true],
+  add: ["Variables","change counter by %1",[1],"",true],
+  list: ["Lists","%1",["@items"],"String",false],
+  append: ["Lists","add %1 to %2",["thing","@items"],"",false],
+  delete: ["Lists","delete %1 of %2",[1,"@items"],"",false],
+  clear: ["Lists","delete all of %1",["@items"],"",false],
+  insert: ["Lists","insert %1 at %2 of %3",["thing",1,"@items"],"",false],
+  replace: ["Lists","replace item %1 of %2 with %3",[1,"@items","thing"],"",false],
+  item: ["Lists","item %1 of %2",[1,"@items"],"String",false],
+  index: ["Lists","item # of %1 in %2",["thing","@items"],"Number",false],
+  count: ["Lists","length of %1",["@items"],"Number",false],
+  includes: ["Lists","%1 contains %2 ?",["@items","thing"],"Boolean",false],
+  showList: ["Lists","show list %1",["@items"],"",false],
+  hideList: ["Lists","hide list %1",["@items"],"",false],
+  define: ["My Blocks","define %1 with input",["@jump"],"hat",false],
+  call: ["My Blocks","run %1 with %2",["@jump","1"],"",false],
+  argument: ["My Blocks","input",[],"String",false],
+  score: ["Game","change score by %1",[1],"",true],
+  life: ["Game","change lives by %1",[{"value":-1,"min":-9,"max":9}],"",true],
+  hud: ["Game","score and lives %1",[["on","off"]],"",true],
+  end: ["Game","end game",[],"",true],
+  led: ["Board","set RGB light to %1",[["red","green","blue","yellow","cyan","purple","white","off"]],"",true],
+} as const satisfies Record<string,Spec>;
+export type Op=keyof typeof specs;
+export const spec=(op:Op):Spec=>specs[op];
+export const event=(op:Op)=>spec(op)[3]==="hat";
+export function output(op:Op) { return event(op) ? "" : spec(op)[3]; }
+export const numeric=(slot:Slot)=>typeof slot==="number" || (typeof slot==="object" && "min" in slot);
+export const nameField=(slot:Slot)=>typeof slot==="string" && slot.startsWith("@");
+export const limit=1e9;
+export function finite(n:number) {
+  return Number.isFinite(n) ? Math.fround(Math.max(-limit,Math.min(limit,n))) : 0;
 }
-export function sockets(op: Op) {
-  if (op === "branch") return ["test","yes","no"];
-  if (op === "compare") return ["number"];
-  if (op === "repeat") return ["body"];
-  return [];
+// Positional fields are checked against the schema by decode on import,
+// after editing, and again on the build server. Only the opcode is static.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Instruction=[Op,...any[]];
+export function walk(code:Instruction[], visit:(line:Instruction)=>void) {
+  for(const line of code) {
+    visit(line);
+    spec(line[0])[2].forEach((slot,j)=>{
+      const value=line[j+1];
+      if(slot==="{}") walk(value,visit);
+      else if(Array.isArray(value)) walk([value as Instruction],visit);
+    });
+  }
 }
+export function nativeInfo(game:Game) {
+  const unsupported=new Set<string>(), variables=new Set<string>();
+  for(const stack of game.stacks) walk(stack.code,line=>{
+    const [op,a]=line;
+    const [,label,,,native]=spec(op);
+    if(!native || (["effectBy","soundFx"].includes(op) && a==="pan"))
+      unsupported.add(label.replace(/%\d/g,"…"));
+    if(["assign","increment","variable"].includes(op)) variables.add(a);
+  });
+  if(unsupported.size) throw Error("Simulator only · "+[...unsupported].join(", "));
+  if(variables.size>16) throw Error("The board supports up to 16 named variables.");
+  return [...variables];
+}
+export const soundLesson=():Game=>({
+  ...starter(false),stacks:[
+    {x:34,y:30,code:[["start"],["assign","Hz",["times",220,1.5]],["volumeTo",45],["led","cyan"],["beep",["variable","Hz"],0.25]]},
+    {x:34,y:390,code:[["press","A"],["beep",["variable","Hz"],0.25]]},
+    {x:34,y:580,code:[["press","B"],["beep",["divide",["variable","Hz"],2],0.5]]}
+  ]
+});
 export const lightLesson = (): Game => ({
   ...starter(false),
   stacks: [
@@ -145,7 +254,6 @@ export type Game = {
   stacks: Stack[];
 };
 export type Project = Game & { id: string; name: string; updated: number };
-export const event = (op: Op) => specs[op].group === "Events";
 export const artLibrary = {
   Ship: [24, 24, 60, 60, 126, 219, 153, 36],
   Star: [24, 24, 255, 126, 60, 126, 102, 66],
@@ -213,85 +321,48 @@ export function starter(demo: boolean): Game {
     stacks,
   };
 }
-function valid(instruction: unknown): instruction is Instruction {
-  if (
-    !Array.isArray(instruction) ||
-    typeof instruction[0] !== "string" ||
-    !Object.hasOwn(specs, instruction[0])
-  )
-    return false;
-  const args: readonly Field[] = specs[instruction[0] as Op].fields;
-  return (
-    instruction.length === args.length + 1 + sockets(instruction[0] as Op).length &&
-    args.every((f, i) => {
-      const v = instruction[i + 1];
-      return "min" in f
-        ? Number.isInteger(v) && v >= f.min && v <= f.max
-        : f.includes(v);
-    })
-  );
-}
-/** Reject unknown opcodes and strip all non-cartridge fields at the trust boundary. */
 export function decode(input: unknown): Game {
-  const fail = (): never => {
-    throw Error("Invalid or unsupported Pocket Blocks project");
-  };
-  if (!input || typeof input !== "object") return fail();
-  const { profile: id, version, art, stacks } = input as Partial<Game>;
-  if (
-    id !== profile.id ||
-    version !== 1 ||
-    !Array.isArray(art) ||
-    art.length !== 2 ||
-    !art.every(
-      (row) =>
-        Array.isArray(row) &&
-        row.length === 8 &&
-        row.every((n) => Number.isInteger(n) && n >= 0 && n <= 255),
-    ) ||
-    !Array.isArray(stacks)
-  )
-    return fail();
-  let count = 0;
-  // A separate expanded-work budget prevents nested repeats from
-  // multiplying a tiny project into a long-running frame.
-  let work = 0;
-  function check(line: unknown, depth: number, weight: number, expected: string | null, hat = false): void {
-    if (depth > 8 || ++count > profile.maxBlocks || (work += weight) > 384)
+  function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
+  if(!input || typeof input!=="object") return fail();
+  const {profile:id,version,art,stacks}=input as Partial<Game>;
+  if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length!==2 ||
+     !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
+     !Array.isArray(stacks) || stacks.length>profile.maxBlocks) return fail();
+  let count=0, work=0;
+  function check(raw:unknown,depth:number,weight:number,kind:string) {
+    if(depth>8 || ++count>profile.maxBlocks || (work+=weight)>384)
       throw Error("Use at most 96 blocks, 8 nested levels and 384 expanded operations.");
-    if (!valid(line)) return fail();
-    const op = line[0];
-    if (!hat && (event(op) || output(op) !== expected)) return fail();
-    function body(list: Instruction[], times = 1) {
-      if (!Array.isArray(list)) return fail();
-      for (const child of list) check(child, depth + 1, weight * times, null);
-    }
-    if (line[0] === "repeat") body(line[2], line[1]);
-    if (line[0] === "branch") {
-      if (line[1] !== null) check(line[1], depth + 1, weight, "Boolean");
-      body(line[2]);
-      body(line[3]);
-    }
-    if (line[0] === "compare" && line[3] !== null)
-      check(line[3], depth + 1, weight, "Number");
+    if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0])) return fail();
+    const op=raw[0] as Op, [,,slots,shape]=spec(op);
+    if(raw.length!==slots.length+1 || (kind!=="top" && (kind==="value" ? !output(op) : shape!==kind))) return fail();
+    slots.forEach((slot,index)=>{
+      const value=raw[index+1];
+      if(Array.isArray(slot)) {
+        if(!slot.includes(value)) fail();
+      } else if(slot==="{}") {
+        if(!Array.isArray(value)) return fail();
+        const times=op==="repeat" ? (typeof raw[1]==="number"?raw[1]:16) : 1;
+        for(const child of value) check(child,depth+1,weight*times,"");
+      } else if(slot==="?" || slot==="~") {
+        if(value!==null) check(value,depth+1,weight,slot==="?"?"Boolean":"Number");
+      } else if(nameField(slot)) {
+        if(typeof value!=="string" || value.length>48 || !value.trim()) fail();
+      } else if(Array.isArray(value)) {
+        check(value,depth+1,weight,numeric(slot)?"Number":"value");
+      } else if(numeric(slot)) {
+        if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
+        if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max)) fail();
+        if((op==="every"||op==="repeat")&&!Number.isInteger(value)) fail();
+      } else if(typeof value!=="string"||value.length>256) fail();
+    });
   }
-  return {
-    profile: id,
-    version,
-    art,
-    stacks: stacks.map((stack) => {
-      if (!stack) return fail();
-      const { x, y, code } = stack;
-      if (
-        ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 100000) ||
-        !Array.isArray(code) ||
-        !code.length ||
-        code.length > profile.maxBlocks
-      )
-        return fail();
-      code.forEach((line, i) => check(line, 0, 1, null, i === 0));
-      if (output(code[0][0]) && code.length > 1) return fail();
-      return { x, y, code };
-    }),
-  };
+  return {version,profile:id,art,stacks:stacks.map(stack=>{
+    if(!stack) return fail();
+    const {x,y,code}=stack;
+    if(![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=100000) ||
+       !Array.isArray(code)||!code.length||code.length>profile.maxBlocks) return fail();
+    code.forEach((line,i)=>check(line,0,1,i?"":"top"));
+    if(output(code[0][0])&&code.length!==1) fail();
+    return {x,y,code};
+  })};
 }
