@@ -5,16 +5,21 @@ const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,v
   costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 type Actor=ReturnType<typeof body>;
 // Tiled artwork is one solid strip, including its partially visible end tile.
+export function spriteLimits(a:Pick<Actor,"size">){
+  const pixels=Math.max(1,Math.round(a.size*0.08));
+  const margin=Math.floor(pixels/2)-4;
+  return {min:margin,maxX:128+margin-pixels,maxY:64+margin-pixels};
+}
 function extent(a:Actor) {
-  const half=a.size*0.04;
+  const {min,maxX,maxY}=spriteLimits(a);
   return {
-    left:a.tile==="left"?0:a.x+4-half, right:a.tile==="right"?128:a.x+4+half,
-    top:a.tile==="top"?0:a.y+4-half, bottom:a.tile==="bottom"?64:a.y+4+half
+    left:a.tile==="left"?0:a.x-min, right:a.tile==="right"?128:a.x+128-maxX,
+    top:a.tile==="top"?0:a.y-min, bottom:a.tile==="bottom"?64:a.y+64-maxY
   };
 }
 type Value=number|string|boolean;
 type Context={actor:Actor;input:Value;depth:number};
-type Job={actor:Actor;code:Instruction[];run:Generator<void>};
+type Job={actor:Actor;code:Instruction[];run:Generator<void>;waiting?:Job[]};
 export type Cue={hz:number;duration:number;volume:number;pan:number;shape:OscillatorType;stop?:boolean};
 const clip=(v:number,max:number,min=0)=>Math.max(min,Math.min(max,v));
 const text=(v:unknown)=>String(v).slice(0,256);
@@ -52,6 +57,24 @@ export class Machine {
   private budget=1500;
   private stopped=false;
   private active?:Job;
+  private asking?:Job;
+  readonly warnings=new Set<string>();
+  private cancel(job:Job){
+    this.jobs.delete(job);
+    if(this.asking===job){this.asking=undefined;this.question=null;}
+  }
+  private *join(jobs:Job[]):Generator<void>{
+    const current=this.active!;
+    const reaches=(job:Job,seen:Set<Job>):boolean=>{
+      if(job===current)return true;
+      if(seen.has(job)||!this.jobs.has(job))return false;
+      seen.add(job);
+      return job.waiting?.some(child=>reaches(child,seen))??false;
+    };
+    current.waiting=jobs.filter(job=>!reaches(job,new Set()));
+    while(current.waiting.some(job=>this.jobs.has(job)))yield;
+    current.waiting=undefined;
+  }
   senseColour=false;
   constructor(game:Game,inputs?:{username:string;loudness:number}) {
     this.sprites=game.art.map((_,i)=>body(spriteIds[i],i));
@@ -71,7 +94,8 @@ export class Machine {
   }
   private bounds() {
     for(const a of [...this.sprites,...this.clones]) {
-      a.x=clip(finite(a.x),120); a.y=clip(finite(a.y),56);
+      const {min,maxX,maxY}=spriteLimits(a);
+      a.x=clip(finite(a.x),maxX,min); a.y=clip(finite(a.y),maxY,min);
     }
   }
   private key(name:string) {return name==="any"?this.keyboard.size>0:this.keyboard.has(name);}
@@ -113,8 +137,11 @@ export class Machine {
       case "key":return this.key(a);
       case "mouse":return this.mouse.down;case "mx":return this.mouse.x;case "my":return this.mouse.y;
       case "distance":return finite(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
-      case "touching":return a==="edge"?p.x<=0||p.x>=120||p.y<=0||p.y>=56:
+      case "touching":{
+        const box=extent(p);
+        return a==="edge"?box.left<=0||box.right>=128||box.top<=0||box.bottom>=64:
         a==="mouse-pointer"?this.onMouse(p):[...this.sprites,...this.clones].some(t=>t.id===a&&this.overlap(p,t));
+      }
       case "colour":return this.touchColours(p,null,str(a));
       case "colours":return this.touchColours(p,str(a),str(b));
       case "answer":return this.answer; case "user":return this.username;
@@ -202,33 +229,46 @@ export class Machine {
   private resume(j:Job) {
     if(this.over||this.stopped||!this.jobs.has(j)||this.budget<=0)return;
     const prev=this.active;this.active=j;
-    if(j.run.next().done)this.jobs.delete(j);
-    this.active=prev;
+    try {if(j.run.next().done)this.cancel(j);}
+    finally {this.active=prev;}
+  }
+  // A hat on either participant runs once per touching instance. A script
+  // on an unrelated sprite observes the pair once, in its own context.
+  private contactMatch(head:Instruction,actor:Actor,owner:Actor){
+    const [op,first,second,priority]=head;
+    if(op!=="hit"&&op!=="miss")return false;
+    const source=first??(op==="hit"?"Pilot":"Star");
+    const target=second??(op==="hit"?"Star":"bottom");
+    const local=owner.id===source || (op==="hit"&&owner.id===target);
+    if(!local&&actor!==owner)return false;
+    for(const [body,hits] of this.contactsAtStep){
+      if(local?body!==actor:body.id!==source)continue;
+      if(op==="miss"){
+        if((priority==="always"||!hits.size)&&this.exits.get(body)?.has(target))return true;
+      }else{
+        const other=body.id===source?target:source;
+        for(const hit of hits)if(hit.id===other)return true;
+      }
+    }
+    return false;
   }
   private dispatch(phase:string,name="",clone:Actor|undefined=undefined,depth=0) {
     const started:Job[]=[];
-    if(depth>8)return started;
+    if(depth>8){this.warnings.add("Events called each other more than eight times. Check your broadcasts.");return started;}
     // New clones wait for the next event. Deleting a clone cancels its jobs.
-    const copies=clone||phase==="start"||phase==="contacts"?[]:this.clones.slice();
+    const copies=clone||phase==="start"?[]:this.clones.slice();
     const clicked=phase==="step"&&this.mouse.click?this.underPointer():undefined;
     for(const code of this.handlers){
-      if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)break;
+      if(this.over||this.stopped)break;
       const owner=this.owners.get(code)!;
       const recipients=clone?[clone]:[owner,...copies];
       for(const actor of recipients){
         if(actor.id!==owner.id || (actor!==owner&&!this.clones.includes(actor)))continue;
-        if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)return started;
+        if(this.over||this.stopped)return started;
         const value=(x:unknown)=>this.value(x,{actor,input:"",depth});
         const [op,a,b]=code[0];
         let match=op===phase;
-        if(phase==="contacts"){
-          const source=this.byId.get(a??(op==="hit"?"Pilot":"Star"));
-          if(!source)continue;
-          const hits=this.contactsAtStep.get(source)!;
-          // A catch has priority over a simultaneous exit in legacy games.
-          match=op==="hit" && hits.has(this.byId.get(b??"Star")!) ||
-            op==="miss" && (code[0][3]==="always"||!hits.size) && this.exits.get(source)!.has(b??"bottom");
-        }
+        if(phase==="contacts")match=this.contactMatch(code[0],actor,owner);
         if(phase==="step") {
           match=op==="tick" || op==="every" && this.frame%clip(Math.round(finite(Number(value(a)))),900,1)===0 ||
             op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
@@ -243,7 +283,12 @@ export class Machine {
           }
         }
         if(!match || ((phase==="receive"||phase==="sceneEvent")&&a!==name))continue;
-        if([...this.jobs].some(j=>j.code===code&&j.actor===actor))continue;
+        const busy=[...this.jobs].find(j=>j.code===code&&j.actor===actor);
+        if(busy){started.push(busy);continue;}
+        if(this.jobs.size>=64){
+          this.warnings.add("64 scripts are active. Stop a loop or delete unused clones.");
+          continue;
+        }
         const j={code,actor,run:this.script(code.slice(1),{actor,input:"",depth})};
         started.push(j);this.jobs.add(j);this.resume(j);
       }
@@ -259,7 +304,10 @@ export class Machine {
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     for(const [op,a,b,d] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
-      if(--this.budget<=0)yield;
+      if(--this.budget<=0){
+        this.warnings.add("A long script continued on the next frame. Try fewer repeats.");
+        yield;
+      }
       switch(op){
         case "if":case "branch":yield* this.script(truth(this.value(a,ctx))?b:d??[],ctx);break;
         case "repeat":{const n=clip(Math.round(num(a)),16,1);for(let i=0;i<n&&!this.over;i++)yield* this.script(b,ctx);break;}
@@ -270,19 +318,21 @@ export class Machine {
         case "waitUntil":while(!truth(this.value(a,ctx)))yield;break;
         case "wait":for(let n=frames(a);n>0;n--)yield;break;
         case "stop":
-          if(a==="all"){this.jobs.clear();this.stopped=true;return;}
-          if(a==="this script"){this.jobs.delete(this.active);return;}
-          for(const j of this.jobs)if(j!==this.active&&j.actor===p)this.jobs.delete(j);
+          if(a==="all"){for(const job of this.jobs)this.cancel(job);this.stopped=true;return;}
+          if(a==="this script"){this.cancel(this.active);return;}
+          for(const j of this.jobs)if(j!==this.active&&j.actor===p)this.cancel(j);
           break;
         case "call":case "callBool":case "callSimple":{
           const type={call:"define",callBool:"defineBool",callSimple:"defineSimple"}[op];
           const fn=this.handlers.find(s=>s[0][0]===type&&s[0][1]===a&&this.owners.get(s)?.id===p.id);
-          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':op==='callBool'?truth(this.value(b,ctx)):this.value(b,ctx),depth:ctx.depth+1});
+          if(!fn)this.warnings.add("Define the missing custom block on this sprite.");
+          else if(ctx.depth>=8)this.warnings.add("A custom block called too many other blocks. Check for recursion.");
+          else yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':op==='callBool'?truth(this.value(b,ctx)):this.value(b,ctx),depth:ctx.depth+1});
           break;
         }
         case "broadcast":case "sendWait":{
           const jobs=this.dispatch("receive",str(a),undefined,ctx.depth+1);
-          if(op==="sendWait")while(jobs.some(j=>this.jobs.has(j)))yield;
+          if(op==="sendWait")yield* this.join(jobs);
           break;
         }
         case "clone":if(this.clones.length<16){
@@ -293,7 +343,7 @@ export class Machine {
         case "removeClone":if(this.clones.includes(p)){
           this.clones.splice(this.clones.indexOf(p),1);
           this.edges.delete(p);
-          for(const j of this.jobs)if(j.actor===p)this.jobs.delete(j);
+          for(const j of this.jobs)if(j.actor===p)this.cancel(j);
           return;
         }break;
         case "set":this.counter=num(a);break;
@@ -313,7 +363,10 @@ export class Machine {
         case "replace":{const l=this.list(b),i=this.listIndex(this.value(a,ctx),l.length);if(i>=0&&i<l.length)l[i]=str(d);break;}
         case "led":this.led=a;break;
         case "place":Object.assign(dest(a),{x:clip(num(b),120),y:clip(num(d),56),visible:true});break;
-        case "move":dest(a).x=finite(dest(a).x+num(b));dest(a).y=finite(dest(a).y+num(d));break;
+        case "move":{
+          const t=dest(a),dx=num(b),dy=num(d);
+          t.x=finite(t.x+dx);t.y=finite(t.y+dy);break;
+        }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
         case "scatter":Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
         case "steer":{const speed=clip(num(b),8,1);
@@ -335,13 +388,15 @@ export class Machine {
         case "rotation":p.rotation=a;break;
         case "changex":p.x=finite(p.x+num(a));break;case "changey":p.y=finite(p.y+num(a));break;
         case "setx":p.x=num(a);break;case "sety":p.y=num(a);break;
-        case "bounce":
-          if(p.x<=0||p.x>=120){p.vx=-p.vx;p.angle=-p.angle;}
-          if(p.y<=0||p.y>=56){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
+        case "bounce":{
+          const {min,maxX,maxY}=spriteLimits(p);
+          if(p.x<=min||p.x>=maxX){p.vx=-p.vx;p.angle=-p.angle;}
+          if(p.y<=min||p.y>=maxY){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
+        }
         case "scene":case "sceneWait":case "nextScene":{
           this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%scenes.length]:a;
           const jobs=this.dispatch("sceneEvent",this.scene,undefined,ctx.depth+1);
-          if(op==="sceneWait")while(jobs.some(j=>this.jobs.has(j)))yield;
+          if(op==="sceneWait")yield* this.join(jobs);
           break;
         }
         case "tile":dest(a).tile=b;break;
@@ -358,7 +413,7 @@ export class Machine {
         case "layer":p.layer=(a==="front"?Math.max:Math.min)(...[...this.sprites,...this.clones].map(a=>a.layer))+(a==="front"?1:-1);break;
         case "layers":p.layer+=Math.round(num(b))*(a==="forward"?1:-1);break;
         case "drag":p.draggable=a==="draggable";break;
-        case "ask":while(this.question!==null)yield;this.question=str(a);while(this.question!==null)yield;break;
+        case "ask":while(this.question!==null)yield;this.asking=this.active;this.question=str(a);while(this.asking===this.active&&this.question!==null)yield;break;
         case "resetTimer":this.timerStart=this.frame;break;
         case "hud":this.hud=a!=="off";this.scoreOnly=a==="score only";break;
         case "score":this.score=clip(this.score+Math.trunc(num(a)),999);break;
@@ -391,21 +446,24 @@ export class Machine {
     this.dispatch("step");
     this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;
     if(this.over||this.stopped)return;
-    for(const a of [...this.sprites,...this.clones]){
+    const actors=[...this.sprites,...this.clones];
+    this.exits.clear();this.contactsAtStep.clear();
+    for(const a of actors){
+      const {min,maxX,maxY}=spriteLimits(a);
       a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);
       const edges=new Set<string>();
       if(a.visible){
-        if(a.x<0)edges.add("left");
-        if(a.x>120)edges.add("right");
-        if(a.y<0)edges.add("top");
-        if(a.y>56)edges.add("bottom");
+        if(a.x<min)edges.add("left");
+        if(a.x>maxX)edges.add("right");
+        if(a.y<min)edges.add("top");
+        if(a.y>maxY)edges.add("bottom");
         if(edges.size)edges.add("any");
       }
-      if(!this.clones.includes(a))this.exits.set(a,edges);
+      this.exits.set(a,edges);
     }
     this.bounds();
-    for(const a of this.sprites)
-      this.contactsAtStep.set(a,new Set(this.sprites.filter(b=>this.overlap(a,b))));
+    for(const a of actors)
+      this.contactsAtStep.set(a,new Set(actors.filter(b=>this.overlap(a,b))));
     this.dispatch("contacts");
     this.bounds();
   }
