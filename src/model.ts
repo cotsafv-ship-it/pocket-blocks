@@ -296,7 +296,7 @@ export const lightLesson = (): Game => ({
         [["led","red"],["set",0]], [["led","blue"]]]] },
   ],
 });
-export type Stack = { actor?: string; x: number; y: number; code: Instruction[] };
+export type Stack = { note?: string; actor?: string; x: number; y: number; code: Instruction[] };
 export type Game = {
   version: 1;
   profile: "mono128";
@@ -428,7 +428,8 @@ export function decode(input: unknown): Game {
   return {version,profile:id,art,...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
-    const {x,y,actor}=stack;
+    const {x,y,actor,note}=stack;
+    if(note!==undefined&&(typeof note!=="string"||note.length>512))throw Error("Keep each script comment under 513 characters.");
     if(actor!==undefined && !available.includes(actor))return fail();
     let {code}=stack;
     if(![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=100000) ||
@@ -442,6 +443,6 @@ export function decode(input: unknown): Game {
       code=[["miss",code[0][1],code[0][2],"always"],...code.slice(1)];
     code.forEach((line,i)=>check(line,0,i?"":"top"));
     if(output(code[0][0])&&code.length!==1) fail();
-    return {x,y,code,...(actor?{actor}:{})};
+    return {x,y,code,...(note?{note}:{}),...(actor?{actor}:{})};
   })};
 }

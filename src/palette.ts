@@ -1,0 +1,59 @@
+import {specs,spec,event,output,type Op} from "./model.ts";
+
+export const modes=["Starter","Standard","Advanced"] as const;
+export type Mode=typeof modes[number];
+export const quick:Op[]=["start","tick","steer","press","move","tone","set","plus","branch"];
+const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","bounce","x","y","say","scene","hide","reveal",
+  "silence","repeat","if","touching","pressed","random","gt","eq","variable","assign","increment","score","life","end"]);
+const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
+  "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
+const examples:Partial<Record<Op,string>>={
+  start:"Runs once when you press Run. Put a sprite in its starting spot here.",
+  tick:"Runs 30 times a second. Try snapping move D-pad below it.",
+  steer:"Hold an arrow key to move. Try speed 2 under every frame.",
+  hit:"Choose two sprites. Try playing a sound when they meet.",
+  miss:"Choose an edge. Send the sprite back to the top when it leaves.",
+  drift:"Speed in pixels each frame. Negative y moves up.",
+  press:"Runs once per press. Try making A play a sound.",
+  variable:"Drag this name into a white input. Try adding 1 to its value.",
+  assign:"Give a variable a new value. Try setting points to 0 at the flag.",
+  plus:"Add two values. Drop a variable into either white input.",
+  branch:"Put a test in the hole. The first stack runs if true, the second if false.",
+  repeat:"Runs the blocks inside a fixed number of times. Try 3 small moves.",
+  wait:"Pauses this script. Other scripts keep running.",
+  define:"Name a command and use the input block inside it. Call it by name.",
+  place:"Put the top left corner at x and y. Try 60 and 28 for the centre.",
+};
+const catalogue:Op[]=(Object.keys(specs) as Op[]).filter(op=>op!=="compare");
+export function matching(mode:Mode,board:boolean,query="",names:string[]=[]){
+  const words=query.toLowerCase().trim().split(/\s+/);
+  return catalogue.filter(op=>{
+    const [group,label,slots,,native]=spec(op);
+    if(board&&!native)return false;
+    if(mode==="Starter"&&!starter.has(op))return false;
+    if(mode==="Standard"&&(advanced.has(op)||["My Blocks","Board"].includes(group)))return false;
+    if(!query.trim())return true;
+    const terms=[group,label,op,category(group,mode),...slots.filter(Array.isArray).flat(),
+      ...(op==="variable"?names:[]),...(op==="start"?["flag"]:[])].join(" ").toLowerCase();
+    return words.every(word=>terms.includes(word));
+  });
+}
+export function category(group:string,mode:Mode){
+  if(mode==="Starter"&&group==="Motion")return "Movement";
+  if(mode==="Starter"&&group==="Looks")return "Appearance";
+  return group;
+}
+export function hint(op:Op){
+  const [group,label,,,native]=spec(op);
+  const tip=examples[op]??(event(op)?"Starts a script. Snap actions underneath.":
+    output(op)==="Boolean"?"Drag this test into an if block.":output(op)?"Drag this value into an input, for example inside an operator.":
+    "Snap this "+group.toLowerCase()+" action below an event, such as the flag.");
+  return (native?"XIAO + simulator":"Simulator only")+" · "+label.replace(/%\d/g,"…")+" · "+tip;
+}
+export function preferences(raw:string|null){
+  let p;
+  try{p=JSON.parse(raw??"{}");}catch{/* Damaged browser preferences are disposable. */}
+  const known=(a:unknown)=>Array.isArray(a)?[...new Set(a.filter(x=>catalogue.includes(x)))] as Op[]:[];
+  return {mode:(modes.includes(p?.mode)?p.mode:"Starter") as Mode,board:p?.board===true,
+    stars:known(p?.stars),recent:known(p?.recent).slice(0,12),snap:p?.snap===true};
+}

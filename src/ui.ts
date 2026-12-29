@@ -1,4 +1,10 @@
 const paths: Record<string, string> = {
+  flag: "M5 22V3q4-2 8 0t7 0v10q-4 2-7 0t-8 0",
+  arrow: "M3 12h18M14 5l7 7-7 7",
+  loop: "M3 11V9q0-3 3-3h14l-3-3m3 3-3 3M21 13v2q0 3-3 3H4l3 3m-3-3 3-3",
+  eye: "M2 12Q12-3 22 12Q12 27 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  star: "M12 2l3 7h7l-5.5 5 2 7-6.5-4-6.5 4 2-7L2 9h7z",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 6v6l4 2",
   chip: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   folder: "M3 6q0-2 2-2h5l2 3h8q1 0 1 2v9q0 2-2 2H5q-2 0-2-2zM4 10h16",
   plus: "M5 12h14M12 5v14",

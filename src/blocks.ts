@@ -1,3 +1,5 @@
+import {matching,category,hint,preferences,quick,type Mode} from "./palette.ts";
+import {el,icon,notice} from "./ui.ts";
 import * as B from "blockly/core";
 import * as en from "blockly/msg/en";
 import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteIds,walk,type Game,
@@ -56,7 +58,7 @@ B.common.defineBlocksWithJsonArray([
 for(const op of ops) {
   // Populate fields when a block is constructed, including after a rename.
   B.Blocks[prefix+op]={init(this:B.Block){
-    const [group,label,slots,,native]=spec(op);
+    const [group,label,slots]=spec(op);
     const body=slots.indexOf("{}");
     const args=slots.slice(0,body<0?undefined:body).map((slot,i)=>shape(op,slot,i));
     const statement=(i:number)=>[{type:"input_statement",name:"v"+i}];
@@ -65,7 +67,7 @@ for(const op of ops) {
       ...(body>=0 ? {message1:"%1",args1:statement(body)}:{}),
       ...(op==="branch"?{message2:"else",message3:"%1",args3:statement(body+1)}:{}),
       colour:colors[group], inputsInline:true,
-      tooltip:(native?"XIAO + simulator":"Simulator only")+" · "+label.replace(/%\d/g,"…"),
+      tooltip:hint(op),
       ...(output(op)?{output:flexible(op)?[output(op),"Flexible"]:output(op)}:{...(event(op)?{}:{previousStatement:null}),nextStatement:null}),
       hat:event(op)?"cap":undefined,
     });
@@ -101,17 +103,35 @@ function chain(code:Instruction[]) {
   }
   return next;
 }
-const groups:Record<string,Op[]>={Start:["start","tick","steer","led","press","move","tone","set","plus","branch"]};
-for(const name of ["Motion","Looks","Sound","Events","Control","Sensing","Operators","Variables","Lists","My Blocks","Game","Board"])
-  groups[name]=ops.filter(op=>spec(op)[0]===name && op!=="compare");
-function toolbox(group:string) {
-  const named=group==="Variables"?variables.map(name=>block("variable",[name])):
-    group==="Lists"?lists.map(name=>block("list",[name])):
-    group==="My Blocks"?calls.map(([op,...args])=>block(op,args)):[];
-  const palette=groups[group].filter(op=>!(named.length&&(op==="variable"||op==="list")));
+const groups=["Start","Events","Motion","Looks","Sound","Control","Game","Sensing","Variables","Operators","Lists","My Blocks","Board","Favourites","Recent"];
+const icons:Record<string,string>={Start:"play",Events:"flag",Motion:"arrow",Looks:"art",Sound:"volume",Control:"loop",Game:"pad",
+  Sensing:"eye",Variables:"pen",Operators:"plus",Lists:"panel","My Blocks":"blocks",Board:"chip",Favourites:"star",Recent:"clock"};
+const storageKey="pocket.toolbox";
+let saved:string|null=null;
+try{saved=localStorage.getItem(storageKey);}catch{/* Private browsing. */}
+const prefs=preferences(saved);
+function savePrefs(){
+  try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{/* Use session choices. */}
+}
+function items(group:string,query=""){
+  const allowed=matching(prefs.mode,prefs.board,query,variables);
+  if(query)return allowed;
+  const list=group==="Start"?quick:group==="Favourites"?prefs.stars:group==="Recent"?prefs.recent:null;
+  return list?list.filter(op=>allowed.includes(op)):allowed.filter(op=>spec(op)[0]===group);
+}
+function toolbox(group:string,query="") {
+  const palette=items(group,query);
+  const rows=palette.flatMap(op=>{
+    if(op==="variable"&&variables.length)return variables.map(name=>block(op,[name]));
+    if(op==="list"&&lists.length)return lists.map(name=>block(op,[name]));
+    const named=calls.filter(call=>call[0]===op).map(([type,...args])=>block(type,args));
+    return [...named,block(op)];
+  });
+  const title=query?"Results · "+rows.length:group==="Start"?"Quick start":category(group,prefs.mode);
   return {kind:"flyoutToolbox",contents:[
-    {kind:"label",text:group==="Start"?"Quick start":group,webClass:"section",gap:14},
-    ...named.concat(palette.map(op=>block(op))).map(state=>({kind:"block",...state,gap:15})),
+    {kind:"label",text:title,webClass:"section",gap:14},
+    ...rows.map(state=>({kind:"block",...state,gap:15})),
+    ...rows.length?[]:[{kind:"label",text:query?"Try Advanced or clear filters":group==="Recent"?"Drag a block to add it":"Select a block, then ☆",gap:14}],
   ]};
 }
 const theme = B.Theme.defineTheme("pocket", {
@@ -190,10 +210,51 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     move: { scrollbars: true, drag: true, wheel: true },
   });
   new ResizeObserver(() => B.svgResize(ws)).observe(host);
+  let selected:B.BlockSvg|undefined;
+  const star=el<HTMLButtonElement>("starBlock"),tip=el("blockTip");
+  const showSelection=(b?:B.BlockSvg)=>{
+    selected=b;
+    star.disabled=!b;
+    const op=b?.type.slice(prefix.length) as Op;
+    const active=prefs.stars.includes(op);
+    star.setAttribute("aria-pressed",String(active));
+    star.textContent=active?"★":"☆";
+    star.title=b?(active?"Remove favourite":"Favourite this block"):"Select a block to favourite";
+    tip.hidden=!b;
+    if(b)tip.textContent=(b.getRootBlock().data?b.getRootBlock().data+" · ":"")+hint(op);
+  };
+  const select=(e:PointerEvent)=>{
+    const node=e.target instanceof Element?e.target.closest(".blocklyDraggable[data-id]"):null;
+    const id=node?.getAttribute("data-id");
+    const b=id?ws.getBlockById(id):null;
+    showSelection(b&&b.type.startsWith(prefix)?b:undefined);
+  };
+  host.addEventListener("pointerdown",select,true);
+  star.onclick=()=>{
+    if(!selected||selected.isDisposed())return showSelection();
+    const op=selected.type.slice(prefix.length) as Op;
+    prefs.stars=prefs.stars.includes(op)?prefs.stars.filter(o=>o!==op):[op,...prefs.stars];
+    savePrefs();showSelection(selected);
+    if(group==="Favourites")refresh();
+  };
   ws.addChangeListener((e) => {
+    if(e.type===B.Events.BLOCK_CREATE&&"blockId" in e&&typeof e.blockId==="string"){
+      const b=ws.getBlockById(e.blockId);
+      if(b?.type.startsWith(prefix)&&!b.isShadow()){
+        const op=b.type.slice(prefix.length) as Op;
+        prefs.recent=[op,...prefs.recent.filter(o=>o!==op)].slice(0,12);
+        savePrefs();showSelection(b);
+      }
+    }
     if(e.type===B.Events.BLOCK_DRAG && "isStart" in e && !e.isStart && "blockId" in e && typeof e.blockId==="string"){
       const block=ws.getBlockById(e.blockId);
-      if(block)dropOnLiteral(ws,block);
+      if(block){
+        dropOnLiteral(ws,block);
+        if(prefs.snap&&!block.getParent()){
+          const {x,y}=block.getRelativeToSurfaceXY();
+          block.moveBy(Math.round(x/20)*20-x,Math.round(y/20)*20-y);
+        }
+      }
     }
     if(e.type===B.Events.CLICK && "blockId" in e && typeof e.blockId==="string"){
       const b=ws.getBlockById(e.blockId);
@@ -205,40 +266,100 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
       e.type !== B.Events.FINISHED_LOADING &&
       !ws.isDragging()
     )
-      onEdit();
+      {if(selected?.isDisposed())showSelection();onEdit();}
   });
   const rail=document.getElementById("categories")!;
   const make=document.getElementById("makeData")!;
   const create:Record<string,string>={Variables:"Make a variable",Lists:"Make a list","My Blocks":"Make a block"};
-  for(const [group,items] of Object.entries(groups)) {
-    const btn=document.createElement("button");
-    btn.textContent=group;
-    btn.title=items.length+" blocks";
-    btn.setAttribute("aria-pressed",String(group==="Start"));
-    btn.style.setProperty("--swatch",group==="Start"?"#6648ee":colors[spec(items[0])[0]]);
-    btn.onclick=()=>{
-      rail.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b===btn)));
-      ws.updateToolbox(toolbox(group));
-      ws.getFlyout()?.scrollToStart();
-      make.hidden=!create[group];
-      if(create[group]){
-        const title=create[group];
-        make.textContent=title;
-        make.onclick=()=>{
-          const name=prompt(title)?.trim().slice(0,48);
-          if(!name) return;
-          if(group!=="My Blocks"){
-            declare(group==="Variables"?"variables":"lists",name);
-            return;
-          }
-          const m=ws.getMetrics();
-          B.serialization.blocks.append({...block("define",[name]),
-            x:Math.round((m.viewLeft+320)/ws.scale),y:Math.round((m.viewTop+90)/ws.scale)},ws);
-        };
-      }
-    };
-    rail.append(btn);
+  const search=el<HTMLInputElement>("findBlock"),mode=el<HTMLSelectElement>("levelMode"),
+    board=el<HTMLInputElement>("boardOnly"),snap=el<HTMLInputElement>("snapGrid");
+  let group="Start";
+  mode.value=prefs.mode;board.checked=prefs.board;snap.checked=prefs.snap;
+  function refresh(){
+    const query=search.value.trim();
+    ws.updateToolbox(toolbox(group,query));
+    ws.getFlyout()?.scrollToStart();
+    rail.querySelectorAll("button").forEach(btn=>btn.setAttribute("aria-pressed",String(!query&&btn.dataset.group===group)));
+    make.hidden=!!query||!create[group];
+    if(!make.hidden)make.textContent=create[group];
   }
+  function categories(){
+    rail.replaceChildren();
+    for(const g of groups){
+      const list=items(g);
+      if(!list.length&&g!=="Favourites"&&g!=="Recent")continue;
+      const btn=document.createElement("button");
+      btn.dataset.group=g;
+      btn.textContent=category(g,prefs.mode);
+      btn.style.setProperty("--swatch",g==="Start"||g==="Favourites"||g==="Recent"?"#6648ee":colors[spec(list[0])[0]]);
+      icon(btn,icons[g]);
+      btn.title=g==="Recent"||g==="Favourites"?g:list.length+" blocks";
+      btn.onclick=()=>{group=g;search.value="";refresh();};
+      rail.append(btn);
+    }
+    if(!rail.querySelector('[data-group="'+group+'"]'))group="Start";
+    refresh();
+  }
+  make.onclick=()=>{
+    const name=prompt(create[group])?.trim().slice(0,48);
+    if(!name)return;
+    if(group!=="My Blocks")return declare(group==="Variables"?"variables":"lists",name);
+    const m=ws.getMetrics();
+    B.serialization.blocks.append({...block("define",[name]),
+      x:Math.round((m.viewLeft+320)/ws.scale),y:Math.round((m.viewTop+90)/ws.scale)},ws);
+  };
+  mode.onchange=board.onchange=()=>{
+    prefs.mode=mode.value as Mode;prefs.board=board.checked;savePrefs();categories();
+  };
+  snap.onchange=()=>{prefs.snap=snap.checked;savePrefs();};
+  search.oninput=refresh;
+  window.addEventListener("keydown",e=>{
+    if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey||el("coding").hidden||document.querySelector("dialog[open]")||
+      (e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]")))return;
+    e.preventDefault();
+    if(el("coding").classList.contains("folded"))el("palette").click();
+    search.focus();search.select();
+  });
+  rail.onkeydown=e=>{
+    if(!["ArrowDown","ArrowUp"].includes(e.key)||!(e.target instanceof HTMLButtonElement))return;
+    e.preventDefault();e.stopPropagation();
+    const next=e.key==="ArrowDown"?e.target.nextElementSibling:e.target.previousElementSibling;
+    if(next instanceof HTMLButtonElement){next.focus();next.click();}
+  };
+  const menu=el<HTMLDetailsElement>("organise");
+  let clipboard:Stack|undefined;
+  function script(){
+    if(!selected||selected.isDisposed()){notice("Click a script first, then open Tools.");return;}
+    const top=selected.getRootBlock();
+    return {code:readChain(top),note:top.data??undefined,x:0,y:0};
+  }
+  function paste(item?:Stack){
+    if(!item)return notice("Select a script and copy it first.");
+    const m=ws.getMetrics();
+    const first=chain(item.code);
+    if(!first)return;
+    const b=B.serialization.blocks.append({...first,x:Math.round((m.viewLeft+m.viewWidth/2)/ws.scale),
+      y:Math.round((m.viewTop+100)/ws.scale),data:item.note},ws);
+    b.select();
+  }
+  el("copyStack").onclick=()=>{const item=script();if(item){clipboard=item;notice("Script copied. Choose Paste script in Tools.");}};
+  el("duplicateStack").onclick=()=>{const item=script();if(item)paste(item);};
+  el("pasteStack").onclick=()=>paste(clipboard);
+  el("noteStack").onclick=()=>{
+    if(!script()||!selected)return;
+    const top=selected.getRootBlock(),text=prompt("Comment on this script",top.data??"");
+    if(text===null)return;
+    top.data=text.trim().slice(0,512);
+    showSelection(selected);onEdit();
+  };
+  el("resetZoom").onclick=()=>{ws.setScale(scale());ws.scroll(0,0);};
+  el("tidy").onclick=()=>{ws.cleanUp();center(ws);};
+  menu.onclick=e=>{if(e.target instanceof HTMLButtonElement)menu.open=false;};
+  document.addEventListener("pointerdown",e=>{if(e.target instanceof Node&&!menu.contains(e.target))menu.open=false;});
+  document.addEventListener("keydown",e=>{if(e.key==="Escape")menu.open=false;});
+  host.addEventListener("reloadPalette",()=>{showSelection();refresh();});
+  host.addEventListener("newProject",()=>{clipboard=undefined;});
+  categories();
   return ws;
 }
 
@@ -261,22 +382,26 @@ function readChain(b:B.Block|null) {
   return code;
 }
 export function read(ws:B.WorkspaceSvg):Stack[] {
+  for(const b of ws.getAllBlocks(false)){
+    b.getSvgRoot().classList.toggle("loose",!b.getParent()&&b.type.startsWith(prefix)&&!event(b.type.slice(prefix.length) as Op));
+    b.getSvgRoot().classList.toggle("noted",!!b.data);
+  }
   return ws.getTopBlocks(true).filter(b=>!b.isShadow()).map(top=>{
     const {x,y}=top.getRelativeToSurfaceXY();
-    return {x:Math.round(x),y:Math.round(y),code:readChain(top)};
+    return {x:Math.round(x),y:Math.round(y),code:readChain(top),...(top.data?{note:top.data}:{})};
   });
 }
 export function load(ws:B.WorkspaceSvg,stacks:Stack[]) {
   B.Events.disable();
   try {
     ws.clear();
-    for(const {x,y,code} of stacks) {
+    for(const {x,y,code,note} of stacks) {
       const first=chain(code);
-      if(first) B.serialization.blocks.append({...first,x,y},ws);
+      if(first) B.serialization.blocks.append({...first,x,y,data:note},ws);
     }
     ws.clearUndo();
   } finally { B.Events.enable(); }
-  document.querySelector<HTMLButtonElement>("#categories [aria-pressed=true]")?.click();
+  el("workspace").dispatchEvent(new Event("reloadPalette"));
   ws.setScale(scale());ws.getFlyout()?.scrollToStart();ws.scroll(0,0);
 }
 export function center(ws: B.WorkspaceSvg) {

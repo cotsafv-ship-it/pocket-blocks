@@ -142,6 +142,7 @@ function tab(art: boolean) {
   if (!art) ws.resize();
 }
 function open(project: Project) {
+  el("workspace").dispatchEvent(new Event("newProject"));
   history=new History();
   current = project;
   dialog.close();

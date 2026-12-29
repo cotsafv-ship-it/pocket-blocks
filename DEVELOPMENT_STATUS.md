@@ -19,3 +19,9 @@ Next check the full document browser test, ARM build, matrix and documentation. 
 [CI run 52597958510](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52597958510) passed clean installation, 41 tests, strict build, both Chrome runs, full-document recovery, four ARM builds and loopback UF2 validation. Firefly Pass uses 80,128 bytes of firmware payload and 14,588 bytes of static RAM. No board was flashed. Physical timing and classroom tests remain open.
 
 The matrix drift test and expanded native replay now pass locally (42 tests). CI repeats on this commit. See ROADMAP.md for deferred scope. Start Phase 2 in a separate PR based on feature/engine-reliability. Keep the same baseline games and browser checks.
+
+## Phase 2 · Toolbox and workspace
+
+45 tests pass locally, including toolbox coverage, preferences, filtering and comments. Starter offers 35 operations. Search, XIAO filter, favourites, recent blocks, script tools and snap preferences use the existing registry and do not rewrite scripts on mode changes. New browser checks and strict package build pending CI.
+
+Next implement direct stage editing and test the tool actions in Chromium. This branch stacks on PR #4.

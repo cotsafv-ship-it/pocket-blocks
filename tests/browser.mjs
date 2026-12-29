@@ -56,6 +56,8 @@ try {
     );
   await saved();
   assert.equal(await $("#name").inputValue(), "Star Catcher");
+  assert.equal(await $("#levelMode").inputValue(),"Starter");
+  await page.screenshot({path:"dist/Starter.png"});
   await click("run");
   await page.keyboard.down("ArrowLeft");
   await page.waitForFunction(
@@ -156,6 +158,16 @@ try {
   await click("chipTab");
   assert.match(await $("#cpp").textContent(),/frame % 15/);
   await click("simTab");
+  const beforeFilter=await $(".blocklyWorkspace > .blocklyBlockCanvas").first().textContent();
+  await $("#levelMode").selectOption("Standard");
+  await $("#findBlock").fill("wait seconds");
+  assert.ok(await $(".blocklyFlyout .blocklyDraggable").count()>0);
+  await $("#boardOnly").check();
+  assert.equal(await $(".blocklyFlyout .blocklyDraggable").count(),0);
+  await $("#levelMode").selectOption("Advanced");
+  await $("#boardOnly").uncheck();
+  await $("#findBlock").fill("");
+  assert.equal(await $(".blocklyWorkspace > .blocklyBlockCanvas").first().textContent(),beforeFilter);
   for(const category of ["Motion","Looks","Events","Sound","Control","Variables","Lists","My Blocks","Sensing","Board","Game","Operators"]){
     await page.locator("#categories button").filter({hasText:category}).click();
     assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>0);

@@ -27,6 +27,7 @@ jobs:
           name: PocketBlocks
           path: |
             dist/PocketBlocks.html
+            dist/*.png
             examples/*.pocket
             hardware/*.mjs
             src/compiler.ts

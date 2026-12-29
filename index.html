@@ -60,6 +60,21 @@
           ></button>
         </nav>
         <div id="coding">
+          <div id="paletteBar">
+            <select id="levelMode" aria-label="Toolbox mode"><option>Starter</option><option>Standard</option><option>Advanced</option></select>
+            <input type="search" id="findBlock" placeholder="Search blocks   /" aria-label="Search blocks" maxlength="64" />
+            <label title="Show only blocks supported by the XIAO compiler"><input id="boardOnly" type="checkbox"/> XIAO only</label>
+            <button id="starBlock" title="Select a block to favourite" aria-pressed="false" disabled>☆</button>
+            <details id="organise">
+              <summary>Tools</summary>
+              <div>
+                <button id="copyStack">Copy script</button><button id="pasteStack">Paste script</button>
+                <button id="duplicateStack">Duplicate script</button><button id="noteStack">Comment on script</button>
+                <button id="tidy">Tidy scripts</button><button id="resetZoom">Reset zoom</button>
+                <label><input id="snapGrid" type="checkbox"/> Snap to grid</label>
+              </div>
+            </details>
+          </div>
           <div id="categories" aria-label="Block categories"></div>
           <div id="workspace"></div>
           <button id="makeData" hidden></button>
@@ -68,6 +83,7 @@
             ><button id="fit" title="Fit all blocks" data-icon="fit"></button
             ><button id="plus" title="Zoom in" data-icon="plus"></button>
           </div>
+          <output id="blockTip" hidden></output>
           <output id="result" hidden></output>
           <div id="notice" hidden></div>
         </div>

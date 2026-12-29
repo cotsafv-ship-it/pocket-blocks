@@ -763,3 +763,48 @@ dialog::backdrop {
   border: 1px solid var(--border);
   border-radius: 8px;
 }
+
+/* Keep palette controls outside the Blockly canvas so they are keyboard accessible. */
+#coding {--bar:50px; --rail:96px}
+#paletteBar {display:flex;align-items:center;gap:10px;height:var(--bar);padding:7px 14px;
+  background:var(--paper);border-bottom:1px solid var(--border);position:relative;z-index:4}
+#paletteBar select,#findBlock,#organise summary {background:var(--base);color:var(--text);
+  border:1px solid var(--border);font:600 14px system-ui;border-radius:9px;padding:7px 10px;height:36px}
+#paletteBar select {color:var(--purple);background:var(--tint);cursor:pointer}
+#findBlock {flex:1;max-width:360px}
+#findBlock::placeholder {color:var(--soft)}
+#paletteBar label {display:flex;gap:6px;align-items:center;font-weight:600;font-size:13px;cursor:pointer}
+#paletteBar input[type=checkbox] {min-width:0;accent-color:var(--purple);width:18px;height:18px;margin:0}
+#starBlock {margin-left:auto;color:var(--purple);font-size:24px;line-height:1;width:38px;height:38px}
+#starBlock[aria-pressed=true]{background:var(--tint)}
+#organise {position:relative}
+#organise summary {cursor:pointer;list-style:none}
+#organise summary::after {content:" ▾";color:var(--purple)}
+#organise>div {position:absolute;top:42px;right:0;background:var(--paper);border:1px solid var(--border);
+  border-radius:12px;padding:6px;box-shadow:0 10px 24px #13135721;width:190px}
+#organise button,#organise label {width:100%;justify-content:start;min-height:38px;padding:9px}
+#workspace,#categories {top:var(--bar)}
+#categories button {padding:9px 1px;color:var(--text)}
+#categories button::before {display:none}
+#categories svg {color:white;background:color-mix(in srgb,var(--swatch),#191939 28%);border-radius:7px;
+  padding:4px;width:24px;height:24px}
+#categories button[aria-pressed=true] {box-shadow:inset 3px 0 var(--swatch)}
+#coding.folded {--rail:0px;--bar:0px}
+.folded #paletteBar {display:none}
+#blockTip {position:absolute;pointer-events:none;bottom:16px;right:162px;max-width:min(350px,36%);
+  padding:10px 12px;border-radius:10px;box-shadow:0 3px 10px #27316c12;background:var(--paper);
+  color:var(--text);font-size:13px;line-height:1.4;overflow-wrap:anywhere;max-height:100px;overflow:auto}
+.blocklyDraggable.loose>.blocklyPath {stroke:#963919;stroke-width:3;stroke-dasharray:6 4}
+.blocklyDraggable.noted>.blocklyPath {stroke:#4531b3;stroke-width:3}
+.blocklyHighlightedConnectionPath {stroke:#6030ed!important;stroke-width:5px!important}
+button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visible {outline:3px solid var(--purple);outline-offset:-2px}
+@media(max-width:1050px){
+  #paletteBar {padding-inline:6px;gap:5px}
+  #paletteBar select,#organise summary {padding-inline:5px}
+  #blockTip {bottom:70px;right:12px}
+}
+@media(max-width:640px){
+  #paletteBar {min-width:480px}
+  #blockTip {display:none}
+}
+@media(pointer:coarse){button,summary {min-height:42px}}
