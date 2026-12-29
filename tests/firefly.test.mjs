@@ -118,3 +118,20 @@ int main(){
     expected.forEach((row,i)=>assert.equal(actual[i],row,"frame "+i));
   }finally{rmSync(dir,{recursive:true,force:true});}
 });
+
+test("the default course tolerates 0–2 frames of input delay over 50 flights",()=>{
+  for(let trial=1;trial<=50;trial++){
+    const m=new Machine(game);
+    let delay=-1,seed=trial;
+    for(let i=0;i<1800;i++){
+      if(delay<0 && m.pilot.y>=m.star.y+21 && m.vars.get("fall speed")>0){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        delay=(seed>>>8)%3;
+      }
+      fly(m,i===0||delay===0);
+      if(delay>=0)delay--;
+    }
+    assert.equal(m.over,false,"flight "+trial);
+    assert.equal(m.score,34);
+  }
+});

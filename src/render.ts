@@ -76,8 +76,8 @@ export function draw(
     // A crescent, slow-moving sparks and a thin strip of distant reeds.
     bits(94,6,[30,48,96,96,96,113,63,14]);
     for(let i=0;i<16;i++){
-      const x=(i*43+128-Math.floor(m.frame/6)%128)%128;
-      const y=10+(i*i*11+19)%44;
+      const x=(i*37+128-Math.floor(m.frame/6)%128)%128;
+      const y=10+(i*i*7+i*11+19)%44;
       if((Math.floor(m.frame/12)+i)%11===0)bits(x,y,[2,7,2],3);
       else box(x,y);
     }
@@ -102,12 +102,6 @@ export function draw(
         ctx.fillStyle = ink;
       }
     }
-  }
-  if (m.hud && !m.scoreOnly) {
-    bits(2, 1, [16, 16, 124, 56, 56, 68]);
-    text(11, 2, String(m.score).padStart(3, "0"));
-    for (let i = 0; i < m.lives; i++)
-      bits(120 - 8 * i, 2, [54, 127, 127, 62, 28, 8], 7);
   }
   const library=[...Object.values(artLibrary),...art];
   m.contacts.clear();
@@ -146,12 +140,16 @@ export function draw(
     if(under)m.contacts.set(a,samples);
     ctx.restore();
   }
-  if(m.hud && m.scoreOnly){
-    ctx.fillStyle=sky;
-    box(0,0,23,9);
-    ctx.fillStyle=ink;
-    bits(2,1,[16,16,124,56,56,68]);
-    text(11,2,String(m.score).padStart(3,"0"));
+  if (m.hud) {
+    if(m.scoreOnly){
+      ctx.fillStyle=sky;
+      box(0,0,23,9);
+      ctx.fillStyle=ink;
+    }
+    bits(2, 1, [16, 16, 124, 56, 56, 68]);
+    text(11, 2, String(m.score).padStart(3, "0"));
+    if(!m.scoreOnly)for (let i = 0; i < m.lives; i++)
+      bits(120 - 8 * i, 2, [54, 127, 127, 62, 28, 8], 7);
   }
   if (m.over) {
     box(22, 21, 84, 22);

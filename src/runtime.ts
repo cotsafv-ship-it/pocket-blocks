@@ -151,7 +151,7 @@ struct Pocket {
       const uint8_t moon[]={30,48,96,96,96,113,63,14}, sparkle[]={2,7,2};
       bits(94,6,moon);
       for(int i=0;i<16;++i){
-        int x=(i*43+128-(frame/6)%128)%128,y=10+(i*i*11+19)%44;
+        int x=(i*37+128-(frame/6)%128)%128,y=10+(i*i*7+i*11+19)%44;
         if((frame/12+i)%11==0) bits(x,y,sparkle,3);
         else dot(x,y);
       }
