@@ -191,15 +191,15 @@ export const specs = {
   includes: ["Lists","%1 contains %2 ?",["@items","thing"],"Boolean",false],
   showList: ["Lists","show list %1",["@items"],"",false],
   hideList: ["Lists","hide list %1",["@items"],"",false],
-  define: ["My Blocks","define %1 with input",["@jump"],"hat",false],
-  call: ["My Blocks","run %1 with %2",["@jump",1],"",false],
-  argument: ["My Blocks","input",[],"String",false],
-  inputNumber: ["My Blocks","input as number",[],"Number",false],
-  defineSimple: ["My Blocks","define %1",["@greet"],"hat",false],
-  callSimple: ["My Blocks","run %1",["@greet"],"",false],
-  defineBool: ["My Blocks","define %1 with condition",["@test"],"hat",false],
-  callBool: ["My Blocks","run %1 with condition %2",["@test","?"],"",false],
-  argumentBool: ["My Blocks","condition",[],"Boolean",false],
+  define: ["My Blocks","define %1 with input",["@jump"],"hat",true],
+  call: ["My Blocks","run %1 with %2",["@jump",1],"",true],
+  argument: ["My Blocks","input",[],"Number",true],
+  inputNumber: ["My Blocks","input as number",[],"Number",true],
+  defineSimple: ["My Blocks","define %1",["@greet"],"hat",true],
+  callSimple: ["My Blocks","run %1",["@greet"],"",true],
+  defineBool: ["My Blocks","define %1 with condition",["@test"],"hat",true],
+  callBool: ["My Blocks","run %1 with condition %2",["@test","?"],"",true],
+  argumentBool: ["My Blocks","condition",[],"Boolean",true],
   toNumber: ["Operators","number from %1",["3.14"],"Number",false],
   sameText: ["Operators","%1 equals %2",["apple","Apple"],"Boolean",false],
   stageInfo: ["Sensing","%1 of Stage",[["backdrop number","backdrop name","volume"]],"String",false],
@@ -247,9 +247,9 @@ export function nativeInfo(game:Game) {
   for(const stack of game.stacks) walk(stack.code,line=>{
     if(compares(line[0]) && line.slice(1).some(v=>typeof v==="string"||Array.isArray(v)&&output(v[0])==="Boolean"))
       unsupported.add("text or Boolean comparison");
-    if(line[0]==="assign" && (typeof line[2]==="string" ||
+    if((line[0]==="assign"||line[0]==="call") && (typeof line[2]==="string" ||
         (Array.isArray(line[2]) && output(line[2][0])!=="Number")))
-      unsupported.add("text or Boolean assignment");
+      unsupported.add("text or Boolean value — use a numeric input or a condition block");
     const [op,a]=line;
     const [,label,,,native]=spec(op);
     if(!native || (["effectBy","soundFx"].includes(op) && a==="pan"))
@@ -375,7 +375,11 @@ export function decode(input: unknown): Game {
       throw Error("Use at most 96 blocks, 8 nested levels and 384 expanded operations.");
     if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0])) return fail();
     const op=raw[0] as Op, [,,slots,shape]=spec(op);
-    if(raw.length!==slots.length+1 || (kind!=="top" && (Array.isArray(kind) ? !output(op)||(!kind.includes(shape)&&!(flexible(op)&&kind.includes("Flexible"))) : kind==="value" ? !output(op) : shape!==kind))) return fail();
+    if(raw.length!==slots.length+1)return fail();
+    if(Array.isArray(kind)){
+      const flexibleInput=flexible(op)&&kind.includes("Flexible");
+      if(!output(op)||(!kind.includes(shape)&&!flexibleInput))return fail();
+    }else if(kind==="value"?!output(op):kind!=="top"&&shape!==kind)return fail();
     slots.forEach((slot,index)=>{
       const value=raw[index+1];
       if(Array.isArray(slot)) {

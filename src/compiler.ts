@@ -1,4 +1,4 @@
-import { spriteIds, edges, buttons, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { spriteIds, edges, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -10,7 +10,46 @@ function literal(value:number) {
   const x=String(finite(value));
   return /[.e]/i.test(x)?x+"f":x;
 }
-function handler([head,...body]:Instruction[],variables:string[], owner:string) {
+const signatures=new Map([["call","define"],["callSimple","defineSimple"],["callBool","defineBool"]]);
+function procedures(game:Game) {
+  const table=new Map<string,number>();
+  const key=(owner:string,kind:string,name:string)=>JSON.stringify([owner,kind,name]);
+  for(const {actor="Pilot",code} of game.stacks){
+    const [op,name]=code[0];
+    if(op.startsWith("define")){
+      const id=key(actor,op,name);
+      if(table.has(id))throw Error("Duplicate custom block: "+name);
+      table.set(id,table.size);
+    }
+  }
+  const id=(owner:string,op:string,name:string)=>{
+    const n=table.get(key(owner,signatures.get(op)??op,name));
+    if(n===undefined)throw Error("Define custom block "+name+" on this sprite first.");
+    return n;
+  };
+  const definitions=game.stacks.filter(s=>s.code[0][0].startsWith("define"));
+  // Generated methods may call other methods. Count the expanded work and
+  // reject cycles before emitting code for the fixed-stack board.
+  let work=0;
+  function count(owner:string,code:Instruction[],depth:number,weight:number){
+    for(const line of code){
+      if(depth>8 || (work+=weight)>384)throw Error("Simulator only · recursive or oversized custom block calls");
+      const [op,a]=line;
+      if(signatures.has(op)){
+        const fn=definitions[id(owner,op,a)];
+        count(owner,fn.code.slice(1),depth+1,weight);
+      }
+      spec(op)[2].forEach((slot,i)=>{
+        const v=line[i+1];
+        if(slot==="{}")count(owner,v,depth,weight*(op==="repeat"?(typeof a==="number"?a:16):1));
+        else if(Array.isArray(v))count(owner,[v as Instruction],depth,weight);
+      });
+    }
+  }
+  for(const {actor="Pilot",code} of game.stacks)count(actor,code,0,1);
+  return {id,signature:[...table.keys()]};
+}
+function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>) {
   const index=(id:string)=>(spriteIds as readonly string[]).indexOf(id);
   const actor=(id:string)=>id==="Pilot"?"pilot":id==="Star"?"star":"sprite("+index(id)+")";
   const self=actor(owner);
@@ -35,6 +74,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string) 
     switch(op){
       case "number":return left();
       case "truth":return a==="true"?"true":"false";
+      case "argument":case "inputNumber":case "argumentBool":return head[0].startsWith("define")?"arg":"0";
       case "variable":return "vars["+variables.indexOf(a)+"]";
       case "read":return ({"Pilot x":"pilot.x","Pilot y":"pilot.y",counter:"counter",lives:"lives",score:"score"} as Record<string,string>)[a];
       case "x":case "y":return self+"."+op;
@@ -73,6 +113,10 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string) 
           const n="n"+serial++;
           return space+"for (int i=0, "+n+"=int(bound(roundf("+x()+"),1,16)); i<"+n+"; ++i) {\n"+
             lines(b,space+"  ")+space+"}\n";
+        }
+        case "call":case "callSimple":case "callBool":{
+          const input=op==="callSimple"?"0":op==="callBool"?"bool("+y()+")":y();
+          line="custom"+procs.id(owner,op,a)+"("+input+"); if (over) return;";break;
         }
         case "led":line="light = "+rgb[a]+"; // "+a;break;
         case "set":line="counter = "+x()+";";break;
@@ -116,6 +160,10 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string) 
     }).join("");
   }
   switch(head[0]){
+    case "define":case "defineSimple":case "defineBool":{
+      const n=procs.id(owner,head[0],head[1]);
+      return {phase:"Definition",code:"  void custom"+n+"(float arg) {\n    (void)arg;\n"+lines(body,"    ")+"  }\n"};
+    }
     case "start":phase="Start";break;
     case "hit":phase="Contacts";guard="hits["+index(head[1])+"] & "+(1<<index(head[2]));break;
     case "miss":{
@@ -135,16 +183,16 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string) 
 export function makeCompiler() {
   let cache = new Map<string,ReturnType<typeof handler>>();
   return function compile(input: unknown, handheld = false) {
-    const game = decode(input), variables=nativeInfo(game);
+    const game = decode(input), variables=nativeInfo(game), procs=procedures(game);
     const next = new Map<string,ReturnType<typeof handler>>();
     const groups = game.stacks.filter(s=>event(s.code[0][0])).map(({code,actor="Pilot"})=>{
-      const key = JSON.stringify([variables,actor,code]);
-      const entry = cache.get(key) ?? handler(code,variables,actor);
+      const key = JSON.stringify([variables,actor,code,procs.signature]);
+      const entry = cache.get(key) ?? handler(code,variables,actor,procs);
       next.set(key,entry);
       return entry;
     });
     cache=next;
-    const events = ["Start","Frame","Contacts"].map(phase =>
+    const events = groups.filter(g=>g.phase==="Definition").map(g=>g.code).join("")+["Start","Frame","Contacts"].map(phase =>
       "  void on" + phase + "() {\n" +
       groups.filter(g=>g.phase===phase).map(g=>g.code).join("") + "  }\n").join("\n");
     const art = game.art.map(rows=>"{" + rows.join(",") + "}").join(", ");
