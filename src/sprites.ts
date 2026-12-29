@@ -51,6 +51,8 @@ export function insertSprite(input:Game,name:string,copy?:number){
     const pose=game.starts?.find(p=>p.actor===src);
     game.starts??=[];
     game.starts.push({actor:id,visible:true,...(pose?{...pose,actor:id}:{})});
+    const sheet=game.sheets?.find(p=>p.actor===src);
+    if(sheet)game.sheets!.push({...structuredClone(sheet),actor:id});
     const local=game.locals?.find(p=>p.actor===src);
     if(local)game.locals!.push({actor:id,names:local.names.slice()});
   }
@@ -70,6 +72,7 @@ export function removeSprite(input:Game,index:number){
   game.ids.splice(index,1);game.names.splice(index,1);game.art.splice(index,1);
   game.order=game.order.filter(key=>key!==id);
   game.starts=game.starts?.filter(p=>p.actor!==id);
+  game.sheets=game.sheets?.filter(p=>p.actor!==id);
   game.locals=game.locals?.filter(p=>p.actor!==id);
   return decode(game);
 }

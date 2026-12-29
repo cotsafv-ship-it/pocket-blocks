@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 170 entries including legacy import. 90 have a native default.
+The catalogue has 177 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 138 · Advanced 169.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 145 · Advanced 176.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -42,6 +42,13 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | say | Looks | say … | Starter | Yes | No | Default | Round trip | No | Simulator only |
 | thinkFor | Looks | think … for … seconds | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | think | Looks | think … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| animate | Looks | play animation … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| playback | Looks | … animation | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| wearFrame | Looks | wear costume … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| frameTo | Looks | switch to frame … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| frameIndex | Looks | frame number | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| animationDone | Looks | animation finished? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| animationEnd | Events | when my animation ends | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | costume | Looks | switch costume to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | nextCostume | Looks | next costume | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | scene | Looks | switch backdrop to … | Starter | Yes | C++ | Default | Round trip | No | See budgets |

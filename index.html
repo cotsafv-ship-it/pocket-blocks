@@ -90,7 +90,7 @@
         </div>
         <div id="art" hidden>
           <div>
-            <h2>Sprite studio</h2>
+            <div class="studioTitle"><h2>Sprite studio</h2><small>Front to back</small></div>
             <div id="characters" aria-label="Sprites from front to back"></div>
             <div id="actors">
               <button id="renameSprite">Rename sprite</button>
@@ -101,19 +101,61 @@
               <button id="deleteSprite">Delete</button>
             </div>
             <p id="artNotice" role="status" hidden></p>
-            <canvas
-              id="grid"
-              width="320"
-              height="320"
-              aria-label="8 by 8 pixel drawing grid"
-            ></canvas>
-            <div id="paint">
-              <button id="pencil" data-icon="pen">Pencil</button
-              ><button id="erase">Eraser</button
-              ><button id="clear">Clear</button>
+            <div id="canvasTools">
+              <section class="paper">
+                <div class="strip">
+                  <label>W <input id="spriteW" type="number" min="1" max="32"/></label>
+                  <label>H <input id="spriteH" type="number" min="1" max="32"/></label>
+                  <button id="resizeArt">Resize</button>
+                  <select id="preset" aria-label="Canvas size"><option value="">Presets</option><option value="8">8 × 8</option><option value="16">16 × 16</option><option value="32">32 × 32</option></select>
+                  <label><input type="checkbox" id="showGrid" checked/> Grid</label>
+                </div>
+                <div class="drawing">
+                  <div id="paint" aria-label="Drawing tools">
+                    <button id="pencil" data-icon="pen">Pencil</button><button id="erase">Eraser</button>
+                    <button id="fill">Fill</button><button id="line">Line</button>
+                    <button id="rectangle">Rectangle</button><button id="circle">Circle</button>
+                    <button id="selectArea">Select</button><button id="boxTool">Hitbox</button>
+                  </div>
+                  <div id="gridWrap"><canvas id="grid" width="320" height="320" aria-label="Pixel drawing grid"></canvas></div>
+                </div>
+                <div class="strip"><label>Zoom <input type="range" id="artZoom" min="50" max="200" step="25" value="100"></label>
+                  <label><input type="checkbox" id="onion"> Onion skin</label>
+                  <label><input type="checkbox" id="showBox"> Show hitbox</label>
+                </div>
+                <small id="toolHelp"></small>
+                <div class="strip actions">
+                  <button id="copyPixels">Copy</button><button id="pastePixels">Paste</button>
+                  <button id="flipX">Flip ↔</button><button id="flipY">Flip ↕</button>
+                  <button id="rotate">Rotate ↻</button><button id="clear">Clear</button>
+                  <button id="resetBox">Full hitbox</button>
+                  <button id="importArt">Import image</button>
+                  <input type="file" id="picture" accept="image/png,image/jpeg,image/webp" hidden/>
+                </div>
+                <div id="library" aria-label="Sprite library"></div>
+              </section>
+              <section class="paper timeline">
+                <h3>Animations</h3>
+                <div class="strip"><select id="clipName" aria-label="Current animation"></select><button id="addClip">+ New</button></div>
+                <div class="strip"><button id="renameClip">Rename</button><button id="removeClip">Delete animation</button></div>
+                <div class="strip viewer">
+                  <canvas id="animPreview" width="104" height="104" aria-label="Animation preview"></canvas>
+                  <div>
+                    <button id="playClip" class="primary">Play</button>
+                    <label><input id="loopClip" type="checkbox"/> Loop</label>
+                    <label><input id="startClip" type="checkbox"/> Play on Run</label>
+                  </div>
+                </div>
+                <div class="strip"><label>Speed % <input id="clipSpeed" type="number" min="25" max="400"></label>
+                  <label>Ticks <input id="frameTicks" type="number" min="1" max="900"></label></div>
+                <h3>Costumes</h3>
+                <div id="frameStrip"></div>
+                <div class="strip"><button id="prevFrame" title="Move frame earlier">←</button><button id="nextFrame" title="Move frame later">→</button>
+                  <button id="renameFrame">Rename</button></div>
+                <div class="strip"><button id="addFrame">+ Frame</button><button id="copyFrame">Duplicate</button><button id="removeFrame">Delete</button></div>
+                <small id="frameHelp"></small>
+              </section>
             </div>
-            <h3>Sprite library</h3>
-            <div id="library"></div>
           </div>
         </div>
       </section>

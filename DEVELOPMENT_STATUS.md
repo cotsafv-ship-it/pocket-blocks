@@ -49,3 +49,7 @@ Review PR 4 first, then PR 5. The latter targets feature/engine-reliability. Pre
 The baseline was PR 5 at b3461e2, with 47 passing tests. V1 imports stay compatible. Sprite lifecycle edits introduce v2 identities and separate front-to-back order. Duplicate, reorder and protected deletion, thumbnails, sprite-local variables and clone isolation now have targeted tests. The local suite passed 50 tests, including host C++ replays. No hardware was flashed.
 
 Next implement per-sprite variable artwork, frame timing, custom collision boxes and browser checks. Review this branch on top of feature/beginner-studio.
+
+## Phase 3 · Art and animation
+
+54 tests passed locally. Added 1–32 px rectangular art, drawing tools, local bitmap import, bounded named frames and animations, synchronized preview timing, animation actions and reporters, completion events, scaled hitboxes and v2 import checks. The earlier lifecycle commit passed both Chrome runs and all five ARM fixtures in run 52602770282. Added a real editor test for the new workflow. Extended sheets, custom boxes and animation blocks are explicitly simulator-only. Verify browser results and screenshots before review.

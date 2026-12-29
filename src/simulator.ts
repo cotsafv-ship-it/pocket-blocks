@@ -1,5 +1,5 @@
 import {stageState,grab,move,drop} from "./stage.ts";
-import { Machine, type Cue } from "./engine.ts";
+import { spriteLimits, Machine, type Cue } from "./engine.ts";
 import { draw } from "./render.ts";
 import { el, icon } from "./ui.ts";
 import { profile, type Game, type Instruction, type Button } from "./model.ts";
@@ -99,7 +99,7 @@ function restart(run: boolean) {
 /** Load an immutable snapshot. Live edits restart a running game. */
 export function preview(next: Game, run = state === "Running") {
   game = next;
-  const bytes = (profile.width * profile.height) / 8 + next.art.length * 8;
+  const bytes = (profile.width * profile.height) / 8 + next.art.length * 8+(next.sheets??[]).reduce((sum,s)=>sum+s.clips.reduce((n,c)=>n+c.frames.length*Math.ceil(s.width/8)*s.height,0),0);
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
     "Packed framebuffer and sprite bitmaps only. Excludes firmware and game state.";
@@ -263,8 +263,9 @@ function pointer(e:PointerEvent) {
   machine.mouse.y=Math.floor(64*(e.clientY-r.top)/r.height);
   if(move(e.pointerId,machine)){refresh();return;}
   if(dragging?.draggable){
-    dragging.x=Math.max(0,Math.min(120,machine.mouse.x-4));
-    dragging.y=Math.max(0,Math.min(56,machine.mouse.y-4));
+    const {min,minY,maxX,maxY}=spriteLimits(dragging);
+    dragging.x=Math.max(min,Math.min(maxX,machine.mouse.x-dragging.width/2));
+    dragging.y=Math.max(minY,Math.min(maxY,machine.mouse.y-dragging.height/2));
   }
 }
 screen.onpointermove=pointer;

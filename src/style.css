@@ -838,3 +838,47 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #artNotice {padding:12px;border-radius:10px;color:#8b162f;background:#fff1f3;overflow-wrap:anywhere}
 #makeLocal {position:absolute;z-index:2;bottom:54px;left:calc(var(--rail) + 10px);background:var(--paper);color:var(--purple);border:1px solid var(--border)}
 .folded #makeLocal {display:none}
+
+#art {padding:16px 20px 36px;text-align:left}
+.studioTitle {display:flex;align-items:baseline;gap:16px}
+#art h2 {font-size:20px;margin:0 0 8px}
+#art h3 {font-size:15px;margin:2px 0 8px}
+#actors {justify-content:start;margin-bottom:12px}
+#actors button,#art .strip button:not(.primary),#paint button {font-size:13px;min-height:34px;padding:7px 9px;background:var(--base);border:1px solid var(--border)}
+#actors button {background:var(--paper)}
+#actors #deleteSprite {background:#ffe9ee}
+#actors #addSprite,#art .strip #addFrame,#art .strip #addClip {color:var(--purple);background:var(--tint)}
+#canvasTools {display:grid;grid-template-columns:minmax(0,1fr) 264px;gap:14px;align-items:start}
+.paper {background:var(--paper);border:1px solid var(--border);border-radius:16px;padding:14px;min-width:0}
+.strip {display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+#art .strip label {display:flex;align-items:center;gap:5px;font-size:13px;font-weight:600}
+#art input[type=number],#art select {background:var(--base);border:1px solid var(--border);font-size:14px;height:34px;padding:4px 6px;color:var(--text);border-radius:6px;min-width:0}
+#art input[type=number] {width:62px}
+#art input[type=checkbox] {margin:0;min-width:0;width:16px;height:16px;accent-color:var(--purple)}
+#artZoom {width:85px;accent-color:var(--purple)}
+.drawing {display:grid;grid-template-columns:94px minmax(0,1fr);align-items:start;gap:12px;margin-bottom:14px}
+#paint {display:grid;grid-template-columns:100%;gap:7px}
+#paint button[aria-pressed=true],#art .strip button:hover,#actors button:hover,#paint button:hover {color:var(--purple);background:var(--tint);border-color:var(--purple)}
+#gridWrap {display:grid;place-items:safe center;border-radius:12px;overflow:auto;padding:10px;
+  background:radial-gradient(var(--dots) 1px,transparent 1px) 0 0 / 12px 12px var(--base);min-height:340px;max-height:420px}
+#grid {margin:0;max-width:none;box-shadow:0 0 0 2px #182641;border-radius:2px}
+#toolHelp,#frameHelp {display:block;font-size:13px;line-height:1.4}
+#art .actions {margin:12px 0}
+#art #library {justify-content:start;gap:8px}
+#library button {padding:3px}
+#clipName {flex:1}
+.viewer {border-radius:10px;background:var(--base);padding:10px;gap:12px}
+#animPreview {width:96px;image-rendering:pixelated;border:3px solid #182641;border-radius:9px}
+.viewer>div {display:grid;gap:8px}
+#frameStrip {display:flex;gap:6px;overflow:auto;padding:3px 0 10px}
+#frameStrip button {display:grid;justify-items:center;min-width:66px;max-width:120px;white-space:normal;overflow-wrap:anywhere;font-size:12px;padding:6px;border:2px solid var(--border)}
+#frameStrip button[aria-pressed=true] {background:var(--tint);border-color:var(--purple)}
+#frameStrip canvas {border-radius:5px}
+#art {container-type:inline-size}
+@container (max-width:745px){
+  #canvasTools {grid-template-columns:1fr}
+}
+@container (max-width:435px){
+  .drawing {grid-template-columns:1fr}
+  #paint {grid-template-columns:repeat(3,minmax(0,1fr))}
+}

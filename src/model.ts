@@ -1,3 +1,4 @@
+import {checkSheets,type Sheet} from "./assets.ts";
 /** Phase 1 cartridge format. Every operation has fixed arity and bounded fields. */
 export const profile = {
   id: "mono128",
@@ -75,6 +76,13 @@ export const specs = {
   say: ["Looks","say %1",["Hello!"],"",false],
   thinkFor: ["Looks","think %1 for %2 seconds",["Hmm…",2],"",false],
   think: ["Looks","think %1",["Hmm…"],"",false],
+  animate: ["Looks","play animation %1",["@clip"],"",false],
+  playback: ["Looks","%1 animation",[["pause","resume","stop"]],"",false],
+  wearFrame: ["Looks","wear costume %1",["@frame"],"",false],
+  frameTo: ["Looks","switch to frame %1",[1],"",false],
+  frameIndex: ["Looks","frame number",[],"Number",false],
+  animationDone: ["Looks","animation finished?",[],"Boolean",false],
+  animationEnd: ["Events","when my animation ends",[],"hat",false],
   costume: ["Looks","switch costume to %1",[["Ship","Star","Cat","Bot","Gem","Bug","Pilot art","Star art","my art"]],"",false],
   nextCostume: ["Looks","next costume",[],"",false],
   scene: ["Looks","switch backdrop to %1",[["Orbit","Plain","Hills","Dusk"]],"",true],
@@ -267,6 +275,10 @@ export function nativeProblem([op,a,b]:Instruction):string|undefined{
 }
 export function nativeInfo(game:Game) {
   const unsupported=new Set<string>(), variables=new Set<string>();
+  for(const sheet of game.sheets??[]){
+    const label=game.names?.[idsOf(game).indexOf(sheet.actor)]??sheet.actor;
+    unsupported.add(label+" · custom artwork, animation or collision box. Use the simulator or restore a single 8×8 costume with the full box.");
+  }
   game.stacks.forEach((stack,index)=>{
     let position=0;
     const actor=idsOf(game).findIndex(id=>id===(stack.actor??"Pilot"));
@@ -306,6 +318,7 @@ export type Placement={actor:string;visible?:boolean}&Partial<Record<typeof stag
 export type Game = {
   starts?:Placement[];
   version: 1|2;
+  sheets?:Sheet[];
   ids?:string[];
   order?:string[];
   locals?:{actor:string;names:string[]}[];
@@ -390,7 +403,7 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,ids,order,locals}=input as Partial<Game>;
+  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,ids,order,locals,sheets}=input as Partial<Game>;
   if(id!==profile.id || (version!==1&&version!==2) || !Array.isArray(art) || art.length<(version===1?2:1) || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks)) return fail();
@@ -402,11 +415,12 @@ export function decode(input: unknown): Game {
     new Set(values.map(v=>v.trim().toLowerCase())).size===values.length;
   if(names!==undefined && (!validNames(names,spriteIds.length,24)||names.length!==art.length))fail();
   for(const data of [variables,lists])if(data!==undefined&&!validNames(data,profile.maxBlocks,48))fail();
-  if(version===1&&(ids!==undefined||order!==undefined||locals!==undefined))return fail();
+  if(version===1&&(sheets!==undefined||ids!==undefined||order!==undefined||locals!==undefined))return fail();
   if(version===2&&(!ids||!validNames(ids,8,16)||ids.length!==art.length||
     !ids.every(id=>spriteIds.some(key=>key===id))||!order||!validNames(order,8,16)||
     order.length!==ids.length||!order.every(id=>ids.includes(id))))return fail();
   const available:string[]=ids??spriteIds.slice(0,art.length);
+  if(sheets!==undefined)checkSheets(sheets,available);
   if(locals!==undefined&&(!Array.isArray(locals)||locals.length>art.length||
     !locals.every(p=>p&&available.includes(p.actor)&&validNames(p.names,64,48))||
     new Set(locals.map(p=>p.actor)).size!==locals.length))return fail();
@@ -422,7 +436,7 @@ export function decode(input: unknown): Game {
       for(const k of stageFields){
         if(!(k in item))continue;
         const v=item[k]!;
-        const [lo,hi]=k==="x"?[-4,124]:k==="y"?[-4,60]:k==="angle"?[-180,180]:[-8,8];
+        const [lo,hi]=k==="x"?[-16,128]:k==="y"?[-16,64]:k==="angle"?[-180,180]:[-8,8];
         if(!Number.isFinite(v)||v<lo||v>hi)throw Error("Choose "+k+" between "+lo+" and "+hi+" in Starting pose.");
       }
     }
@@ -466,7 +480,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(ids?{ids,order}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(ids?{ids,order}:{}),...(sheets?.length?{sheets}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor,note}=stack;
@@ -483,6 +497,13 @@ export function decode(input: unknown): Game {
     if(Array.isArray(code[0])&&code[0][0]==="miss"&&code[0].length===3)
       code=[["miss",code[0][1],code[0][2],"always"],...code.slice(1)];
     code.forEach((line,i)=>check(line,0,i?"":"top"));
+    const sheet=sheets?.find(s=>s.actor===(actor??"Pilot"));
+    walk(code,([op,name])=>{
+      if(op==="animate"&&!(sheet?sheet.clips.some(c=>c.id===name):name==="clip"))
+        throw Error("That animation is used by a Play animation block. Change its selection before deleting.");
+      if(op==="wearFrame"&&!(sheet?sheet.clips.some(c=>c.frames.some(f=>f.id===name)):name==="frame"))
+        throw Error("A Wear costume block uses that frame. Choose another costume first.");
+    });
     if(output(code[0][0])&&code.length!==1) fail();
     return {x,y,code,...(note?{note}:{}),...(actor?{actor}:{})};
   })};

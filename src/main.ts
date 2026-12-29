@@ -76,12 +76,7 @@ function selectActor(index:number){
   el<HTMLButtonElement>("lowerSprite").disabled=order[0]===owner();
   const refreshStrip=()=>thumbnails(current,actor,i=>{synchronize();if(previous)selectActor(i);});
   refreshStrip();
-  setArt(current.art,actor,remember,()=>{
-    refreshStrip();
-    updateBoard(current);
-    preview(current);
-    void persist();
-  });
+  setArt(current,actor,game=>commitSprite(game,actor));
 }
 onPose((index,edit)=>{
   synchronize();

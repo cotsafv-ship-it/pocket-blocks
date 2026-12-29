@@ -31,8 +31,8 @@ function showFields(){
     "Press Stop to edit. Movements during play stay in the game.";
   const a=preview?.sprites[index];
   if(!a||!ready)return;
-  const {min,maxX,maxY}=spriteLimits(a);
-  field("x").min=field("y").min=String(min);
+  const {min,minY,maxX,maxY}=spriteLimits(a);
+  field("x").min=String(min);field("y").min=String(minY);
   field("x").max=String(maxX);field("y").max=String(maxY);
   for(const k of stageFields)field(k).value=String(a[k]);
   field("visible").checked=a.visible;
@@ -60,9 +60,9 @@ export function grab(id:number,m:Machine){
 }
 export function move(id:number,m:Machine){
   if(!drag||drag.id!==id)return false;
-  const {actor:a,dx,dy}=drag,{min,maxX,maxY}=spriteLimits(a);
+  const {actor:a,dx,dy}=drag,{min,minY,maxX,maxY}=spriteLimits(a);
   a.x=Math.max(min,Math.min(maxX,m.mouse.x-dx));
-  a.y=Math.max(min,Math.min(maxY,m.mouse.y-dy));
+  a.y=Math.max(minY,Math.min(maxY,m.mouse.y-dy));
   return true;
 }
 export function drop(id:number,m:Machine,cancel:boolean){

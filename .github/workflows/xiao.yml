@@ -30,6 +30,7 @@ jobs:
             dist/*.png
             examples/*.pocket
             hardware/*.mjs
+            src/assets.ts
             src/compiler.ts
             src/model.ts
             src/runtime.ts

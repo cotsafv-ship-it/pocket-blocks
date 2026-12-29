@@ -1,22 +1,32 @@
+import {advance,sheetFor,type Sheet,type Box} from "./assets.ts";
 import {layers} from "./sprites.ts";
 import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
+const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
+  clip:sheet.clips.find(c=>c.id===sheet.initial)??sheet.clips[0],frameIndex:0,elapsed:0,playing:!!sheet.initial,finished:false,custom:true,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
   locals:new Map<string,Value>(),costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
-type Actor=ReturnType<typeof body>;
+export type Actor=ReturnType<typeof body>;
 // Tiled artwork is one solid strip, including its partially visible end tile.
-export function spriteLimits(a:Pick<Actor,"size">){
-  const pixels=Math.max(1,Math.round(a.size*0.08));
-  const margin=Math.floor(pixels/2)-4;
-  return {min:margin,maxX:128+margin-pixels,maxY:64+margin-pixels};
+export function spriteLimits(a:Pick<Actor,"size"|"width"|"height">){
+  const ratio=Math.min(a.size/100,128/a.width,64/a.height);
+  const w=Math.max(1,Math.round(a.width*ratio)),h=Math.max(1,Math.round(a.height*ratio));
+  const min=Math.floor(w/2)-Math.floor(a.width/2),minY=Math.floor(h/2)-Math.floor(a.height/2);
+  return {min,minY,w,h,maxX:128+min-w,maxY:64+minY-h};
 }
-function extent(a:Actor) {
-  const {min,maxX,maxY}=spriteLimits(a);
+export function extent(a:Actor) {
+  const {min,minY,w,h}=spriteLimits(a);
+  const x=a.x-min,y=a.y-minY,b=a.box;
   return {
-    left:a.tile==="left"?0:a.x-min, right:a.tile==="right"?128:a.x+128-maxX,
-    top:a.tile==="top"?0:a.y-min, bottom:a.tile==="bottom"?64:a.y+64-maxY
+    left:a.tile==="left"?0:x+(b?Math.floor(b.x*w/a.width):0),
+    right:a.tile==="right"?128:x+(b?Math.ceil((b.x+b.w)*w/a.width):w),
+    top:a.tile==="top"?0:y+(b?Math.floor(b.y*h/a.height):0),
+    bottom:a.tile==="bottom"?64:y+(b?Math.ceil((b.y+b.h)*h/a.height):h)
   };
+}
+function selectFrame(a:Actor,clip=a.clip,index=0,playing=false){
+  Object.assign(a,{clip,frameIndex:index,elapsed:0,playing,finished:false,custom:true,
+    width:a.sheet.width,height:a.sheet.height,box:a.sheet.box});
 }
 type Value=number|string|boolean;
 type Context={actor:Actor;input:Value;depth:number};
@@ -79,7 +89,7 @@ export class Machine {
   senseColour=false;
   constructor(game:Game,inputs?:{username:string;loudness:number}) {
     const order=layers(game);
-    this.sprites=idsOf(game).map((id,i)=>({...body(id,i),layer:order.indexOf(id)}));
+    this.sprites=idsOf(game).map((id,i)=>({...body(id,i,sheetFor(game,id,i)),layer:order.indexOf(id)}));
     this.pilot=this.sprites.find(s=>s.id==="Pilot")??this.sprites[0];
     this.star=this.sprites.find(s=>s.id==="Star")??this.sprites[0];
     for(const sprite of this.sprites)this.byId.set(sprite.id,sprite);
@@ -96,14 +106,27 @@ export class Machine {
     }
     this.bounds();
   }
+  image(a:Actor){
+    if(a.custom)return a.clip.frames[a.frameIndex].rows;
+    if(a.costume<6)return Object.values(artLibrary)[a.costume];
+    return this.sprites[a.costume-6].sheet.clips[0].frames[0].rows;
+  }
+  private costumeName(a:Actor){
+    return a.custom&&a.sheet.clips.some(c=>c.frames.length>1||c.name!=="Idle"||c.frames[0].name!=="First")
+      ?a.clip.frames[a.frameIndex].name:this.wardrobe[a.costume];
+  }
+  private legacy(a:Actor,n:number){
+    const sheet=this.sprites[n-6]?.sheet;
+    Object.assign(a,{costume:n,custom:false,playing:false,finished:false,width:sheet?.width??8,height:sheet?.height??8,box:sheet?.box});
+  }
   private roll(n:number) {
     this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0;
     return (this.seed>>>8)%n;
   }
   private bounds() {
     for(const a of [...this.sprites,...this.clones]) {
-      const {min,maxX,maxY}=spriteLimits(a);
-      a.x=clip(finite(a.x),maxX,min); a.y=clip(finite(a.y),maxY,min);
+      const {min,minY,maxX,maxY}=spriteLimits(a);
+      a.x=clip(finite(a.x),maxX,min); a.y=clip(finite(a.y),maxY,minY);
     }
   }
   private key(name:string) {return name==="any"?this.keyboard.size>0:this.keyboard.has(name);}
@@ -158,9 +181,11 @@ export class Machine {
       case "current":{const d=new Date();return ({year:d.getFullYear(),month:d.getMonth()+1,date:d.getDate(),
         "day of week":d.getDay()+1,hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()} as Record<string,number>)[a];}
       case "attribute":{const t=this.byId.get(b)!;
-        return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":this.wardrobe[t.costume],
+        return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":this.costumeName(t),
           "costume number":t.costume+1,size:t.size,volume:this.volume} as Record<string,string|number>)[a];}
-      case "costumeInfo":return a==="name"?this.wardrobe[p.costume]:p.costume+1;
+      case "costumeInfo":return a==="name"?this.costumeName(p):p.custom&&p.clip.frames.length>1?p.frameIndex+1:p.costume+1;
+      case "frameIndex":return p.frameIndex+1;
+      case "animationDone":return p.finished;
       case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
       case "argument":return c.input;
       case "argumentBool":return truth(c.input);
@@ -400,9 +425,9 @@ export class Machine {
         case "changex":p.x=finite(p.x+num(a));break;case "changey":p.y=finite(p.y+num(a));break;
         case "setx":p.x=num(a);break;case "sety":p.y=num(a);break;
         case "bounce":{
-          const {min,maxX,maxY}=spriteLimits(p);
+          const {min,minY,maxX,maxY}=spriteLimits(p);
           if(p.x<=min||p.x>=maxX){p.vx=-p.vx;p.angle=-p.angle;}
-          if(p.y<=min||p.y>=maxY){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
+          if(p.y<=minY||p.y>=maxY){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
         }
         case "scene":case "sceneWait":case "nextScene":{
           this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%scenes.length]:a;
@@ -416,8 +441,25 @@ export class Machine {
         case "say":case "think":case "sayFor":case "thinkFor":
           p.bubble=str(a);p.think=op.startsWith("think");
           if(op.endsWith("For")){for(let n=frames(b);n>0;n--)yield;p.bubble="";}break;
-        case "costume":p.costume=a.endsWith(" art")?6+this.sprites.indexOf(this.byId.get(a==="my art"?p.id:a.slice(0,-4))!):costumes.indexOf(a);break;
-        case "nextCostume":p.costume=(p.costume+1)%this.wardrobe.length;break;
+        case "animate":selectFrame(p,p.sheet.clips.find(c=>c.id===a)!,0,true);break;
+        case "playback":
+          if(a==="stop")selectFrame(p);
+          else if(a==="pause")p.playing=false;
+          else if(!p.finished){if(!p.custom)selectFrame(p);p.playing=true;}
+          break;
+        case "wearFrame":{
+          const clip=p.sheet.clips.find(c=>c.frames.some(f=>f.id===a))!;
+          selectFrame(p,clip,clip.frames.findIndex(f=>f.id===a));break;
+        }
+        case "frameTo":selectFrame(p,p.clip,clip(Math.round(num(a))-1,p.clip.frames.length-1));break;
+        case "costume":
+          if(a==="my art")selectFrame(p,p.sheet.clips[0]);
+          else this.legacy(p,a.endsWith(" art")?6+this.sprites.indexOf(this.byId.get(a.slice(0,-4))!):costumes.indexOf(a));
+          break;
+        case "nextCostume":
+          if(p.custom&&p.clip.frames.length>1)selectFrame(p,p.clip,(p.frameIndex+1)%p.clip.frames.length);
+          else this.legacy(p,(p.costume+1)%this.wardrobe.length);
+          break;
         case "grow":case "sizeTo":p.size=clip((op==="grow"?p.size:0)+num(a),500,10);break;
         case "effect":case "changeEffect":p.fx.set(a,clip((op==="effect"?0:p.fx.get(a)??0)+num(b),1000,-1000));break;
         case "clearEffects":p.fx.clear();break;
@@ -453,20 +495,27 @@ export class Machine {
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
-    for(const job of [...this.jobs])this.resume(job);
+    const pending=[...this.jobs];
+    for(const a of [...this.sprites,...this.clones]){
+      if(!a.playing||!this.sprites.includes(a)&&!this.clones.includes(a))continue;
+      const next=advance(a.clip,a.frameIndex,a.elapsed);
+      a.frameIndex=next.index;a.elapsed=next.elapsed;
+      if(next.finished){a.playing=false;a.finished=true;this.dispatch("animationEnd","",a);}
+    }
+    for(const job of pending)this.resume(job);
     this.dispatch("step");
     this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;
     if(this.over||this.stopped)return;
     const actors=[...this.sprites,...this.clones];
     this.exits.clear();this.contactsAtStep.clear();
     for(const a of actors){
-      const {min,maxX,maxY}=spriteLimits(a);
+      const {min,minY,maxX,maxY}=spriteLimits(a);
       a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);
       const edges=new Set<string>();
       if(a.visible){
         if(a.x<min)edges.add("left");
         if(a.x>maxX)edges.add("right");
-        if(a.y<min)edges.add("top");
+        if(a.y<minY)edges.add("top");
         if(a.y>maxY)edges.add("bottom");
         if(edges.size)edges.add("any");
       }

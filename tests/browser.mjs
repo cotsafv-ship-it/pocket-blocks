@@ -392,6 +392,65 @@ try {
     stacks[0].code[1][1]=762;
     assert.deepEqual(program(await downloadProject()),program({stacks}));
   }
+  // Build a custom two-frame animation and inspect the portable project.
+  await click("new");
+  await page.getByText("Blank project",{exact:false}).click();
+  await saved();
+  await category("Variables");
+  page.once("dialog",d=>d.accept("lift"));
+  await click("makeLocal");
+  assert.ok(await names.filter({hasText:"lift"}).count());
+  await click("sprites");
+  await $("#preset").selectOption("16");
+  await page.once("dialog",d=>d.accept("Flutter"));
+  await click("addClip");
+  await click("copyFrame");
+  await click("onion");
+  await click("line");
+  const drawLine=async()=>{
+    await $("#grid").scrollIntoViewIfNeeded();
+    const r=await $("#grid").boundingBox();
+    await page.mouse.move(r.x+r.width*0.15,r.y+r.height*0.2);
+    await page.mouse.down();
+    await page.mouse.move(r.x+r.width*0.7,r.y+r.height*0.8,{steps:9});
+    await page.mouse.up();
+  };
+  await drawLine();
+  await click("prevFrame");
+  await click("nextFrame");
+  await click("boxTool");await drawLine();
+  await click("loopClip");await click("startClip");
+  await $("#frameTicks").fill("12");await $("#frameTicks").press("Tab");
+  await click("playClip");
+  await page.waitForFunction(()=>document.querySelector("#playClip").textContent==="Play");
+  await screenshot("SpriteStudio");
+  page.once("dialog",d=>d.accept("Twin"));
+  await click("duplicateSprite");
+  assert.equal(await $("#actor").inputValue(),"2");
+  await click("lowerSprite");
+  await click("raiseSprite");
+  page.once("dialog",d=>d.accept());
+  await click("deleteSprite");await click("undo");
+  assert.equal(await $("#characters button").count(),3);
+  await click("redo");
+  await click("save");await saved();
+  await page.reload();await saved();
+  const animated=await downloadProject(),sheet=animated.sheets[0];
+  assert.equal(animated.version,2);
+  assert.equal(sheet.clips[1].name,"Flutter");
+  assert.equal(sheet.initial,sheet.clips[1].id);
+  assert.equal(sheet.clips[1].frames[1].ticks,12);
+  assert.notDeepEqual(sheet.clips[1].frames[0].rows,sheet.clips[1].frames[1].rows);
+  assert.ok(sheet.box.w>1&&sheet.box.w<16);
+  assert.deepEqual(animated.locals[0].names,["lift"]);
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(),/custom artwork/);
+  await click("simTab");
+  await click("files");await $("#import").setInputFiles({name:"animated.pocket",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({...animated,name:"Costume test"}))});
+  await page.waitForFunction(()=>document.querySelector("#name").value==="Costume test");
+  assert.deepEqual((await downloadProject()).sheets,animated.sheets);
+  console.log("PASS: sprite lifecycle, local declaration, drawing, animation, hitbox, undo and import");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

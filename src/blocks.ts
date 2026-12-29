@@ -1,3 +1,4 @@
+import {sheetFor} from "./assets.ts";
 import {matching,category,hint,preferences,quick,type Mode} from "./palette.ts";
 import {el,icon,notice} from "./ui.ts";
 import * as B from "blockly/core";
@@ -8,12 +9,16 @@ B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
 const prefix="pocket_";
 type State=B.serialization.blocks.State;
+let clips:string[][]=[["Idle","clip"]],frames:string[][]=[["First","frame"]];
 let labels:string[]=["Pilot","Star"];
 let ids:string[]=["Pilot","Star"],locals:string[]=[];
 let variables:string[]=[],lists:string[]=[];
 let calls:Instruction[]=[];
 export function configure(game:Game,actor:string) {
   ids=idsOf(game);labels=game.names??ids;
+  const sheet=sheetFor(game,actor,ids.indexOf(actor));
+  clips=sheet.clips.map(c=>[c.name,c.id]);
+  frames=sheet.clips.flatMap(c=>c.frames.map(f=>[c.name+" · "+f.name,f.id]));
   const local=new Set(game.locals?.find(g=>g.actor===actor)?.names);
   const vars=new Set(game.variables),items=new Set(game.lists);
   calls=[];
@@ -46,6 +51,7 @@ function shape(op:Op,slot:Slot,index:number) {
     return {type:"field_dropdown",name,options};
   }
   if(nameField(slot)) {
+    if(slot==="@clip"||slot==="@frame")return {type:"field_dropdown",name,options:slot==="@clip"?clips:frames};
     const names=slot==="@local"?locals:slot==="@points"?variables:slot==="@items"?lists:[];
     if(op==="local"||op==="variable"||op==="list")return {type:"field_label_serializable",name,text:names[0]??String(slot).slice(1)};
     if(names.length)return {type:"field_dropdown",name,options:names.map(v=>[v,v])};
@@ -345,6 +351,11 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   }
   function paste(item?:Stack){
     if(!item)return notice("Select a script and copy it first.");
+    let invalid=false;
+    walk(item.code,([op,id])=>{
+      if(op==="animate"&&!clips.some(c=>c[1]===id)||op==="wearFrame"&&!frames.some(f=>f[1]===id))invalid=true;
+    });
+    if(invalid)return notice("This sprite is missing a costume or animation. Duplicate the sprite to copy its artwork too.");
     const m=ws.getMetrics();
     const first=chain(item.code);
     if(!first)return;
