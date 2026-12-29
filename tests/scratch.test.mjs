@@ -31,7 +31,7 @@ test("legacy events migrate without changing their source or losing catch priori
   g.stacks[3].code[0]=["miss"];
   const next=decode(g);
   assert.deepEqual(next.stacks[2].code[0],["hit","Pilot","Star"]);
-  assert.deepEqual(next.stacks[3].code[0],["miss","Star","bottom"]);
+  assert.deepEqual(next.stacks[3].code[0],["miss","Star","bottom","unless touching"]);
   assert.deepEqual(g.stacks[2].code[0],["hit"]);
   const m=new Machine(next);
   m.star.x=m.pilot.x;m.star.y=56;
@@ -87,4 +87,21 @@ test("example catches only the chosen pair",()=>{
   for(let i=0;i<12;i++)tick(m);
   assert.equal(m.score,1);
   assert.equal(m.sprites[2].visible,false);
+});
+
+test("bounded custom blocks on the board cannot inject code or amplify work unchecked",()=>{
+  const compile=makeCompiler();
+  const name='jump"}; anything();';
+  const call=["call",name,["variable","speed"]];
+  const def=stack([["define",name],["set",["math","abs",["argument"]]]]);
+  const start=stack([["start"],["assign","speed",-2],call]);
+  const g=project(start,def);
+  assert.equal(new Machine(g).counter,2);
+  assert.match(compile(g).events,/custom0\(vars\[0\]\)/);
+  assert.ok(!compile(g).sketch.includes(name));
+  assert.throws(()=>compile(project(start)),/Define custom block/);
+  assert.throws(()=>compile(project(start,def,def)),/Duplicate/);
+  assert.throws(()=>compile(project(start,stack([["define",name],call]))),/recursive/);
+  assert.throws(()=>compile(project(stack([["start"],["repeat",16,[call]]]),
+    stack([["define",name],["repeat",16,[["add",1],["add",1]]]]))),/oversized/);
 });

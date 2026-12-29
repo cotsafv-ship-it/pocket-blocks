@@ -110,7 +110,7 @@ export const specs = {
   held: ["Events","while %1 held",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
   press: ["Events","when %1 pressed",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
   hit: ["Events","when %1 touches %2",[spriteIds,targets],"hat",true],
-  miss: ["Events","when %1 exits %2",[targets,edges],"hat",true],
+  miss: ["Events","when %1 exits %2 %3",[targets,edges,["always","unless touching"]],"hat",true],
   every: ["Events","every %1 frames",[{"value":30,"min":1,"max":900}],"hat",true],
   wait: ["Control","wait %1 seconds",[1],"",false],
   repeat: ["Control","repeat %1",[{"value":3,"min":1,"max":16},"{}"],"",true],
@@ -324,7 +324,7 @@ export function starter(demo: boolean): Game {
         {
           x: 454,
           y: 40,
-          code: [["miss","Star","bottom"], ["life", -1], ["scatter", "Star", "top"]],
+          code: [["miss","Star","bottom","unless touching"], ["life", -1], ["scatter", "Star", "top"]],
         },
         {
           x: 454,
@@ -414,8 +414,10 @@ export function decode(input: unknown): Game {
     // Upgrade original Star Catcher events without mutating the imported JSON.
     if(Array.isArray(code[0])&&code[0].length===1){
       if(code[0][0]==="hit")code=[["hit","Pilot","Star"],...code.slice(1)];
-      if(code[0][0]==="miss")code=[["miss","Star","bottom"],...code.slice(1)];
+      if(code[0][0]==="miss")code=[["miss","Star","bottom","unless touching"],...code.slice(1)];
     }
+    if(Array.isArray(code[0])&&code[0][0]==="miss"&&code[0].length===3)
+      code=[["miss",code[0][1],code[0][2],"always"],...code.slice(1)];
     code.forEach((line,i)=>check(line,0,1,i?"":"top"));
     if(output(code[0][0])&&code.length!==1) fail();
     return {x,y,code,...(actor?{actor}:{})};

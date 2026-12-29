@@ -168,7 +168,8 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
     case "hit":phase="Contacts";guard="hits["+index(head[1])+"] & "+(1<<index(head[2]));break;
     case "miss":{
       const id=index(head[1]),mask=head[2]==="any"?15:1<<edges.indexOf(head[2]);
-      phase="Contacts";guard="!hits["+id+"] && (exits["+id+"] & "+mask+")";break;
+      const priority=head[3]==="unless touching"?"!hits["+id+"] && ":"";
+      phase="Contacts";guard=priority+"(exits["+id+"] & "+mask+")";break;
     }
     case "every":guard="frame % "+(typeof head[1]==="number"?head[1]:"int(bound(roundf("+cpp(head[1])+"),1,900))")+" == 0";break;
     case "held":case "press":guard=(head[0]==="held"?"down":"pressed")+"("+buttons.indexOf(head[1])+")";break;

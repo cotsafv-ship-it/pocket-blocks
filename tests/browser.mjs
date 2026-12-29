@@ -235,7 +235,7 @@ try {
     await shadow.waitFor({state:"visible"});
     await page.waitForTimeout(250);
     const from=await src.boundingBox(), to=await shadow.boundingBox();
-    const x=from.x+8,y=from.y+from.height/2;
+    const x=from.x+from.width/2,y=from.y+from.height/2;
     await page.mouse.move(x,y);
     await page.mouse.down();
     await page.mouse.move(x+22,y,{steps:5});
@@ -244,6 +244,7 @@ try {
     await page.waitForTimeout(160);
     await page.mouse.up();
     await page.waitForTimeout(250);
+    if(await shadow.count())console.error("Missed socket", {from,to},await top.evaluateAll(nodes=>nodes.map(n=>[n.textContent,n.getBoundingClientRect().toJSON()])));
     await shadow.waitFor({state:"detached"});
   };
   await dragVariable(31);

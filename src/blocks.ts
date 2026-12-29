@@ -127,6 +127,26 @@ const theme = B.Theme.defineTheme("pocket", {
     scrollbarOpacity: 0.45,
   },
 });
+// Zelos normally snaps by the left connection point. A long variable can
+// cover a literal while its connection is still outside the snap radius.
+function dropOnLiteral(ws:B.WorkspaceSvg,block:B.BlockSvg) {
+  const output=block.outputConnection;
+  if(!output||output.isConnected()||block.isShadow()||block.isDisposed())return;
+  const box=block.getSvgRoot().getBoundingClientRect();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  let best=Infinity, target:B.Connection|undefined;
+  for(const literal of ws.getAllBlocks(false)){
+    if(!literal.isShadow()||literal.getRootBlock()===block)continue;
+    const input=literal.outputConnection?.targetConnection;
+    if(!input||!ws.connectionChecker.doTypeChecks(output,input))continue;
+    const r=literal.getSvgRoot().getBoundingClientRect();
+    if(!r.width||Math.abs(r.y+r.height/2-y)>r.height*0.55)continue;
+    if(box.right<r.left||box.left>r.right)continue;
+    const distance=Math.hypot(r.x+r.width/2-x,r.y+r.height/2-y);
+    if(distance<best){best=distance;target=input;}
+  }
+  if(target)target.connect(output);
+}
 function scale() {
   return innerWidth >= 1390 ? 0.73 : innerWidth >= 1250 ? 0.66 : 0.61;
 }
@@ -154,6 +174,10 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   });
   new ResizeObserver(() => B.svgResize(ws)).observe(host);
   ws.addChangeListener((e) => {
+    if(e.type===B.Events.BLOCK_DRAG && "isStart" in e && !e.isStart && "blockId" in e && typeof e.blockId==="string"){
+      const block=ws.getBlockById(e.blockId);
+      if(block)dropOnLiteral(ws,block);
+    }
     if(e.type===B.Events.CLICK && "blockId" in e && typeof e.blockId==="string"){
       const b=ws.getBlockById(e.blockId);
       if(b && !b.isShadow() && b.outputConnection && b.type.startsWith(prefix))

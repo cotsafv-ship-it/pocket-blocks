@@ -41,7 +41,7 @@ export class Machine {
   private keys=new Set<Button>(); private previous=new Set<Button>();
   private handlers:Instruction[][];
   private jobs=new Set<Job>();
-  private edges=new Set<Instruction[]>();
+  private edges=new Map<Actor,Set<Instruction[]>>();
   private budget=1500;
   private stopped=false;
   private active?:Job;
@@ -126,7 +126,7 @@ export class Machine {
       case "sameText":return str(a).toLowerCase()===str(b).toLowerCase();
       case "stageInfo":return a==="volume"?this.volume:a==="backdrop name"?this.scene:scenes.indexOf(this.scene)+1;
       case "list":return text(this.list(a).join(" "));
-      case "item":return this.list(b)[item(num(a))]??"";
+      case "item":{const l=this.list(b);return l[this.listIndex(this.value(a,c),l.length)]??"";}
       case "index":return this.findItem(b,str(a))+1;
       case "count":return this.list(a).length;
       case "includes":return this.findItem(a,str(b))>=0;
@@ -165,6 +165,12 @@ export class Machine {
       default:throw Error("Unknown reporter "+op);
     }
   }
+  private listIndex(value:Value,length:number,insert=false) {
+    const last=length+(insert?1:0);
+    if(value==="last")return last-1;
+    if(value==="random"||value==="any")return last?this.roll(last):-1;
+    return Math.floor(finite(Number(value)))-1;
+  }
   private findItem(name:string,needle:string) {
     return this.list(name).findIndex(v=>compareValues(v,needle)===0);
   }
@@ -194,37 +200,45 @@ export class Machine {
   private dispatch(phase:string,name="",clone:Actor|undefined=undefined,depth=0) {
     const started:Job[]=[];
     if(depth>8)return started;
+    // New clones wait for the next event. Deleting a clone cancels its jobs.
+    const copies=clone||phase==="start"||phase==="contacts"?[]:this.clones.slice();
+    const clicked=phase==="step"&&this.mouse.click?this.underPointer():undefined;
     for(const code of this.handlers){
       if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)break;
       const owner=this.owners.get(code)!;
-      if(clone && clone.id!==owner.id)continue;
-      const actor=clone??owner;
-      const value=(x:unknown)=>this.value(x,{actor,input:"",depth});
-      const [op,a,b]=code[0];
-      let match=op===phase;
-      if(phase==="contacts"){
-        const source=this.byId.get(a??(op==="hit"?"Pilot":"Star"));
-        if(!source)continue;
-        const hits=this.contactsAtStep.get(source)!;
-        // A catch has priority over a simultaneous exit in legacy games.
-        match=op==="hit" && hits.has(this.byId.get(b??"Star")!) ||
-          op==="miss" && !hits.size && this.exits.get(source)!.has(b??"bottom");
-      }
-      if(phase==="step") {
-        match=op==="tick" || op==="every" && this.frame%clip(Math.round(finite(Number(value(a)))),900,1)===0 ||
-          op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
-          op==="keyEvent"&&this.key(a)&&!(a==="any"?this.previousKeys.size:this.previousKeys.has(a)) ||
-          this.mouse.click && (op==="click"&&this.underPointer()===actor || op==="stageClick"&&!this.underPointer());
-        if(op==="above"){
-          const high=(a==="timer"?this.timer:this.loudness)>Number(value(b));
-          match=high&&!this.edges.has(code);
-          if(high)this.edges.add(code);else this.edges.delete(code);
+      const recipients=clone?[clone]:[owner,...copies];
+      for(const actor of recipients){
+        if(actor.id!==owner.id || (actor!==owner&&!this.clones.includes(actor)))continue;
+        if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)return started;
+        const value=(x:unknown)=>this.value(x,{actor,input:"",depth});
+        const [op,a,b]=code[0];
+        let match=op===phase;
+        if(phase==="contacts"){
+          const source=this.byId.get(a??(op==="hit"?"Pilot":"Star"));
+          if(!source)continue;
+          const hits=this.contactsAtStep.get(source)!;
+          // A catch has priority over a simultaneous exit in legacy games.
+          match=op==="hit" && hits.has(this.byId.get(b??"Star")!) ||
+            op==="miss" && (code[0][3]==="always"||!hits.size) && this.exits.get(source)!.has(b??"bottom");
         }
+        if(phase==="step") {
+          match=op==="tick" || op==="every" && this.frame%clip(Math.round(finite(Number(value(a)))),900,1)===0 ||
+            op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
+            op==="keyEvent"&&this.key(a)&&!(a==="any"?this.previousKeys.size:this.previousKeys.has(a)) ||
+            this.mouse.click && (op==="click"&&clicked===actor || op==="stageClick"&&!clicked);
+          if(op==="above"){
+            const high=(a==="timer"?this.timer:this.loudness)>Number(value(b));
+            const edges=this.edges.get(actor)??new Set<Instruction[]>();
+            this.edges.set(actor,edges);
+            match=high&&!edges.has(code);
+            if(high)edges.add(code);else edges.delete(code);
+          }
+        }
+        if(!match || ((phase==="receive"||phase==="sceneEvent")&&a!==name))continue;
+        if([...this.jobs].some(j=>j.code===code&&j.actor===actor))continue;
+        const j={code,actor,run:this.script(code.slice(1),{actor,input:"",depth})};
+        started.push(j);this.jobs.add(j);this.resume(j);
       }
-      if(!match || ((phase==="receive"||phase==="sceneEvent")&&a!==name))continue;
-      if([...this.jobs].some(j=>j.code===code&&j.actor===actor))continue;
-      const j={code,actor,run:this.script(code.slice(1),{actor,input:"",depth})};
-      started.push(j);this.jobs.add(j);this.resume(j);
     }
     return started;
   }
@@ -270,6 +284,7 @@ export class Machine {
         }break;
         case "removeClone":if(this.clones.includes(p)){
           this.clones.splice(this.clones.indexOf(p),1);
+          this.edges.delete(p);
           for(const j of this.jobs)if(j.actor===p)this.jobs.delete(j);
           return;
         }break;
@@ -281,9 +296,13 @@ export class Machine {
         case "hideVar":case "hideList":this.monitors.delete((op==="hideVar"?"v":"l")+a);break;
         case "append":if(this.list(b).length<128)this.list(b).push(str(a));break;
         case "clear":this.list(a).length=0;break;
-        case "delete":{const i=Math.round(num(a))-1;if(i>=0)this.list(b).splice(i,1);break;}
-        case "insert":{const i=Math.round(num(b))-1,l=this.list(d);if(i>=0&&i<=l.length&&l.length<128)l.splice(i,0,str(a));break;}
-        case "replace":{const i=Math.round(num(a))-1,l=this.list(b);if(i>=0&&i<l.length)l[i]=str(d);break;}
+        case "delete":{
+          const l=this.list(b),v=this.value(a,ctx),i=this.listIndex(v,l.length);
+          if(v==="all")l.length=0;else if(i>=0)l.splice(i,1);
+          break;
+        }
+        case "insert":{const v=str(a),l=this.list(d),i=this.listIndex(this.value(b,ctx),l.length,true);if(i>=0&&i<=l.length&&l.length<128)l.splice(i,0,v);break;}
+        case "replace":{const l=this.list(b),i=this.listIndex(this.value(a,ctx),l.length);if(i>=0&&i<l.length)l[i]=str(d);break;}
         case "led":this.led=a;break;
         case "place":Object.assign(dest(a),{x:clip(num(b),120),y:clip(num(d),56),visible:true});break;
         case "move":dest(a).x=finite(dest(a).x+num(b));dest(a).y=finite(dest(a).y+num(d));break;

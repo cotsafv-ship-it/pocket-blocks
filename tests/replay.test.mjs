@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
+import { readFileSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { Machine } from "../src/engine.ts";
@@ -10,7 +10,7 @@ import { makeCompiler } from "../src/compiler.ts";
 
 // Compile the actual generated game and events without Arduino I/O.
 // Replay the same seven-button samples in both engines, including after game over.
-test("native and simulator state match for 720 ticks", t => {
+test("native and simulator state match for 960 ticks", t => {
   try { execFileSync("g++",["--version"]); }
   catch { return t.skip("Host g++ unavailable"); }
   const dir=mkdtempSync(join(tmpdir(),"pb-replay-"));
@@ -19,8 +19,16 @@ test("native and simulator state match for 720 ticks", t => {
   const extra=starter(false);
   extra.stacks.push({x:0,y:0,code:[["held","Menu"],["repeat",3,[["add",-2]]],
     ["branch",["pressed","Up"],[["scatter","Pilot","anywhere"]],[["move","Pilot",1,-1]]]]});
+  const tag=JSON.parse(readFileSync(new URL("../examples/tag.pocket",import.meta.url)));
+  tag.stacks.push(
+    {x:10,y:10,actor:"Sprite3",code:[["define","bump"],["callBool","check",["gt",["argument"],1]]]},
+    {x:10,y:10,actor:"Sprite3",code:[["defineBool","check"],["if",["argumentBool"],[["add",["x"]]]]]},
+    {x:10,y:10,actor:"Sprite3",code:[["every",4],["call","bump",["variable","speed"]]]},
+    {x:10,y:10,actor:"Star",code:[["tick"],["changey",1]]},
+    {x:10,y:10,actor:"Star",code:[["miss","Star","bottom"],["sety",1],["add",1]]}
+  );
   try {
-    for(const game of [starter(true),lightLesson(),extra]) {
+    for(const game of [starter(true),lightLesson(),extra,tag]) {
       const {sketch}=compile(game);
       const core=sketch.slice(sketch.indexOf("struct Pocket {"),sketch.indexOf("#if PB_HANDHELD"));
       assert.ok(core.includes("void step("));
