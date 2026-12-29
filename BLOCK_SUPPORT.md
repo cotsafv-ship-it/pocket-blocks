@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 177 entries including legacy import. 90 have a native default.
+The catalogue has 201 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 145 · Advanced 176.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 169 · Advanced 200.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -15,6 +15,30 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 
 | Opcode | Category | Block | Editor | Simulator | Board | Automated | Browser | Physical | Limit |
 |---|---|---|---|---|---|---|---|---|---|
+| physics | Physics | motion … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| surface | Physics | make me … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| accel | Physics | acceleration x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| gravity | Physics | gravity … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| friction | Physics | horizontal friction … % | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| maxSpeed | Physics | limit speed per axis … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| speedX | Physics | set x speed to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| speedY | Physics | set y speed to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| vx | Physics | x speed | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| vy | Physics | y speed | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| jump | Physics | jump if grounded, power … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| grounded | Physics | on ground? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| blocked | Physics | blocked at … ? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| edgeMode | Physics | at screen edge … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| rebound | Physics | bounce off solids … % | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| collisionLayer | Physics | collision layer … mask … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| pixelTest | Physics | detect overlap by … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| group | Physics | join group … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| touchingGroup | Physics | touching group … ? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| countGroup | Physics | visible in group … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| follow | Physics | follow … at speed … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| shoot | Physics | launch … at speed x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| enter | Events | when … first touches … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| leave | Events | when … stops touching … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | steps | Motion | move … steps | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | right | Motion | turn ↻ … degrees | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | left | Motion | turn ↺ … degrees | Standard | Yes | C++ | Default | Round trip | No | See budgets |
