@@ -1,7 +1,7 @@
 // Fixed-storage runtime embedded in each exported sketch. No project text enters this template.
 export const runtime = String.raw`
 struct Pocket {
-  struct Body { float x=60,y=28,vx=0,vy=0,heading=90; bool visible=false; };
+  struct Body { float x=60,y=28,vx=0,vy=0,heading=90; uint8_t tile=4; bool visible=false; };
   static constexpr int count=PB_COUNT;
   Body pilot, star, extra[6];
   Body& sprite(int i) { return i==0?pilot:i==1?star:extra[i-2]; }
@@ -43,7 +43,7 @@ struct Pocket {
     cue=volume>0?int(bound(roundf(hz*powf(2,pitch/120)),100,8000)):-1;
     durationMs=uint32_t(bound(seconds,0.01f,5)*1000+0.5f);
   }
-  bool hud=false, over=false;
+  bool hud=false, scoreOnly=false, over=false;
   uint32_t frame=0, seed=17;
   uint8_t previous=0, keys=0;
 
@@ -59,6 +59,15 @@ struct Pocket {
   void shift(Body &b,float x,float y) { b.x=safe(b.x+x); b.y=safe(b.y+y); }
   void velocity(Body &b,float x,float y) { b.vx=bound(x,-8,8); b.vy=bound(y,-8,8); }
   void steer(Body &actor,float x,float y) { shift(actor,(down(1)-down(0))*x,(down(3)-down(2))*y); }
+
+  // Direction indices follow tileModes in the cartridge schema.
+  bool overlap(const Body &a,const Body &b) {
+    return a.visible && b.visible
+      && (a.tile==2 || b.tile==3 || a.x<b.x+8)
+      && (b.tile==2 || a.tile==3 || b.x<a.x+8)
+      && (a.tile==0 || b.tile==1 || a.y<b.y+8)
+      && (b.tile==0 || a.tile==1 || b.y<a.y+8);
+  }
 
   // EVENTS
 
@@ -82,7 +91,7 @@ struct Pocket {
     }
     for(int i=0;i<count;++i) for(int j=0;j<i;++j) {
       Body &a=sprite(i), &b=sprite(j);
-      if(a.visible && b.visible && fabs(a.x-b.x)<8 && fabs(a.y-b.y)<8) {
+      if(overlap(a,b)) {
         hits[i]|=1u<<j;
         hits[j]|=1u<<i;
       }
@@ -98,7 +107,7 @@ struct Pocket {
   void stopSound() {
     if(playing) { digitalWrite(3,LOW); playing=false; }
   }
-  const uint8_t pins[7]={26,27,28,29,0,1,2};
+  static constexpr uint8_t pins[7]={26,27,28,29,0,1,2};
   bool send(uint8_t mode,const uint8_t *data,size_t n) {
     uint8_t packet[33];
     if(n>32) return false;
@@ -138,23 +147,43 @@ struct Pocket {
       bits(94,20,planet,11);
       for(int i=0;i<18;i++){dot(90+i,29-i/2);dot(90+i,30-i/2);}
     }
-    if (scene) for(int x=0;x<128;x++) {
+    if(scene==3) {
+      const uint8_t moon[]={30,48,96,96,96,113,63,14}, sparkle[]={2,7,2};
+      bits(94,6,moon);
+      for(int i=0;i<16;++i){
+        int x=(i*43+128-(frame/6)%128)%128,y=10+(i*i*11+19)%44;
+        if((frame/12+i)%11==0) bits(x,y,sparkle,3);
+        else dot(x,y);
+      }
+      for(int x=0;x<128;++x){
+        int h=1+((x*13+x/5)%5==0?3:0)+(x%3==0?1:0);
+        for(int y=64-h;y<64;++y) dot(x,y);
+      }
+    }
+    if (scene==1||scene==2) for(int x=0;x<128;x++) {
       int h=0;
       for(int k : {17-abs(x-7),10-abs(x-22),14-abs(x-119),7-abs(x-106)})
         if(k>h) h=k;
       for(int y=64-h;y<64;++y) dot(x,y);
       if (!(x%2)) dot(x,66-h,false);
     }
+    for(int i=0;i<count;++i) {
+      Body &a=sprite(i);
+      if(!a.visible)continue;
+      int dx=a.tile==2?-8:a.tile==3?8:0;
+      int dy=a.tile==0?-8:a.tile==1?8:0;
+      for(int x=int(a.x),y=int(a.y);x>-8&&x<128&&y>-8&&y<64;x+=dx,y+=dy){
+        bits(x,y,art[i]);
+        if(!dx&&!dy)break;
+      }
+    }
     if (hud) {
+      if(scoreOnly)for(int y=0;y<9;y++)for(int x=0;x<23;x++)dot(x,y,false);
       const uint8_t emblem[]={16,16,124,56,56,68}, heart[]={54,127,127,62,28,8};
       bits(2,1,emblem);
       const char *digits[]={"75557","26227","71747","71717","55711","74717","74757","71111","75757","75717"};
       glyph(11,2,digits[score/100]); glyph(15,2,digits[score/10%10]); glyph(19,2,digits[score%10]);
-      for(int i=0;i<lives;++i) bits(120-8*i,2,heart,7);
-    }
-    for(int i=0;i<count;++i) {
-      Body &a=sprite(i);
-      if(a.visible) bits(a.x,a.y,art[i]);
+      if(!scoreOnly)for(int i=0;i<lives;++i) bits(120-8*i,2,heart,7);
     }
     if(over) {
       for(int y=21;y<43;++y) for(int x=22;x<106;++x) dot(x,y);
@@ -198,6 +227,17 @@ struct Pocket {
       lastReport=now;
       Serial.println("PocketBlocks/XIAO-RP2040/1");
     }
+#if PB_HANDHELD
+    if(over && !digitalRead(pins[6])) {
+      stopSound();
+      const bool ready=oled;
+      *this=Pocket{};
+      oled=ready;
+      beginGame(); display();
+      nextFrame=micros()+33333;
+      return;
+    }
+#endif
     if(over || int32_t(now-nextFrame)<0) { delay(1); return; }
     nextFrame+=33333;
     if(int32_t(now-nextFrame)>=0) nextFrame=now+33333;

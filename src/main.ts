@@ -1,3 +1,4 @@
+import firefly from "../examples/firefly.pocket?raw";
 import "./style.css";
 import { configure, mount, read, load, center } from "./blocks.ts";
 import { setArt, undoArt } from "./art.ts";
@@ -175,6 +176,13 @@ el("new").onclick = () => {
   choice("Blank project", "Start with a sprite and two event blocks.", () =>
     create(starter(false), "Untitled"),
   );
+  choice("Firefly Pass", "Tap A to fly through lantern gates. Edit gravity, lift and speed.", () => {
+    const cartridge=JSON.parse(firefly);
+    create(decode(cartridge),cartridge.name);
+    el<HTMLSelectElement>("hardware").value="kit";
+    updateBoard(current);
+    el("simTab").click();
+  });
   choice("Sound lab", "Multiply a decimal to set a frequency. Play with A and B.", () => {
     create(soundLesson(),"Sound lab");
     el<HTMLSelectElement>("hardware").value="kit";

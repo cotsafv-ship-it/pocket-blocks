@@ -72,7 +72,21 @@ export function draw(
     bits(94, 20, [62, 193, 256, 512, 512, 1024, 1025, 515, 518, 268, 248], 11);
     for (let i = 0; i < 18; i++) box(90 + i, 29 - (i >> 1), 1, 2);
   }
-  if (m.scene !== "Plain") {
+  if (m.scene === "Dusk") {
+    // A crescent, slow-moving sparks and a thin strip of distant reeds.
+    bits(94,6,[30,48,96,96,96,113,63,14]);
+    for(let i=0;i<16;i++){
+      const x=(i*43+128-Math.floor(m.frame/6)%128)%128;
+      const y=10+(i*i*11+19)%44;
+      if((Math.floor(m.frame/12)+i)%11===0)bits(x,y,[2,7,2],3);
+      else box(x,y);
+    }
+    for(let x=0;x<128;x++){
+      const h=1+((x*13+Math.floor(x/5))%5===0?3:0)+(x%3===0?1:0);
+      box(x,64-h,1,h);
+    }
+  }
+  if (m.scene === "Orbit" || m.scene === "Hills") {
     for (let x = 0; x < 128; x++) {
       const h = Math.max(
         0,
@@ -89,7 +103,7 @@ export function draw(
       }
     }
   }
-  if (m.hud) {
+  if (m.hud && !m.scoreOnly) {
     bits(2, 1, [16, 16, 124, 56, 56, 68]);
     text(11, 2, String(m.score).padStart(3, "0"));
     for (let i = 0; i < m.lives; i++)
@@ -104,12 +118,14 @@ export function draw(
     const n=Math.max(1,Math.round(a.size*0.08)), copies=1+Math.min(7,Math.round(Math.abs(fx("mosaic"))/10));
     const pixel=1+Math.min(7,Math.floor(Math.abs(fx("pixelate"))/10));
     const x0=Math.trunc(a.x)+4-Math.floor(n/2),y0=Math.trunc(a.y)+4-Math.floor(n/2);
-    const under=m.senseColour?ctx.getImageData(x0,y0,n,n).data:null;
+    const left=a.tile==="left"?0:x0, top=a.tile==="top"?0:y0;
+    const right=a.tile==="right"?128:x0+n, bottom=a.tile==="bottom"?64:y0+n;
+    const under=m.senseColour?ctx.getImageData(left,top,right-left,bottom-top).data:null;
     ctx.save();
     ctx.fillStyle=fx("colour")||fx("brightness")?"hsl("+(218+fx("colour")*1.8)+" 46% "+Math.max(0,Math.min(100,18+fx("brightness")))+"%)":ink;
     ctx.globalAlpha=1-Math.max(0,Math.min(100,fx("ghost")))/100;
-    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
-      const x=x0+i,y=y0+j;
+    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+      const i=((x-x0)%n+n)%n, j=((y-y0)%n+n)%n;
       if(x<0||x>=128||y<0||y>=64)continue;
       let u=((i+0.5)*copies/n%1)-0.5;
       const v=((j+0.5)*copies/n%1)-0.5;
@@ -121,7 +137,7 @@ export function draw(
       const row=Math.floor(((v*Math.cos(theta)+u*Math.sin(theta))*scale+0.5)*8/pixel)*pixel;
       if(col<0||col>=8||row<0||row>=8||!(rows[row]&(128>>col)))continue;
       if(under){
-        const offset=(j*n+i)*4;
+        const offset=((y-top)*(right-left)+x-left)*4;
         const hex=Array.from(under.subarray(offset,offset+3),c=>c.toString(16).padStart(2,"0")).join("");
         samples.add(String(ctx.fillStyle)+"/#"+hex);
       }
@@ -129,6 +145,13 @@ export function draw(
     }
     if(under)m.contacts.set(a,samples);
     ctx.restore();
+  }
+  if(m.hud && m.scoreOnly){
+    ctx.fillStyle=sky;
+    box(0,0,23,9);
+    ctx.fillStyle=ink;
+    bits(2,1,[16,16,124,56,56,68]);
+    text(11,2,String(m.score).padStart(3,"0"));
   }
   if (m.over) {
     box(22, 21, 84, 22);

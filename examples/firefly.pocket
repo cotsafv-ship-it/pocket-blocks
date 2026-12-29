@@ -1,0 +1,55 @@
+{
+  "name": "Firefly Pass",
+  "hint": "Tap A or Z to lift Pip. Fly between the lanterns. Each passing gate scores a point and speeds up the next one. Press Run to retry.",
+  "version": 1,
+  "profile": "mono128",
+  "names": ["Pip", "Canopy", "Reeds"],
+  "variables": ["fall speed", "flying", "scroll"],
+  "art": [
+    [72, 172, 124, 30, 235, 191, 126, 24],
+    [102, 255, 189, 153, 189, 255, 126, 60],
+    [60, 126, 255, 189, 153, 189, 255, 102]
+  ],
+  "stacks": [
+    {"x": 30, "y": 30, "code": [
+      ["start"],
+      ["scene", "Dusk"],
+      ["hud", "score only"],
+      ["place", "Pilot", 24, 28],
+      ["tile", "Star", "top"],
+      ["tile", "Sprite3", "bottom"],
+      ["assign", "scroll", -1.5],
+      ["call", "new gap", 18]
+    ]},
+    {"x": 430, "y": 30, "code": [
+      ["press", "A"],
+      ["assign", "flying", 1],
+      ["assign", "fall speed", -2],
+      ["tone", "pop"]
+    ]},
+    {"x": 430, "y": 340, "code": [
+      ["tick"],
+      ["if", ["variable","flying"], [
+        ["increment", "fall speed", 0.1875],
+        ["changey", ["variable","fall speed"]],
+        ["move", "Star", ["variable","scroll"], 0],
+        ["move", "Sprite3", ["variable","scroll"], 0]
+      ]]
+    ]},
+    {"x": 30, "y": 550, "code": [
+      ["define", "new gap"],
+      ["place", "Star", 120, ["minus", ["argument"], 8]],
+      ["place", "Sprite3", 120, ["plus", ["argument"], 28]]
+    ]},
+    {"x": 30, "y": 820, "code": [
+      ["miss","Star","left","always"],
+      ["score",1],
+      ["tone","ping"],
+      ["assign","scroll",["max",-2.5,["minus",["variable","scroll"],0.125]]],
+      ["call","new gap",["random",10,26]]
+    ]},
+    {"x": 520, "y": 820, "code": [["hit","Pilot","Star"],["end"]]},
+    {"x": 520, "y": 990, "code": [["hit","Pilot","Sprite3"],["end"]]},
+    {"x": 520, "y": 1160, "code": [["miss","Pilot","any","always"],["end"]]}
+  ]
+}
