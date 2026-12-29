@@ -82,7 +82,7 @@ async function identify(port:Port) {
       const {value,done}=await reader.read();
       if(done) break;
       buffer+=decoder.decode(value,{stream:true});
-      if(/^PocketBlocks\/XIAO-RP2040\/1\r?$/m.test(buffer)) return;
+      if(/^PocketBlocks\/XIAO-RP2040\/1\r?\n/m.test(buffer)) return;
     }
     throw Error("No PocketBlocks response. Use the first upload instructions.");
   } finally {

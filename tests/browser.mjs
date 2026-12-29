@@ -154,7 +154,8 @@ try {
         open:async options=>{window.rates.push(options.baudRate);},
         readable:new ReadableStream({
           start(c) {
-            c.enqueue(new TextEncoder().encode("PocketBlocks/XIAO-RP2040/1\\r\\n"));
+            c.enqueue(new TextEncoder().encode("PocketBlocks/XIAO-"));
+            c.enqueue(new TextEncoder().encode("RP2040/1\r\n"));
           }
         }),
         close:async()=>{}
@@ -175,7 +176,8 @@ try {
     await page.waitForSelector("#flash:enabled");
     page.once("dialog",d=>d.accept());
     await click("flash");
-    await page.waitForFunction(()=>document.querySelector("#report").textContent.includes("UF2 copied"));
+    await page.waitForSelector("#flash:enabled");
+    assert.match(await $("#report").textContent(),/UF2 copied/);
     assert.deepEqual(await page.evaluate(()=>window.rates),[115200,1200]);
     assert.deepEqual(calls,[["build","test"],["arm","test"],["flash","test"]]);
     await $("#hardware").selectOption("kit");
