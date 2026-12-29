@@ -1,9 +1,10 @@
 import firefly from "../examples/firefly.pocket?raw";
 import "./style.css";
 import { configure, mount, read, load, center } from "./blocks.ts";
-import { setArt, undoArt } from "./art.ts";
+import { History, replaceStacks } from "./history.ts";
+import { setArt } from "./art.ts";
 import { updateBoard } from "./board.ts";
-import { decode, lightLesson, soundLesson, starter, event, spriteIds, type Game, type Project } from "./model.ts";
+import { blockCount, profile, decode, lightLesson, soundLesson, starter, event, spriteIds, type Game, type Project } from "./model.ts";
 import { preview, pause, inspectValue } from "./simulator.ts";
 import { projects, save } from "./storage.ts";
 import { el, notice } from "./ui.ts";
@@ -13,20 +14,23 @@ const title = el<HTMLInputElement>("name"),
   content = el("content");
 let current: Project,
   revision = 0,
-  editingArt = false,
   previous = "";
 const picker=el<HTMLSelectElement>("actor");
-let actor=0;
+let actor=0,history=new History();
+const remember=()=>history.remember(current,actor);
+function projectNotice(){
+  const n=blockCount(current);
+  el("resources").textContent=n+" / "+profile.maxBlocks+" blocks";
+  notice(n>=profile.maxBlocks*0.8
+    ? "You have room for "+(profile.maxBlocks-n)+" more blocks. Remove unused scripts or split the project."
+    : current.stacks.some(s=>!event(s.code[0][0]))?"Loose blocks need an event above them.":"");
+}
 const ws = mount(el("workspace"), synchronize, line=>inspectValue(line,spriteIds[actor]),declare);
 const owner=()=>spriteIds[actor];
 const mine=(s:Game["stacks"][number])=>(s.actor??"Pilot")===owner();
 function allStacks() {
   const blocks=read(ws).map(s=>actor?{...s,actor:owner()}:s);
-  // Preserve the dispatch order of scripts belonging to other sprites.
-  const stacks=current.stacks.filter(s=>!mine(s));
-  const first=current.stacks.findIndex(mine);
-  stacks.splice(first<0?stacks.length:first,0,...blocks);
-  return stacks;
+  return replaceStacks(current.stacks,owner(),blocks);
 }
 function spriteNames(){return current.names??spriteIds.slice(0,current.art.length);}
 function declare(kind:"variables"|"lists",name:string){
@@ -34,7 +38,8 @@ function declare(kind:"variables"|"lists",name:string){
   if(!previous)return;
   const names=current[kind]??[];
   if(names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That name already exists.");
-  if(names.length>=96)return notice("This project has reached the name limit.");
+  if(names.length>=profile.maxBlocks)return notice("This project has reached the name limit.");
+  remember();
   current[kind]=[name,...names];
   configure(current,owner());
   load(ws,current.stacks.filter(mine));
@@ -48,7 +53,8 @@ function selectActor(index:number){
   configure(current,owner());
   load(ws,current.stacks.filter(mine));
   previous=JSON.stringify(allStacks());
-  setArt(current.art,actor,()=>{
+  projectNotice();
+  setArt(current.art,actor,remember,()=>{
     updateBoard(current);
     preview(current);
     void persist();
@@ -69,15 +75,17 @@ function editSprite(add:boolean){
   if(names.some((n,i)=>i!==index&&n.toLowerCase()===name.toLowerCase()))
     return notice("Choose a different sprite name.");
   if(add){
-    if(current.stacks.length>=96)return notice("Remove a stack before adding a sprite.");
+    if(blockCount(current)+2>profile.maxBlocks)return notice("Remove a stack before adding a sprite.");
     const art=[...current.art,[60,126,255,219,255,126,36,66]];
     const stacks:Game["stacks"]=[...current.stacks,{x:42,y:40,actor:spriteIds[index],
       code:[["start"],["place",spriteIds[index],12*index,12]]}];
     try {decode({...current,art,stacks,names:[...names,name]});}
     catch {return notice("Leave room for two blocks before adding a sprite.");}
+    remember();
     current.art=art;
     current.stacks=stacks;
   }
+  if(!add)remember();
   names[index]=name;
   current.names=names;
   selectActor(index);
@@ -97,7 +105,7 @@ async function persist() {
   el("status").textContent = "Saving…";
   try {
     await save(structuredClone(current));
-    if (rev === revision) el("status").textContent = "Saved locally";
+    if (rev === revision) el("status").textContent = previous?"Saved locally":"Last valid version saved";
   } catch {
     el("status").textContent = "Save failed";
     notice("Storage unavailable. Export a copy before leaving.");
@@ -114,22 +122,19 @@ function synchronize() {
     updateBoard({...current, stacks});
     notice((err as Error).message + " Fix or undo the edit. Preview and save use the last valid code.");
     previous = "";
+    el("status").textContent="Edit needs fixing";
     return;
   }
   previous = signature;
+  if(JSON.stringify(current.stacks)!==signature)remember();
   current.stacks = stacks;
   configure(current,owner());
   updateBoard(current);
-  notice(
-    stacks.some((s) => !event(s.code[0][0]))
-      ? "Loose blocks need a yellow event above them."
-      : "",
-  );
+  projectNotice();
   preview(current);
   void persist();
 }
 function tab(art: boolean) {
-  editingArt = art;
   el("coding").hidden = art;
   el("art").hidden = !art;
   el("sprites").classList.toggle("active", art);
@@ -137,6 +142,7 @@ function tab(art: boolean) {
   if (!art) ws.resize();
 }
 function open(project: Project) {
+  history=new History();
   current = project;
   dialog.close();
   title.value = current.name;
@@ -144,11 +150,7 @@ function open(project: Project) {
   if (el("palette").getAttribute("aria-pressed") === "false")
     el("palette").click();
   selectActor(0);
-  notice(
-    current.stacks.some((s) => !event(s.code[0][0]))
-      ? "Loose blocks need a yellow event above them."
-      : "",
-  );
+  projectNotice();
   updateBoard(current);
   preview(current, false);
   void persist();
@@ -235,7 +237,7 @@ input.onchange = async () => {
   input.value = "";
   if (!file) return;
   try {
-    if (file.size > 100000) throw Error();
+    if (file.size > profile.maxFileBytes) throw Error("Choose a .pocket file under 2 MiB.");
     const data = JSON.parse(await file.text());
     create(
       decode(data),
@@ -243,8 +245,8 @@ input.onchange = async () => {
         ? data.name.trim().slice(0, 42) || "Imported"
         : "Imported",
     );
-  } catch {
-    el("title").textContent = "Invalid project file";
+  } catch (err) {
+    el("title").textContent = err instanceof SyntaxError?"This file is not a Pocket Blocks project.":(err as Error).message;
   }
 };
 el("save").onclick = () => {
@@ -280,25 +282,55 @@ el("blocks").onclick = () => tab(false);
 el("fit").onclick = () => center(ws);
 el("minus").onclick = () => ws.zoomCenter(-1);
 el("plus").onclick = () => ws.zoomCenter(1);
-el("undo").onclick = () => (editingArt ? undoArt(false) : ws.undo(false));
-el("redo").onclick = () => (editingArt ? undoArt(true) : ws.undo(true));
+function restore(redo:boolean){
+  if(!current)return;
+  synchronize();
+  if(!previous){
+    if(!redo){selectActor(actor);updateBoard(current);preview(current);}
+    return;
+  }
+  const target=history.restore(current,actor,redo);
+  if(!target)return;
+  const {id,name,updated}=current;
+  current={...target.game,id,name,updated};
+  selectActor(target.actor);
+  updateBoard(current);preview(current);
+  void persist();
+}
+el("undo").onclick=()=>restore(false);
+el("redo").onclick=()=>restore(true);
 window.addEventListener("keydown", (e) => {
   if (dialog.open || !(e.ctrlKey || e.metaKey)) return;
   if (e.key.toLowerCase() === "s") {
     e.preventDefault();
     el("save").click();
   }
-  if (editingArt && e.key.toLowerCase() === "z" && e.target !== title) {
+  if (["z","y"].includes(e.key.toLowerCase()) && !(e.target instanceof Element && e.target.closest("input,textarea,[contenteditable=true]"))) {
     e.preventDefault();
-    undoArt(e.shiftKey);
+    e.stopImmediatePropagation();
+    restore(e.shiftKey||e.key.toLowerCase()==="y");
   }
+},true);
+for(const id of ["new","files","sprites"]){
+  el(id).addEventListener("click",e=>{
+    synchronize();
+    if(!previous)e.stopImmediatePropagation();
+  },true);
+}
+window.addEventListener("beforeunload",e=>{
+  if(current&&!previous){e.preventDefault();e.returnValue=true;}
 });
 window.addEventListener("pagehide", synchronize);
 async function boot() {
   let latest: Project | undefined;
   try {
-    latest = (await projects())[0];
-    if (latest) latest={...latest,...decode(latest)};
+    for(const candidate of await projects()){
+      try {
+        const {id,name,updated}=candidate;
+        latest={...decode(candidate),id,name,updated};
+        break;
+      } catch { /* Preserve damaged records and try the previous valid project. */ }
+    }
   } catch {
     latest = undefined;
   }

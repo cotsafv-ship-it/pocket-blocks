@@ -1,4 +1,4 @@
-import { artLibrary, event, finite, walk, spriteIds, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
+import { profile, artLibrary, event, finite, walk, spriteIds, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:index===0,angle:90,rotation:"don't rotate",
@@ -54,7 +54,7 @@ export class Machine {
   private handlers:Instruction[][];
   private jobs=new Set<Job>();
   private edges=new Map<Actor,Set<Instruction[]>>();
-  private budget=1500;
+  private budget:number=profile.frameWork;
   private stopped=false;
   private active?:Job;
   private asking?:Job;
@@ -335,7 +335,7 @@ export class Machine {
           if(op==="sendWait")yield* this.join(jobs);
           break;
         }
-        case "clone":if(this.clones.length<16){
+        case "clone":if(this.clones.length>=16)this.warnings.add("16 clones are on screen. Delete one before creating another.");else{
           const src=a==="myself"?p:dest(a);
           const child={...src,fx:new Map(src.fx)};
           this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
@@ -378,7 +378,7 @@ export class Machine {
         case "point":p.angle=finite(angle(num(a)));break;
         case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
         case "go":{const {x,y}=this.destination(a);p.x=x;p.y=y;break;}
-        case "goXY":p.x=num(a);p.y=num(b);break;
+        case "goXY":{const x=num(a),y=num(b);p.x=x;p.y=y;break;}
         case "glide":case "glideXY":{
           const n=frames(a),fromX=p.x,fromY=p.y;
           const {x,y}=op==="glide"?this.destination(b):{x:num(b),y:num(d)};
@@ -441,7 +441,7 @@ export class Machine {
   }
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
-    this.frame++;this.keys=keys;this.budget=1500;this.sound="";this.audio=[];
+    this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     for(const job of [...this.jobs])this.resume(job);
     this.dispatch("step");
     this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;

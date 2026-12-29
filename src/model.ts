@@ -6,7 +6,11 @@ export const profile = {
   hz: 30,
   ram: 264 * 1024,
   flash: 2 * 1024 * 1024,
-  maxBlocks: 96,
+  maxBlocks: 512,
+  maxDepth: 12,
+  maxFileBytes: 2 * 1024 * 1024,
+  nativeWork: 384,
+  frameWork: 1500,
 } as const;
 export const buttons = [
   "Left",
@@ -245,21 +249,34 @@ export function walk(code:Instruction[], visit:(line:Instruction)=>void) {
     });
   }
 }
+export function blockCount(game:Game){
+  let total=0;
+  for(const s of game.stacks)walk(s.code,()=>total++);
+  return total;
+}
+export function nativeProblem([op,a,b]:Instruction):string|undefined{
+  if(!spec(op)[4])return "Use the simulator or choose a block with the board filter.";
+  if((op==="effectBy"||op==="soundFx")&&a==="pan")return "The buzzer is mono. Choose pitch.";
+  if(compares(op)&&[a,b].some(v=>typeof v==="string"||Array.isArray(v)&&output(v[0])==="Boolean"))
+    return "Compare two numbers for the board.";
+  if((op==="assign"||op==="call")&&(typeof b==="string"||Array.isArray(b)&&output(b[0])!=="Number"))
+    return "Choose a number or use a condition block.";
+}
 export function nativeInfo(game:Game) {
   const unsupported=new Set<string>(), variables=new Set<string>();
-  for(const stack of game.stacks) walk(stack.code,line=>{
-    if(compares(line[0]) && line.slice(1).some(v=>typeof v==="string"||Array.isArray(v)&&output(v[0])==="Boolean"))
-      unsupported.add("text or Boolean comparison");
-    if((line[0]==="assign"||line[0]==="call") && (typeof line[2]==="string" ||
-        (Array.isArray(line[2]) && output(line[2][0])!=="Number")))
-      unsupported.add("text or Boolean value — use a numeric input or a condition block");
-    const [op,a]=line;
-    const [,label,,,native]=spec(op);
-    if(!native || (["effectBy","soundFx"].includes(op) && a==="pan"))
-      unsupported.add(label.replace(/%\d/g,"…"));
-    if(["assign","increment","variable"].includes(op)) variables.add(a);
+  game.stacks.forEach((stack,index)=>{
+    let position=0;
+    const actor=spriteIds.findIndex(id=>id===(stack.actor??"Pilot"));
+    walk(stack.code,line=>{
+      const [op,a]=line;
+      position++;
+      const problem=nativeProblem(line);
+      if(problem)unsupported.add((game.names?.[actor]??spriteIds[actor])+" · stack "+(index+1)+
+        " · block "+position+" ("+spec(op)[1].replace(/%\d/g,"…")+") — "+problem);
+      if(["assign","increment","variable"].includes(op))variables.add(a);
+    });
   });
-  if(unsupported.size) throw Error("Simulator only · "+[...unsupported].join(", "));
+  if(unsupported.size)throw Error("Simulator only\n"+[...unsupported].join("\n"));
   if(variables.size>16) throw Error("The board supports up to 16 named variables.");
   return [...variables];
 }
@@ -365,20 +382,21 @@ export function decode(input: unknown): Game {
   const {profile:id,version,art,stacks,names,variables,lists,hint}=input as Partial<Game>;
   if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length<2 || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
-     !Array.isArray(stacks) || stacks.length>profile.maxBlocks) return fail();
+     !Array.isArray(stacks)) return fail();
   if(hint!==undefined&&(typeof hint!=="string"||hint.length>160))return fail();
+  if(stacks.length>profile.maxBlocks)throw Error("Too many stacks. Use at most 512 blocks.");
   const validNames=(values:string[],max:number,width:number)=>
     Array.isArray(values) && values.length<=max &&
     values.every(v=>typeof v==="string" && !!v.trim() && v.length<=width) &&
     new Set(values.map(v=>v.trim().toLowerCase())).size===values.length;
   if(names!==undefined && (!validNames(names,spriteIds.length,24)||names.length!==art.length))fail();
-  for(const data of [variables,lists])if(data!==undefined&&!validNames(data,96,48))fail();
+  for(const data of [variables,lists])if(data!==undefined&&!validNames(data,profile.maxBlocks,48))fail();
   const available:string[]=spriteIds.slice(0,art.length);
-  let count=0, work=0;
-  function check(raw:unknown,depth:number,weight:number,kind:string|string[]) {
-    if(depth>8 || ++count>profile.maxBlocks || (work+=weight)>384)
-      throw Error("Use at most 96 blocks, 8 nested levels and 384 expanded operations.");
-    if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0])) return fail();
+  let count=0;
+  function check(raw:unknown,depth:number,kind:string|string[]) {
+    if(depth>profile.maxDepth)throw Error("More than 12 levels inside a block. Move an inner expression to a variable.");
+    if(++count>profile.maxBlocks)throw Error("This project exceeds 512 blocks. Undo or split it into smaller games.");
+    if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0]))throw Error("Unknown block. Check the file or try a newer editor.");
     const op=raw[0] as Op, [,,slots,shape]=spec(op);
     if(raw.length!==slots.length+1)return fail();
     if(Array.isArray(kind)){
@@ -391,14 +409,13 @@ export function decode(input: unknown): Game {
         if(!slot.includes(value) || (spriteIds.includes(value)&&!available.includes(value))) fail();
       } else if(slot==="{}") {
         if(!Array.isArray(value)) return fail();
-        const times=op==="repeat" ? (typeof raw[1]==="number"?raw[1]:16) : 1;
-        for(const child of value) check(child,depth+1,weight*times,"");
+        for(const child of value) check(child,depth+1,"");
       } else if(slot==="?" || slot==="~") {
-        if(value!==null) check(value,depth+1,weight,checks(op,slot)??"value");
+        if(value!==null) check(value,depth+1,checks(op,slot)??"value");
       } else if(nameField(slot)) {
         if(typeof value!=="string" || value.length>48 || !value.trim()) fail();
       } else if(Array.isArray(value)) {
-        check(value,depth+1,weight,checks(op,slot)??"value");
+        check(value,depth+1,checks(op,slot)??"value");
       } else if(typeof value==="string" && (op==="call"||op==="assign"||compares(op))) {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
@@ -415,7 +432,7 @@ export function decode(input: unknown): Game {
     if(actor!==undefined && !available.includes(actor))return fail();
     let {code}=stack;
     if(![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=100000) ||
-       !Array.isArray(code)||!code.length||code.length>profile.maxBlocks) return fail();
+       !Array.isArray(code)||!code.length) return fail();
     // Upgrade original Star Catcher events without mutating the imported JSON.
     if(Array.isArray(code[0])&&code[0].length===1){
       if(code[0][0]==="hit")code=[["hit","Pilot","Star"],...code.slice(1)];
@@ -423,7 +440,7 @@ export function decode(input: unknown): Game {
     }
     if(Array.isArray(code[0])&&code[0][0]==="miss"&&code[0].length===3)
       code=[["miss",code[0][1],code[0][2],"always"],...code.slice(1)];
-    code.forEach((line,i)=>check(line,0,1,i?"":"top"));
+    code.forEach((line,i)=>check(line,0,i?"":"top"));
     if(output(code[0][0])&&code.length!==1) fail();
     return {x,y,code,...(actor?{actor}:{})};
   })};

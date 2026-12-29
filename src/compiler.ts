@@ -1,4 +1,4 @@
-import { spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { profile, spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -33,7 +33,8 @@ function procedures(game:Game) {
   let work=0;
   function count(owner:string,code:Instruction[],depth:number,weight:number){
     for(const line of code){
-      if(depth>8 || (work+=weight)>384)throw Error("Simulator only · recursive or oversized custom block calls");
+      if(depth>8)throw Error("Simulator only · recursive custom block calls. Use a short repeat instead.");
+      if((work+=weight)>profile.nativeWork)throw Error("Simulator only · oversized program. The board budget is 384 expanded operations. Reduce repeats or split work across frames.");
       const [op,a]=line;
       if(signatures.has(op)){
         const fn=definitions[id(owner,op,a)];
@@ -47,7 +48,7 @@ function procedures(game:Game) {
     }
   }
   for(const {actor="Pilot",code} of game.stacks)count(actor,code,0,1);
-  return {id,signature:[...table.keys()]};
+  return {id,signature:[...table.keys()],work};
 }
 function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>) {
   const index=(id:string)=>(spriteIds as readonly string[]).indexOf(id);
@@ -83,7 +84,13 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       case "timer":return "((frame - timerStart) / 30.0f)";
       case "pi":return "3.14159265f";
       case "pressed":return "down("+buttons.indexOf(a)+")";
-      case "compare":return !d?"false":"("+cpp(d)+" "+(a==="="?"==":a)+" "+right()+")";
+      case "compare":{
+        if(!d)return "false";
+        const left=cpp(d),r=right(),sign=a==="="?"==":a;
+        return left.includes("pick(")&&r.includes("pick(")
+          ? "([&](){auto lhs="+left+"; auto rhs="+r+"; return lhs "+sign+" rhs;}())"
+          : "("+left+" "+sign+" "+r+")";
+      }
       case "and":case "or":return "("+left()+(op==="and"?" && ":" || ")+right()+")";
       case "not":return "(!"+left()+")";
       case "round":return "safe(floor(double("+left()+") + 0.5))";
@@ -104,6 +111,12 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
   function lines(code:Instruction[],space:string):string {
     return code.map(([op,a,b,d])=>{
       const x=()=>cpp(a),y=()=>cpp(b),z=()=>cpp(d);
+      // Bind random arguments in input order, even on compilers that
+      // evaluate the last function argument first.
+      const ordered=(l:string,r:string,emit:(x:string,y:string)=>string)=>
+        l.includes("pick(")&&r.includes("pick(")
+          ? "{ float lhs = "+l+"; float rhs = "+r+"; "+emit("lhs","rhs")+" }"
+          : emit(l,r);
       let line:string;
       switch(op){
         case "if":case "branch":
@@ -128,7 +141,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         case "scene":line="scene = "+scenes.indexOf(a)+";";break;
         case "nextScene":line="scene = (scene+1)%"+scenes.length+";";break;
         case "tone":line="play("+hz[a]+", 0.1f);";break;
-        case "beep":line="play("+x()+", "+y()+");";break;
+        case "beep":line=ordered(x(),y(),(l,r)=>"play("+l+", "+r+");");break;
         case "silence":line="cue = -1;";break;
         case "effectBy":case "soundFx":line="pitch = bound("+(op==="effectBy"?"pitch + ":"")+y()+",-360,360);";break;
         case "resetFx":line="pitch = 0;";break;
@@ -147,12 +160,12 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
           line="{ float "+speed+" = bound("+y()+",1,8); steer("+self+", "+(a==="↑ ↓"?0:speed)+", "+(a==="← →"?0:speed)+"); }";break;
         }
         case "move":case "place":case "drift":
-          line={move:"shift",place:"place",drift:"velocity"}[op]+"("+actor(a)+", "+y()+", "+z()+");";break;
+          line=ordered(y(),z(),(l,r)=>({move:"shift",place:"place",drift:"velocity"})[op]+"("+actor(a)+", "+l+", "+r+");");break;
         case "steps":line="advance("+self+", "+x()+");";break;
         case "left":case "right":case "point":
           line=self+".heading = wrap("+(op==="point"?"":self+(op==="left"?".heading - ":".heading + "))+x()+");";break;
         case "bounce":line="bounce("+self+");";break;
-        case "goXY":line=self+".x = "+x()+"; "+self+".y = "+y()+";";break;
+        case "goXY":line="{ float px = "+x()+"; float py = "+y()+"; "+self+".x = px; "+self+".y = py; }";break;
         case "setx":case "sety":line=self+"."+op.at(-1)+" = "+x()+";";break;
         case "changex":case "changey":line="shift("+self+","+(op==="changex"?x()+",0":"0,"+x())+");";break;
         default:throw Error("Unsupported native action "+op);
@@ -204,6 +217,6 @@ export function makeCompiler() {
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art["+game.art.length+"][8] = {" + art + "};\n" +
       runtime.replace("PB_COUNT",String(game.art.length)).replace("  // EVENTS",events);
-    return { events, sketch, loose: game.stacks.length - groups.length };
+    return { events, sketch, work:procs.work, loose: game.stacks.length - groups.length };
   };
 }

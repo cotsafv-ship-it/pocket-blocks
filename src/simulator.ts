@@ -50,6 +50,8 @@ function refresh() {
   ask.hidden=machine.question===null;
   el("question").textContent=machine.question;
   if(!ask.hidden&&hidden)answer.focus();
+  el("runtimeWarning").textContent=[...machine.warnings].join(" ");
+  el("runtimeWarning").hidden=!machine.warnings.size;
   const actors=[...machine.sprites,...machine.clones];
   readout.textContent=actors.filter(a=>a.visible&&a.bubble).map(a=>(a.think?"💭 ":"💬 ")+a.bubble).join("  ");
   readout.hidden=!readout.textContent;
@@ -84,7 +86,7 @@ function restart(run: boolean) {
   if (!game) return;
   stopVoices();
   if(run) enableAudio();
-  dragging=undefined;
+  dragging=undefined;answer.value="";el("result").hidden=true;
   machine = new Machine(game,{username:el<HTMLInputElement>("nickname").value||"Student",
     loudness:Number(el<HTMLInputElement>("level").value)});
   sensors();

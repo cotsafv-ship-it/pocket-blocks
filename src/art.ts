@@ -6,8 +6,7 @@ let art: Art,
   actor = 0,
   erase = false,
   changed: () => void;
-const past: Art[] = [],
-  future: Art[] = [];
+let remember:()=>void;
 function paint(canvas: HTMLCanvasElement, pixels: number[], lines = false) {
   const ctx = canvas.getContext("2d")!,
     size = canvas.width / 8;
@@ -30,28 +29,13 @@ function update() {
   }))
     el(id).classList.toggle("active", !!on);
 }
-export function setArt(data: Art, index:number, onEdit: () => void) {
+export function setArt(data: Art, index:number, beforeEdit:()=>void, onEdit: () => void) {
   art = data;
   actor = index;
   erase = false;
   changed = onEdit;
-  past.length = future.length = 0;
+  remember=beforeEdit;
   update();
-}
-function remember() {
-  past.push(structuredClone(art));
-  if (past.length > 80) past.shift();
-  future.length = 0;
-}
-export function undoArt(redo: boolean) {
-  const from = redo ? future : past,
-    to = redo ? past : future;
-  if (!from.length) return;
-  to.push(structuredClone(art));
-  const prev = from.pop()!;
-  art[actor] = prev[actor];
-  update();
-  changed();
 }
 function stroke(e: PointerEvent) {
   if (!grid.hasPointerCapture(e.pointerId)) return;

@@ -317,6 +317,40 @@ try {
     stacks[0].code[1][1]=762;
     assert.deepEqual(program(await downloadProject()),program({stacks}));
   }
+  // Import a project above the old limit, edit it, switch sprites, undo and
+  // redo, then overflow the document by one definition and recover.
+  const limitStacks=Array.from({length:8},(_,i)=>({
+    x:38+i*350,y:35,code:[["start"],...Array.from({length:63},()=>["add",1])]
+  }));
+  limitStacks[0].code[1]=["add",711];
+  await click("files");
+  await $("#import").setInputFiles({name:"limit.pocket",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify({...data,name:"Limit",stacks:limitStacks}))});
+  await page.waitForFunction(()=>document.querySelector("#name").value==="Limit",null,{timeout:15000});
+  await saved();
+  assert.match(await $("#resources").textContent(),/512 \/ 512/);
+  await top.locator("text").filter({hasText:/^711$/}).first().click();
+  await $(".blocklyHtmlInput").fill("712");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(()=>document.querySelector("#rgb").title.includes("Counter 1215"));
+  await $("#actor").selectOption("1");
+  await click("undo");
+  assert.equal(await $("#actor").inputValue(),"0");
+  assert.match(await $("#rgb").getAttribute("title"),/Counter 1214/);
+  await click("redo");
+  assert.match(await $("#rgb").getAttribute("title"),/Counter 1215/);
+  await category("My Blocks");
+  page.once("dialog",d=>d.accept("one too many"));
+  await click("makeData");
+  await page.waitForFunction(()=>document.querySelector("#notice").textContent.includes("exceeds 512"));
+  await click("undo");
+  await click("save");
+  await saved();
+  await page.reload();
+  await saved();
+  assert.match(await $("#rgb").getAttribute("title"),/Counter 1215/);
+  assert.equal((await downloadProject()).stacks.length,8);
+  console.log("PASS: 512 blocks, overflow recovery, undo across sprite switches and IndexedDB reload");
   console.log("PASS: Firefly controls, retry, export and "+catalogue.length+" Blockly round trips");
   assert.deepEqual(errors, []);
   console.log(

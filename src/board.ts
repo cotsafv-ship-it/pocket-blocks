@@ -1,5 +1,5 @@
 import { makeCompiler } from "./compiler.ts";
-import { decode, type Game } from "./model.ts";
+import { decode, profile as limits, type Game } from "./model.ts";
 import { el } from "./ui.ts";
 
 type Port = {
@@ -49,6 +49,7 @@ export function updateBoard(input:Game) {
     el("cpp").textContent=result.events;
     ready=!result.loose && game.stacks.length>0;
     if(!ready) status("Snap all blocks under an event before building.",true);
+    else if(result.work>=limits.nativeWork*0.8)status(result.work+" of "+limits.nativeWork+" board operations. Reduce repeats if you need more room.");
     else status(key ? "Ready to build. Usage is measured after linking."
       : "Sketch export works offline. For builds and USB upload, start npm run studio and open the local URL.");
   } catch(err) {

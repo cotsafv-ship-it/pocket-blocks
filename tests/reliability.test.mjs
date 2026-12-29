@@ -63,3 +63,47 @@ test("an observer receives one pair event, unrelated clones do not inherit it",(
     stack([["hit","Pilot","Star"],["score",1]],"Sprite3")]};
   const m=new Machine(decode(g));frames(m);assert.equal(m.score,1);
 });
+
+import {History,replaceStacks} from "../src/history.ts";
+import {profile,blockCount} from "../src/model.ts";
+import {makeCompiler} from "../src/compiler.ts";
+
+test("512 nodes survive compact JSON. Board work is a separate budget",()=>{
+  const project=n=>({...starter(false),stacks:[stack([["start"],...Array.from({length:n-1},()=>["add",1])])]});
+  const big=decode(JSON.parse(JSON.stringify(project(512))));
+  assert.equal(blockCount(big),512);
+  assert.equal(new Machine(big).counter,511);
+  assert.throws(()=>decode(project(513)),/512/);
+  assert.equal(makeCompiler()(project(384)).work,profile.nativeWork);
+  assert.throws(()=>makeCompiler()(big),/384/);
+  const loops=decode({...starter(false),stacks:[stack([["start"],["repeat",16,[["repeat",16,[["add",1],["add",2]]]]]])]});
+  assert.equal(new Machine(loops).counter,768);
+  assert.throws(()=>makeCompiler()(loops),/384/);
+});
+test("nested hardware diagnostics include sprite, stack, block and a remedy",()=>{
+  const game={...starter(false),stacks:[stack([["tick"],["if",["mouse"],[["soundFx","pan",1]]]],"Star")]};
+  assert.throws(()=>makeCompiler()(game),/Sprite 2 · stack 1 · block 3.*mouse[\s\S]*Choose pitch/);
+});
+test("undo preserves interleaved dispatch order, art and declarations across sprite changes",()=>{
+  const a=stack([["tick"],["set",2]]),b=stack([["tick"],["add",3]],"Star"),c=stack([["tick"],["add",5]]);
+  const g={...starter(false),stacks:[a,b,c]},history=new History();
+  history.remember(g,0);
+  g.stacks=replaceStacks(g.stacks,"Pilot",[stack([["tick"],["set",4]]),c]);
+  assert.equal(g.stacks[1],b);
+  g.variables=["v"];g.art[0][0]=77;
+  const old=history.restore(g,1,false);
+  assert.equal(old.actor,0);
+  assert.equal(old.game.variables,undefined);
+  assert.notEqual(old.game.art[0][0],77);
+  assert.equal(old.game.stacks[1].actor,"Star");
+  assert.deepEqual(history.restore(old.game,0,true).game,decode(g));
+});
+test("large repeat chains yield, restart clears mutable state and missing calls warn",()=>{
+  const g=decode({...starter(false),stacks:[stack([["start"],["callSimple","absent"],
+    ["repeat",16,[["repeat",16,[["repeat",16,[["add",1]]]]]]]])]});
+  const m=new Machine(g);
+  assert.ok(m.counter<4096&&m.warnings.size>=2);
+  frames(m,5);assert.equal(m.counter,4096);
+  m.vars.set("v",4);
+  assert.equal(new Machine(g).vars.size,0);
+});
