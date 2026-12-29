@@ -51,7 +51,10 @@ jobs:
           arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
           arduino-cli core update-index
           arduino-cli core install rp2040:rp2040@6.5.0
+          npm install --no-audit --no-fund
+          npm run build
           node hardware/build.mjs
+          node tests/helper.mjs
       - uses: actions/upload-artifact@v6
         if: hashFiles('hardware/build.mjs') != ''
         with:

@@ -74,12 +74,18 @@ try {
   const source = $(".blocklyFlyout .blocklyDraggable")
     .filter({ hasText: "D-pad" })
     .first();
+  // Let the flyout settle after switching back from the sprite editor.
+  await page.waitForFunction(()=>!document.querySelector(".blocklyDragging"));
+  await page.waitForTimeout(350);
   const s = await source.boundingBox(),
     t = await every.boundingBox();
   assert.ok(s && t);
   await page.mouse.move(s.x + 18, s.y + 15);
   await page.mouse.down();
-  await page.mouse.move(t.x + 18, t.y + t.height + 10, { steps: 30 });
+  await page.mouse.move(s.x + 32, s.y + 15, {steps:4});
+  await page.waitForTimeout(100);
+  await page.mouse.move(t.x + 18, t.y + t.height + 25, { steps: 25 });
+  await page.mouse.move(t.x + 18, t.y + t.height + 10, { steps: 8 });
   await page.waitForTimeout(150);
   await page.mouse.up();
   await page.waitForTimeout(200);
