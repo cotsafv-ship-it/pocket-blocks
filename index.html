@@ -46,6 +46,7 @@
           ></button>
           <button id="blocks" class="active" data-icon="blocks">Blocks</button>
           <button id="sprites" data-icon="art">Sprites</button>
+          <select id="actor" aria-label="Editing sprite" title="Switch sprite scripts and artwork"></select>
           <div class="spacer"></div>
           <button id="undo" data-icon="undo" title="Undo"></button>
           <button id="redo" data-icon="redo" title="Redo"></button>
@@ -73,9 +74,10 @@
         <div id="art" hidden>
           <div>
             <h2>Sprite studio</h2>
-            <p>Choose a sprite, then draw on the grid.</p>
+            <p>Each sprite has its own blocks and artwork.</p>
             <div id="actors">
-              <button id="pilot">Pilot</button><button id="star">Star</button>
+              <button id="renameSprite">Rename sprite</button>
+              <button id="addSprite">+ Add sprite</button>
             </div>
             <canvas
               id="grid"

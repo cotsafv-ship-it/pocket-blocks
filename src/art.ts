@@ -25,16 +25,14 @@ function paint(canvas: HTMLCanvasElement, pixels: number[], lines = false) {
 function update() {
   paint(grid, art[actor], true);
   for (const [id, on] of Object.entries({
-    pilot: !actor,
-    star: actor,
     pencil: !erase,
     erase,
   }))
     el(id).classList.toggle("active", !!on);
 }
-export function setArt(data: Art, onEdit: () => void) {
+export function setArt(data: Art, index:number, onEdit: () => void) {
   art = data;
-  actor = 0;
+  actor = index;
   erase = false;
   changed = onEdit;
   past.length = future.length = 0;
@@ -51,8 +49,7 @@ export function undoArt(redo: boolean) {
   if (!from.length) return;
   to.push(structuredClone(art));
   const prev = from.pop()!;
-  art[0] = prev[0];
-  art[1] = prev[1];
+  art[actor] = prev[actor];
   update();
   changed();
 }
@@ -78,14 +75,6 @@ grid.onpointerdown = (e) => {
   stroke(e);
 };
 grid.onpointermove = stroke;
-el("pilot").onclick = () => {
-  actor = 0;
-  update();
-};
-el("star").onclick = () => {
-  actor = 1;
-  update();
-};
 el("pencil").onclick = () => {
   erase = false;
   update();

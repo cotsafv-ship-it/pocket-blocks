@@ -25,10 +25,10 @@ el("askForm").onsubmit=e=>{
   e.preventDefault();
   machine.answer=answer.value;machine.question=null;answer.value="";refresh();
 };
-export function inspectValue(line:Instruction) {
+export function inspectValue(line:Instruction,actor?:string) {
   if(!machine)return;
   const toast=el("result");
-  toast.textContent="= "+String(machine.inspect(line));
+  toast.textContent="= "+String(machine.inspect(line,actor));
   toast.hidden=false;
   clearTimeout(resultTimer);
   resultTimer=window.setTimeout(()=>toast.hidden=true,3500);
@@ -50,7 +50,7 @@ function refresh() {
   ask.hidden=machine.question===null;
   el("question").textContent=machine.question;
   if(!ask.hidden&&hidden)answer.focus();
-  const actors=[machine.pilot,machine.star,...machine.clones];
+  const actors=[...machine.sprites,...machine.clones];
   readout.textContent=actors.filter(a=>a.visible&&a.bubble).map(a=>(a.think?"💭 ":"💬 ")+a.bubble).join("  ");
   readout.hidden=!readout.textContent;
   watch.textContent=[...machine.monitors].map(key=>{
@@ -84,6 +84,7 @@ function restart(run: boolean) {
   if (!game) return;
   stopVoices();
   if(run) enableAudio();
+  dragging=undefined;
   machine = new Machine(game,{username:el<HTMLInputElement>("nickname").value||"Student",
     loudness:Number(el<HTMLInputElement>("level").value)});
   sensors();
@@ -94,15 +95,15 @@ function restart(run: boolean) {
 /** Load an immutable snapshot. Live edits restart a running game. */
 export function preview(next: Game, run = state === "Running") {
   game = next;
-  const bytes = (profile.width * profile.height) / 8 + 16;
+  const bytes = (profile.width * profile.height) / 8 + next.art.length * 8;
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
-    "Packed framebuffer and two bitmaps only. Excludes firmware and game state.";
+    "Packed framebuffer and sprite bitmaps only. Excludes firmware and game state.";
   el("hint").textContent = game.stacks.some(s=>s.code.some(i=>i[0]==="beep"))
     ? "Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute."
     : game.stacks.some(s=>s.code.some(i=>i[0]==="led"))
     ? "Watch the RGB light above the screen. Try changing the colour or the frame interval."
-    : game.stacks.some((s) => s.code[0][0] === "miss")
+    : !game.names && game.stacks.some((s) => s.code[0][0] === "miss")
     ? "Catch the stars before you lose all three lives. Use Z and X to dash."
     : "Snap a movement block under “every frame”, then press Run.";
   restart(run);
@@ -252,25 +253,25 @@ window.addEventListener("keydown",e=>{
 });
 window.addEventListener("keyup",e=>machine?.keyboard.delete(keyName(e)));
 const screen=ctx.canvas;
-let dragging=false;
+let dragging:Machine["pilot"]|undefined;
 function pointer(e:PointerEvent) {
   if(!machine)return;
   const r=screen.getBoundingClientRect();
   machine.mouse.x=Math.floor(128*(e.clientX-r.left)/r.width);
   machine.mouse.y=Math.floor(64*(e.clientY-r.top)/r.height);
-  if(dragging&&machine.draggable){
-    machine.pilot.x=Math.max(0,Math.min(120,machine.mouse.x-4));
-    machine.pilot.y=Math.max(0,Math.min(56,machine.mouse.y-4));
+  if(dragging?.draggable){
+    dragging.x=Math.max(0,Math.min(120,machine.mouse.x-4));
+    dragging.y=Math.max(0,Math.min(56,machine.mouse.y-4));
   }
 }
 screen.onpointermove=pointer;
 screen.onpointerdown=e=>{
   if(!machine)return;
   pointer(e);
-  const {mouse,pilot}=machine;
+  const {mouse}=machine;
   mouse.down=mouse.click=true;screen.setPointerCapture(e.pointerId);
-  dragging=mouse.x>=pilot.x&&mouse.x<pilot.x+8&&mouse.y>=pilot.y&&mouse.y<pilot.y+8;
+  dragging=machine.underPointer();
 };
 screen.onpointercancel=screen.onlostpointercapture=screen.onpointerup=()=>{
-  dragging=false;if(machine)machine.mouse.down=false;
+  dragging=undefined;if(machine)machine.mouse.down=false;
 };

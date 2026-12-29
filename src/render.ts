@@ -97,7 +97,7 @@ export function draw(
   }
   const library=[...Object.values(artLibrary),...art];
   m.contacts.clear();
-  for(const a of [m.star,m.pilot,...m.clones].sort((a,b)=>a.layer-b.layer)){
+  for(const a of [...m.sprites,...m.clones].sort((a,b)=>a.layer-b.layer)){
     if(!a.visible)continue;
     const rows=library[a.costume], fx=(key:string)=>a.fx.get(key)??0;
     const samples=new Set<string>();

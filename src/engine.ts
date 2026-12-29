@@ -1,25 +1,39 @@
-import { artLibrary, event, finite, walk, type Button, type Game, type Instruction } from "./model.ts";
+import { artLibrary, event, finite, walk, spriteIds, compares, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const scenes=["Plain","Orbit","Hills"];
-const body=(visible:boolean)=>({x:60,y:28,vx:0,vy:0,visible,angle:90,rotation:"don't rotate",
-  costume:visible?6:7,size:100,layer:visible?1:0,fx:new Map<string,number>(),bubble:"",think:false});
+const body=(id:string,index:number)=>({id,draggable:false,x:60,y:28,vx:0,vy:0,visible:index===0,angle:90,rotation:"don't rotate",
+  costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 type Actor=ReturnType<typeof body>;
-type Context={actor:Actor;input:string;depth:number};
+type Value=number|string|boolean;
+type Context={actor:Actor;input:Value;depth:number};
 type Job={actor:Actor;code:Instruction[];run:Generator<void>};
 export type Cue={hz:number;duration:number;volume:number;pan:number;shape:OscillatorType;stop?:boolean};
 const clip=(v:number,max:number,min=0)=>Math.max(min,Math.min(max,v));
 const text=(v:unknown)=>String(v).slice(0,256);
+const truth=(v:Value)=>typeof v==="string"?!!v&&v!=="0"&&v.toLowerCase()!=="false":Boolean(v);
+function compareValues(a:Value,b:Value) {
+  const numeric=(v:Value)=>String(v).trim()!=="" && Number.isFinite(Number(v));
+  if(numeric(a)&&numeric(b))return Number(a)-Number(b);
+  const x=String(a).toLowerCase(),y=String(b).toLowerCase();
+  return x<y?-1:x>y?1:0;
+}
 const deg=Math.PI/180;
 const angle=(n:number)=>((n%360+540)%360)-180;
 const note:Record<string,number>={ping:880,bloop:220,chirp:600,pop:330,buzz:110,sweep:700};
 
 export class Machine {
-  pilot=body(true); star=body(false); clones:Actor[]=[];
+  sprites:Actor[];
+  pilot:Actor; star:Actor; clones:Actor[]=[];
+  private wardrobe:string[];
+  private owners=new Map<Instruction[],Actor>();
+  private byId=new Map<string,Actor>();
+  private exits=new Map<Actor,Set<string>>();
+  private contactsAtStep=new Map<Actor,Set<Actor>>();
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scene="Plain"; frame=0;
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
-  vars=new Map<string,number>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
-  mouse={x:0,y:0,down:false,click:false}; draggable=false;
+  vars=new Map<string,Value>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
+  mouse={x:0,y:0,down:false,click:false};
   keyboard=new Set<string>(); previousKeys=new Set<string>();
   loudness=0; answer=""; question:string|null=null; username="Student";
   private timerStart=0;
@@ -33,6 +47,11 @@ export class Machine {
   private active?:Job;
   senseColour=false;
   constructor(game:Game,inputs?:{username:string;loudness:number}) {
+    this.sprites=game.art.map((_,i)=>body(spriteIds[i],i));
+    [this.pilot,this.star]=this.sprites;
+    for(const sprite of this.sprites)this.byId.set(sprite.id,sprite);
+    this.wardrobe=[...Object.keys(artLibrary),...this.sprites.map((s,i)=>(game.names?.[i]??s.id)+" art")];
+    for(const stack of game.stacks)this.owners.set(stack.code,this.byId.get(stack.actor??"Pilot")!);
     if(inputs){this.username=inputs.username;this.loudness=inputs.loudness;}
     for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
@@ -44,7 +63,7 @@ export class Machine {
     return (this.seed>>>8)%n;
   }
   private bounds() {
-    for(const a of [this.pilot,this.star,...this.clones]) {
+    for(const a of [...this.sprites,...this.clones]) {
       a.x=clip(finite(a.x),120); a.y=clip(finite(a.y),56);
     }
   }
@@ -53,14 +72,14 @@ export class Machine {
     if(!this.lists.has(name))this.lists.set(name,[]);
     return this.lists.get(name)!;
   }
-  private target(name:string) {return name==="Star"?this.star:name==="Pilot"?this.pilot:this.mouse;}
+  private target(name:string) {return this.byId.get(name)??this.mouse;}
   private destination(name:string) {
     return name==="random position"?{x:this.roll(121),y:this.roll(57)}:this.target(name);
   }
   get timer() {return finite((this.frame-this.timerStart)/30);}
-  inspect(line:Instruction) {
+  inspect(line:Instruction,actorId="Pilot") {
     const seed=this.seed;
-    try {return this.value(line);}
+    try {return this.value(line,{actor:this.byId.get(actorId)??this.pilot,input:"",depth:0});}
     finally {this.seed=seed;}
   }
   // Values are evaluated left to right. Only arithmetic is rounded to float32.
@@ -70,7 +89,13 @@ export class Machine {
     const num=(x:unknown)=>finite(Number(this.value(x,c)));
     const str=(x:unknown)=>text(this.value(x,c));
     const item=(index:number)=>Math.round(index)-1;
+    if(compares(op)){
+      const diff=compareValues(this.value(a,c),this.value(b,c));
+      return op==="gt"?diff>0:op==="lt"?diff<0:op==="gte"?diff>=0:op==="lte"?diff<=0:op==="ne"?diff!==0:diff===0;
+    }
     switch(op){
+      case "truth":return a==="true";
+      case "text":return str(a);
       case "pressed":return this.keys.has(a);
       case "read":return a==="Pilot x"?this.pilot.x:a==="Pilot y"?this.pilot.y:a==="score"?this.score:a==="lives"?this.lives:this.counter;
       case "variable":return this.vars.get(a)??0;
@@ -82,36 +107,36 @@ export class Machine {
       case "mouse":return this.mouse.down;case "mx":return this.mouse.x;case "my":return this.mouse.y;
       case "distance":return finite(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
       case "touching":return a==="edge"?p.x<=0||p.x>=120||p.y<=0||p.y>=56:
-        a==="Star"?this.star.visible&&Math.abs(p.x-this.star.x)<8&&Math.abs(p.y-this.star.y)<8:this.onMouse(p);
+        a==="mouse-pointer"?this.onMouse(p):[...this.sprites,...this.clones].some(t=>t.id===a&&this.overlap(p,t));
       case "colour":return this.touchColours(p,null,str(a));
       case "colours":return this.touchColours(p,str(a),str(b));
       case "answer":return this.answer; case "user":return this.username;
       case "days":return (Date.now()-Date.UTC(2000,0,1))/86400000;
       case "current":{const d=new Date();return ({year:d.getFullYear(),month:d.getMonth()+1,date:d.getDate(),
         "day of week":d.getDay()+1,hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()} as Record<string,number>)[a];}
-      case "attribute":{const t=b==="Pilot"?this.pilot:this.star;
-        return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":costumes[t.costume],
+      case "attribute":{const t=this.byId.get(b)!;
+        return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":this.wardrobe[t.costume],
           "costume number":t.costume+1,size:t.size,volume:this.volume} as Record<string,string|number>)[a];}
-      case "costumeInfo":return a==="name"?costumes[p.costume]:p.costume+1;
+      case "costumeInfo":return a==="name"?this.wardrobe[p.costume]:p.costume+1;
       case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
       case "argument":return c.input;
-      case "argumentBool":return c.input==="true";
+      case "argumentBool":return truth(c.input);
       case "inputNumber":return finite(Number(c.input));
       case "toNumber":return num(a);
       case "sameText":return str(a).toLowerCase()===str(b).toLowerCase();
       case "stageInfo":return a==="volume"?this.volume:a==="backdrop name"?this.scene:scenes.indexOf(this.scene)+1;
       case "list":return text(this.list(a).join(" "));
       case "item":return this.list(b)[item(num(a))]??"";
-      case "index":return this.list(b).indexOf(str(a))+1;
+      case "index":return this.findItem(b,str(a))+1;
       case "count":return this.list(a).length;
-      case "includes":return this.list(a).includes(str(b));
+      case "includes":return this.findItem(a,str(b))>=0;
       case "join":return text(str(a)+str(b));
       case "letter":return [...str(b)][item(num(a))]??"";
       case "length":return [...str(a)].length;
       case "contains":return str(a).toLowerCase().includes(str(b).toLowerCase());
-      case "and":return Boolean(this.value(a,c)&&this.value(b,c));
-      case "or":return Boolean(this.value(a,c)||this.value(b,c));
-      case "not":return !this.value(a,c);
+      case "and":return truth(this.value(a,c))&&truth(this.value(b,c));
+      case "or":return truth(this.value(a,c))||truth(this.value(b,c));
+      case "not":return !truth(this.value(a,c));
       case "compare":{if(!v[3])return false;const x=num(v[3]),y=num(b);return a==="="?x===y:a===">"?x>y:x<y;}
       case "pi":return finite(Math.PI);
       case "round":return Math.round(num(a));
@@ -137,12 +162,23 @@ export class Machine {
       case "random":{const low=Math.min(x,y),high=Math.max(x,y);
         return Number.isInteger(x)&&Number.isInteger(y)?finite(low+this.roll(high-low+1)):
           finite(low+this.roll(16777216)/16777216*(high-low));}
-      case "gt":return x>y;case "lt":return x<y;case "eq":return x===y;
-      case "gte":return x>=y;case "lte":return x<=y;case "ne":return x!==y;
       default:throw Error("Unknown reporter "+op);
     }
   }
-  private onMouse(p:Actor) {return this.mouse.x>=p.x&&this.mouse.x<p.x+8&&this.mouse.y>=p.y&&this.mouse.y<p.y+8;}
+  private findItem(name:string,needle:string) {
+    return this.list(name).findIndex(v=>compareValues(v,needle)===0);
+  }
+  private overlap(p:Actor,t:Actor) {
+    const reach=(p.size+t.size)*0.04;
+    return p!==t&&p.visible&&t.visible&&Math.abs(p.x-t.x)<reach&&Math.abs(p.y-t.y)<reach;
+  }
+  private onMouse(p:Actor) {
+    const half=p.size*0.04;
+    return Math.abs(this.mouse.x-p.x-3.5)<half && Math.abs(this.mouse.y-p.y-3.5)<half;
+  }
+  underPointer() {
+    return [...this.sprites,...this.clones].filter(a=>a.visible&&this.onMouse(a)).sort((a,b)=>b.layer-a.layer)[0];
+  }
   // Packed colour samples for the previous frame, populated by the renderer.
   contacts=new Map<Actor,Set<string>>();
   private touchColours(p:Actor,own:string|null,other:string) {
@@ -155,20 +191,32 @@ export class Machine {
     if(j.run.next().done)this.jobs.delete(j);
     this.active=prev;
   }
-  private dispatch(phase:string,name="",actor=this.pilot,depth=0) {
+  private dispatch(phase:string,name="",clone:Actor|undefined=undefined,depth=0) {
     const started:Job[]=[];
     if(depth>8)return started;
     for(const code of this.handlers){
       if(this.over||this.stopped||this.budget<=0||this.jobs.size>=64)break;
+      const owner=this.owners.get(code)!;
+      if(clone && clone.id!==owner.id)continue;
+      const actor=clone??owner;
+      const value=(x:unknown)=>this.value(x,{actor,input:"",depth});
       const [op,a,b]=code[0];
       let match=op===phase;
+      if(phase==="contacts"){
+        const source=this.byId.get(a??(op==="hit"?"Pilot":"Star"));
+        if(!source)continue;
+        const hits=this.contactsAtStep.get(source)!;
+        // A catch has priority over a simultaneous exit in legacy games.
+        match=op==="hit" && hits.has(this.byId.get(b??"Star")!) ||
+          op==="miss" && !hits.size && this.exits.get(source)!.has(b??"bottom");
+      }
       if(phase==="step") {
-        match=op==="tick" || op==="every" && this.frame%clip(Math.round(Number(this.value(a))),900,1)===0 ||
+        match=op==="tick" || op==="every" && this.frame%clip(Math.round(finite(Number(value(a)))),900,1)===0 ||
           op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
           op==="keyEvent"&&this.key(a)&&!(a==="any"?this.previousKeys.size:this.previousKeys.has(a)) ||
-          op==="click"&&this.mouse.click&&this.onMouse(actor)&&actor.visible;
+          this.mouse.click && (op==="click"&&this.underPointer()===actor || op==="stageClick"&&!this.underPointer());
         if(op==="above"){
-          const high=(a==="timer"?this.timer:this.loudness)>Number(this.value(b));
+          const high=(a==="timer"?this.timer:this.loudness)>Number(value(b));
           match=high&&!this.edges.has(code);
           if(high)this.edges.add(code);else this.edges.delete(code);
         }
@@ -185,19 +233,19 @@ export class Machine {
     const num=(x:unknown)=>finite(Number(this.value(x,ctx)));
     const str=(x:unknown)=>text(this.value(x,ctx));
     const frames=(x:unknown)=>clip(Math.round(num(x)*30),108000,1);
-    const dest=(name:string)=>name==="Star"?this.star:p;
+    const dest=(name:string)=>name===p.id?p:this.byId.get(name)!;
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     for(const [op,a,b,d] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
       if(--this.budget<=0)yield;
       switch(op){
-        case "if":case "branch":yield* this.script(this.value(a,ctx)?b:d??[],ctx);break;
+        case "if":case "branch":yield* this.script(truth(this.value(a,ctx))?b:d??[],ctx);break;
         case "repeat":{const n=clip(Math.round(num(a)),16,1);for(let i=0;i<n&&!this.over;i++)yield* this.script(b,ctx);break;}
         case "forever":case "until":
-          while(!this.over && (op==="forever"||!this.value(a,ctx))){
+          while(!this.over && (op==="forever"||!truth(this.value(a,ctx)))){
             yield* this.script(op==="forever"?a:b,ctx);yield;
           }break;
-        case "waitUntil":while(!this.value(a,ctx))yield;break;
+        case "waitUntil":while(!truth(this.value(a,ctx)))yield;break;
         case "wait":for(let n=frames(a);n>0;n--)yield;break;
         case "stop":
           if(a==="all"){this.jobs.clear();this.stopped=true;return;}
@@ -206,17 +254,17 @@ export class Machine {
           break;
         case "call":case "callBool":case "callSimple":{
           const type={call:"define",callBool:"defineBool",callSimple:"defineSimple"}[op];
-          const fn=this.handlers.find(s=>s[0][0]===type&&s[0][1]===a);
-          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':str(b),depth:ctx.depth+1});
+          const fn=this.handlers.find(s=>s[0][0]===type&&s[0][1]===a&&this.owners.get(s)?.id===p.id);
+          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':op==='callBool'?truth(this.value(b,ctx)):this.value(b,ctx),depth:ctx.depth+1});
           break;
         }
         case "broadcast":case "sendWait":{
-          const jobs=this.dispatch("receive",a,this.pilot,ctx.depth+1);
+          const jobs=this.dispatch("receive",str(a),undefined,ctx.depth+1);
           if(op==="sendWait")while(jobs.some(j=>this.jobs.has(j)))yield;
           break;
         }
         case "clone":if(this.clones.length<16){
-          const src=a==="Star"?this.star:p;
+          const src=a==="myself"?p:dest(a);
           const child={...src,fx:new Map(src.fx)};
           this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
         }break;
@@ -227,7 +275,8 @@ export class Machine {
         }break;
         case "set":this.counter=num(a);break;
         case "add":this.counter=finite(this.counter+num(a));break;
-        case "assign":case "increment":this.vars.set(a,finite((op==="assign"?0:this.vars.get(a)??0)+num(b)));break;
+        case "assign":this.vars.set(a,this.value(b,ctx));break;
+        case "increment":this.vars.set(a,finite(finite(Number(this.vars.get(a)))+num(b)));break;
         case "showVar":case "showList":this.monitors.add((op==="showVar"?"v":"l")+a);break;
         case "hideVar":case "hideList":this.monitors.delete((op==="hideVar"?"v":"l")+a);break;
         case "append":if(this.list(b).length<128)this.list(b).push(str(a));break;
@@ -264,7 +313,7 @@ export class Machine {
           if(p.y<=0||p.y>=56){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
         case "scene":case "sceneWait":case "nextScene":{
           this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%3]:a;
-          const jobs=this.dispatch("sceneEvent",this.scene,this.pilot,ctx.depth+1);
+          const jobs=this.dispatch("sceneEvent",this.scene,undefined,ctx.depth+1);
           if(op==="sceneWait")while(jobs.some(j=>this.jobs.has(j)))yield;
           break;
         }
@@ -273,14 +322,14 @@ export class Machine {
         case "say":case "think":case "sayFor":case "thinkFor":
           p.bubble=str(a);p.think=op.startsWith("think");
           if(op.endsWith("For")){for(let n=frames(b);n>0;n--)yield;p.bubble="";}break;
-        case "costume":p.costume=costumes.indexOf(a);break;
-        case "nextCostume":p.costume=(p.costume+1)%costumes.length;break;
+        case "costume":p.costume=a==="my art"?6+this.sprites.indexOf(this.byId.get(p.id)!):costumes.indexOf(a);break;
+        case "nextCostume":p.costume=(p.costume+1)%this.wardrobe.length;break;
         case "grow":case "sizeTo":p.size=clip((op==="grow"?p.size:0)+num(a),500,10);break;
         case "effect":case "changeEffect":p.fx.set(a,clip((op==="effect"?0:p.fx.get(a)??0)+num(b),1000,-1000));break;
         case "clearEffects":p.fx.clear();break;
-        case "layer":p.layer=(a==="front"?Math.max:Math.min)(...[this.star,this.pilot,...this.clones].map(a=>a.layer))+(a==="front"?1:-1);break;
+        case "layer":p.layer=(a==="front"?Math.max:Math.min)(...[...this.sprites,...this.clones].map(a=>a.layer))+(a==="front"?1:-1);break;
         case "layers":p.layer+=Math.round(num(b))*(a==="forward"?1:-1);break;
-        case "drag":this.draggable=a==="draggable";break;
+        case "drag":p.draggable=a==="draggable";break;
         case "ask":while(this.question!==null)yield;this.question=str(a);while(this.question!==null)yield;break;
         case "resetTimer":this.timerStart=this.frame;break;
         case "hud":this.hud=a==="on";break;
@@ -314,12 +363,22 @@ export class Machine {
     this.dispatch("step");
     this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;
     if(this.over||this.stopped)return;
-    const p=this.pilot,s=this.star;
-    for(const a of [p,s,...this.clones]){a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);}
-    const missed=s.visible&&s.y>56;
+    for(const a of [...this.sprites,...this.clones]){
+      a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);
+      const edges=new Set<string>();
+      if(a.visible){
+        if(a.x<0)edges.add("left");
+        if(a.x>120)edges.add("right");
+        if(a.y<0)edges.add("top");
+        if(a.y>56)edges.add("bottom");
+        if(edges.size)edges.add("any");
+      }
+      if(!this.clones.includes(a))this.exits.set(a,edges);
+    }
     this.bounds();
-    if(p.visible&&s.visible&&Math.abs(p.x-s.x)<8&&Math.abs(p.y-s.y)<8)this.dispatch("hit");
-    else if(missed)this.dispatch("miss");
+    for(const a of this.sprites)
+      this.contactsAtStep.set(a,new Set(this.sprites.filter(b=>this.overlap(a,b))));
+    this.dispatch("contacts");
     this.bounds();
   }
 }

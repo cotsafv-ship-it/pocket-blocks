@@ -1,42 +1,79 @@
 import * as B from "blockly/core";
 import * as en from "blockly/msg/en";
-import {specs,spec,colors,event,output,profile,numeric,nameField,
+import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteIds,walk,type Game,
   type Slot,type Op,type Stack,type Instruction} from "./model.ts";
 B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
 const prefix="pocket_";
 type State=B.serialization.blocks.State;
-function shape(slot:Slot,index:number) {
+let labels:string[]=["Pilot","Star"];
+let variables:string[]=[],lists:string[]=[];
+let calls:Instruction[]=[];
+export function configure(game:Game,actor:string) {
+  labels=game.names??spriteIds.slice(0,game.art.length);
+  const vars=new Set(game.variables),items=new Set(game.lists);
+  calls=[];
+  for(const stack of game.stacks){
+    const [op,name]=stack.code[0];
+    if((stack.actor??"Pilot")===actor){
+      if(op==="define")calls.push(["call",name,1]);
+      if(op==="defineSimple")calls.push(["callSimple",name]);
+      if(op==="defineBool")calls.push(["callBool",name,null]);
+    }
+    walk(stack.code,([op,...args])=>spec(op)[2].forEach((slot,i)=>{
+      if(slot==="@points")vars.add(args[i]);
+      if(slot==="@items")items.add(args[i]);
+    }));
+  }
+  variables=[...vars];lists=[...items];
+}
+function shape(op:Op,slot:Slot,index:number) {
   const name="v"+index;
-  if(Array.isArray(slot)) return {type:"field_dropdown",name,options:slot.map(v=>[v,v])};
-  if(nameField(slot)) return {type:"field_input",name,text:String(slot).slice(1)};
-  return {type:"input_value",name,...(slot==="?"?{check:"Boolean"}:
-    numeric(slot)||slot==="~"?{check:"Number"}:{})};
+  if(Array.isArray(slot)) {
+    const options=slot.flatMap(v=>{
+      const id=spriteIds.indexOf(v);
+      if(id>=0)return labels[id]?[[labels[id],v]]:[];
+      if(v==="Pilot art"||v==="Star art")return [[labels[v==="Pilot art"?0:1]+" art",v]];
+      if(v==="Pilot x"||v==="Pilot y")return [[labels[0]+v.slice(5),v]];
+      return [[v,v]];
+    });
+    return {type:"field_dropdown",name,options};
+  }
+  if(nameField(slot)) {
+    const names=slot==="@points"?variables:slot==="@items"?lists:[];
+    if(op==="variable"||op==="list")return {type:"field_label_serializable",name,text:names[0]??String(slot).slice(1)};
+    if(names.length)return {type:"field_dropdown",name,options:names.map(v=>[v,v])};
+    return {type:"field_input",name,text:String(slot).slice(1)};
+  }
+  return {type:"input_value",name,check:checks(op,slot)};
 }
 B.common.defineBlocksWithJsonArray([
   {type:"pb_float",message0:"%1",args0:[{type:"field_number",name:"value",value:0,min:-1e9,max:1e9}],
     output:"Number",colour:"#ffffff"},
   {type:"pb_text",message0:"%1",args0:[{type:"field_input",name:"value",text:""}],
     output:"String",colour:"#ffffff"},
-  ...ops.map(op=>{
+]);
+for(const op of ops) {
+  // Populate fields when a block is constructed, including after a rename.
+  B.Blocks[prefix+op]={init(this:B.Block){
     const [group,label,slots,,native]=spec(op);
     const body=slots.indexOf("{}");
-    const args=slots.slice(0,body<0?undefined:body).map(shape);
+    const args=slots.slice(0,body<0?undefined:body).map((slot,i)=>shape(op,slot,i));
     const statement=(i:number)=>[{type:"input_statement",name:"v"+i}];
-    return {
+    this.jsonInit({
       type:prefix+op,message0:label.replace(/%(?!\d)/g,"%%"),args0:args,
       ...(body>=0 ? {message1:"%1",args1:statement(body)}:{}),
       ...(op==="branch"?{message2:"else",message3:"%1",args3:statement(body+1)}:{}),
       colour:colors[group], inputsInline:true,
       tooltip:(native?"XIAO + simulator":"Simulator only")+" · "+label.replace(/%\d/g,"…"),
-      ...(output(op)?{output:output(op)}:{...(event(op)?{}:{previousStatement:null}),nextStatement:null}),
+      ...(output(op)?{output:flexible(op)?[output(op),"Flexible"]:output(op)}:{...(event(op)?{}:{previousStatement:null}),nextStatement:null}),
       hat:event(op)?"cap":undefined,
-    };
-  }),
-]);
+    });
+  }};
+}
 function literal(slot:Slot,value?:number|string):State {
   const v=typeof slot==="object" && "value" in slot ? slot.value : slot;
-  return {type:numeric(slot)?"pb_float":"pb_text",fields:{value:value??v}};
+  return {type:numeric(slot)&&typeof value!=="string"?"pb_float":"pb_text",fields:{value:value??v}};
 }
 function block(op:Op,args:unknown[]=[]):State {
   const inputs:Record<string,{shadow?:State;block?:State}>={},fields:Record<string,unknown>={};
@@ -68,9 +105,13 @@ const groups:Record<string,Op[]>={Start:["start","tick","steer","led","press","m
 for(const name of ["Motion","Looks","Sound","Events","Control","Sensing","Operators","Variables","Lists","My Blocks","Game","Board"])
   groups[name]=ops.filter(op=>spec(op)[0]===name && op!=="compare");
 function toolbox(group:string) {
+  const named=group==="Variables"?variables.map(name=>block("variable",[name])):
+    group==="Lists"?lists.map(name=>block("list",[name])):
+    group==="My Blocks"?calls.map(([op,...args])=>block(op,args)):[];
+  const palette=groups[group].filter(op=>!(named.length&&(op==="variable"||op==="list")));
   return {kind:"flyoutToolbox",contents:[
     {kind:"label",text:group==="Start"?"Quick start":group,webClass:"section",gap:14},
-    ...groups[group].map(op=>({kind:"block",...block(op),gap:15})),
+    ...named.concat(palette.map(op=>block(op))).map(state=>({kind:"block",...state,gap:15})),
   ]};
 }
 const theme = B.Theme.defineTheme("pocket", {
@@ -89,7 +130,7 @@ const theme = B.Theme.defineTheme("pocket", {
 function scale() {
   return innerWidth >= 1390 ? 0.73 : innerWidth >= 1250 ? 0.66 : 0.61;
 }
-export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void) {
+export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void, declare:(kind:"variables"|"lists",name:string)=>void) {
   const ws = B.inject(host, {
     toolbox:toolbox("Start"),
     theme,
@@ -127,7 +168,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   });
   const rail=document.getElementById("categories")!;
   const make=document.getElementById("makeData")!;
-  const create:Record<string,[string,Op]>={Variables:["Make a variable","assign"],Lists:["Make a list","append"],"My Blocks":["Make a block","define"]};
+  const create:Record<string,string>={Variables:"Make a variable",Lists:"Make a list","My Blocks":"Make a block"};
   for(const [group,items] of Object.entries(groups)) {
     const btn=document.createElement("button");
     btn.textContent=group;
@@ -140,19 +181,17 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
       ws.getFlyout()?.scrollToStart();
       make.hidden=!create[group];
       if(create[group]){
-        const [title,op]=create[group];
+        const title=create[group];
         make.textContent=title;
         make.onclick=()=>{
           const name=prompt(title)?.trim().slice(0,48);
           if(!name) return;
-          const update=toolbox(group);
-          for(const item of update.contents) if("fields" in item && item.fields){
-            const id=item.type.slice(prefix.length) as Op;
-            spec(id)[2].forEach((slot,i)=>{if(nameField(slot)) item.fields!["v"+i]=name;});
+          if(group!=="My Blocks"){
+            declare(group==="Variables"?"variables":"lists",name);
+            return;
           }
-          ws.updateToolbox(update);
           const m=ws.getMetrics();
-          B.serialization.blocks.append({...block(op,op==="append"?["thing",name]:[name]),
+          B.serialization.blocks.append({...block("define",[name]),
             x:Math.round((m.viewLeft+320)/ws.scale),y:Math.round((m.viewTop+90)/ws.scale)},ws);
         };
       }
@@ -196,6 +235,7 @@ export function load(ws:B.WorkspaceSvg,stacks:Stack[]) {
     }
     ws.clearUndo();
   } finally { B.Events.enable(); }
+  document.querySelector<HTMLButtonElement>("#categories [aria-pressed=true]")?.click();
   ws.setScale(scale());ws.getFlyout()?.scrollToStart();ws.scroll(0,0);
 }
 export function center(ws: B.WorkspaceSvg) {
