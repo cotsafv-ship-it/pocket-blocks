@@ -37,16 +37,20 @@ export const colors = {
 // ? is a Boolean, ~ a nullable legacy numeric input, {} a statement chain.
 export type Slot = number | string | readonly string[] | {value:number;min:number;max:number};
 type Spec = readonly [keyof typeof colors,string,readonly Slot[],string,boolean];
+// IDs stay stable in cartridges and generated code. Only labels are editable.
+export const spriteIds = ["Pilot","Star","Sprite3","Sprite4","Sprite5","Sprite6","Sprite7","Sprite8"] as const;
+const targets = ["Star","Pilot",...spriteIds.slice(2)];
+export const edges = ["bottom","top","left","right","any"] as const;
 export const specs = {
   steps: ["Motion","move %1 steps",[10],"",true],
   right: ["Motion","turn ↻ %1 degrees",[15],"",true],
   left: ["Motion","turn ↺ %1 degrees",[15],"",true],
-  go: ["Motion","go to %1",[["random position","mouse-pointer","Star"]],"",false],
+  go: ["Motion","go to %1",[["random position","mouse-pointer",...targets]],"",false],
   goXY: ["Motion","go to x %1 y %2",[60,28],"",true],
-  glide: ["Motion","glide %1 secs to %2",[1,["random position","mouse-pointer","Star"]],"",false],
+  glide: ["Motion","glide %1 secs to %2",[1,["random position","mouse-pointer",...targets]],"",false],
   glideXY: ["Motion","glide %1 secs to x %2 y %3",[1,60,28],"",false],
   point: ["Motion","point in direction %1",[90],"",true],
-  towards: ["Motion","point towards %1",[["mouse-pointer","Star"]],"",false],
+  towards: ["Motion","point towards %1",[["mouse-pointer",...targets]],"",false],
   changex: ["Motion","change x by %1",[10],"",true],
   setx: ["Motion","set x to %1",[0],"",true],
   changey: ["Motion","change y by %1",[10],"",true],
@@ -56,16 +60,16 @@ export const specs = {
   x: ["Motion","x position",[],"Number",true],
   y: ["Motion","y position",[],"Number",true],
   direction: ["Motion","direction",[],"Number",true],
-  steer: ["Motion","move Pilot %1 speed %2",[["D-pad","← →","↑ ↓"],{"value":2,"min":1,"max":8}],"",true],
-  place: ["Motion","put %1 at x %2 y %3",[["Pilot","Star"],{"value":60,"min":0,"max":120},{"value":28,"min":0,"max":56}],"",true],
-  move: ["Motion","move %1 by x %2 y %3",[["Pilot","Star"],1,0],"",true],
-  drift: ["Motion","velocity of %1 x %2 y %3",[["Pilot","Star"],{"value":0,"min":-8,"max":8},{"value":1,"min":-8,"max":8}],"",true],
-  scatter: ["Motion","send %1 to %2",[["Pilot","Star"],["anywhere","top"]],"",true],
+  steer: ["Motion","move %1 speed %2",[["D-pad","← →","↑ ↓"],{"value":2,"min":1,"max":8}],"",true],
+  place: ["Motion","put %1 at x %2 y %3",[spriteIds,{"value":60,"min":0,"max":120},{"value":28,"min":0,"max":56}],"",true],
+  move: ["Motion","move %1 by x %2 y %3",[spriteIds,1,0],"",true],
+  drift: ["Motion","velocity of %1 x %2 y %3",[spriteIds,{"value":0,"min":-8,"max":8},{"value":1,"min":-8,"max":8}],"",true],
+  scatter: ["Motion","send %1 to %2",[spriteIds,["anywhere","top"]],"",true],
   sayFor: ["Looks","say %1 for %2 seconds",["Hello!",2],"",false],
   say: ["Looks","say %1",["Hello!"],"",false],
   thinkFor: ["Looks","think %1 for %2 seconds",["Hmm…",2],"",false],
   think: ["Looks","think %1",["Hmm…"],"",false],
-  costume: ["Looks","switch costume to %1",[["Ship","Star","Cat","Bot","Gem","Bug","Pilot art","Star art"]],"",false],
+  costume: ["Looks","switch costume to %1",[["Ship","Star","Cat","Bot","Gem","Bug","Pilot art","Star art","my art"]],"",false],
   nextCostume: ["Looks","next costume",[],"",false],
   scene: ["Looks","switch backdrop to %1",[["Orbit","Plain","Hills"]],"",true],
   sceneWait: ["Looks","switch backdrop to %1 and wait",[["Orbit","Plain","Hills"]],"",false],
@@ -77,7 +81,7 @@ export const specs = {
   clearEffects: ["Looks","clear graphic effects",[],"",false],
   reveal: ["Looks","show",[],"",true],
   hide: ["Looks","hide",[],"",true],
-  show: ["Looks","%1 %2",[["show","hide"],["Pilot","Star"]],"",true],
+  show: ["Looks","%1 %2",[["show","hide"],spriteIds],"",true],
   layer: ["Looks","go to %1 layer",[["front","back"]],"",false],
   layers: ["Looks","go %1 %2 layers",[["forward","backward"],1],"",false],
   costumeInfo: ["Looks","costume %1",[["number","name"]],"String",false],
@@ -96,16 +100,17 @@ export const specs = {
   start: ["Events","when ⚑ clicked",[],"hat",true],
   keyEvent: ["Events","when %1 key pressed",[["space","up arrow","down arrow","left arrow","right arrow","any","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"]],"hat",false],
   click: ["Events","when this sprite clicked",[],"hat",false],
+  stageClick: ["Events","when stage clicked",[],"hat",false],
   sceneEvent: ["Events","when backdrop switches to %1",[["Orbit","Plain","Hills"]],"hat",false],
   above: ["Events","when %1 > %2",[["loudness","timer"],10],"hat",false],
   receive: ["Events","when I receive %1",["@message1"],"hat",false],
-  broadcast: ["Events","broadcast %1",["@message1"],"",false],
-  sendWait: ["Events","broadcast %1 and wait",["@message1"],"",false],
+  broadcast: ["Events","broadcast %1",["message1"],"",false],
+  sendWait: ["Events","broadcast %1 and wait",["message1"],"",false],
   tick: ["Events","every frame",[],"hat",true],
   held: ["Events","while %1 held",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
   press: ["Events","when %1 pressed",[["Left","Right","Up","Down","A","B","Menu"]],"hat",true],
-  hit: ["Events","when Pilot touches Star",[],"hat",true],
-  miss: ["Events","when Star falls out",[],"hat",true],
+  hit: ["Events","when %1 touches %2",[spriteIds,targets],"hat",true],
+  miss: ["Events","when %1 exits %2 %3",[targets,edges,["always","unless touching"]],"hat",true],
   every: ["Events","every %1 frames",[{"value":30,"min":1,"max":900}],"hat",true],
   wait: ["Control","wait %1 seconds",[1],"",false],
   repeat: ["Control","repeat %1",[{"value":3,"min":1,"max":16},"{}"],"",true],
@@ -116,12 +121,12 @@ export const specs = {
   until: ["Control","repeat until %1",["?","{}"],"",false],
   stop: ["Control","stop %1",[["all","this script","other scripts in sprite"]],"",false],
   cloneStart: ["Control","when I start as a clone",[],"hat",false],
-  clone: ["Control","create clone of %1",[["myself","Star"]],"",false],
+  clone: ["Control","create clone of %1",[["myself",...targets]],"",false],
   removeClone: ["Control","delete this clone",[],"",false],
-  touching: ["Sensing","touching %1 ?",[["mouse-pointer","edge","Star"]],"Boolean",false],
+  touching: ["Sensing","touching %1 ?",[["mouse-pointer","edge",...targets]],"Boolean",false],
   colour: ["Sensing","touching colour %1 ?",["#182641"],"Boolean",false],
   colours: ["Sensing","colour %1 is touching %2 ?",["#182641","#c2fadd"],"Boolean",false],
-  distance: ["Sensing","distance to %1",[["mouse-pointer","Star"]],"Number",false],
+  distance: ["Sensing","distance to %1",[["mouse-pointer",...targets]],"Number",false],
   ask: ["Sensing","ask %1 and wait",["What's your name?"],"",false],
   answer: ["Sensing","answer",[],"String",false],
   key: ["Sensing","key %1 pressed?",[["space","up arrow","down arrow","left arrow","right arrow","any","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"]],"Boolean",false],
@@ -133,7 +138,7 @@ export const specs = {
   loud: ["Sensing","loudness",[],"Number",false],
   timer: ["Sensing","timer",[],"Number",true],
   resetTimer: ["Sensing","reset timer",[],"",true],
-  attribute: ["Sensing","%1 of %2",[["x position","y position","direction","costume number","costume name","size","volume"],["Pilot","Star"]],"String",false],
+  attribute: ["Sensing","%1 of %2",[["x position","y position","direction","costume number","costume name","size","volume"],spriteIds],"String",false],
   current: ["Sensing","current %1",[["year","month","date","day of week","hour","minute","second"]],"Number",false],
   days: ["Sensing","days since 2000",[],"Number",false],
   user: ["Sensing","username",[],"String",false],
@@ -162,6 +167,8 @@ export const specs = {
   min: ["Operators","min %1 %2",[1,2],"Number",true],
   max: ["Operators","max %1 %2",[1,2],"Number",true],
   pi: ["Operators","π",[],"Number",true],
+  text: ["Operators","text %1",["hello"],"String",false],
+  truth: ["Operators","%1",[["true","false"]],"Boolean",true],
   number: ["Operators","%1",[0.5],"Number",true],
   compare: ["Operators","%3 %1 %2",[["<","=",">"],5,"~"],"Boolean",true],
   variable: ["Variables","%1",["@points"],"Number",true],
@@ -184,15 +191,15 @@ export const specs = {
   includes: ["Lists","%1 contains %2 ?",["@items","thing"],"Boolean",false],
   showList: ["Lists","show list %1",["@items"],"",false],
   hideList: ["Lists","hide list %1",["@items"],"",false],
-  define: ["My Blocks","define %1 with input",["@jump"],"hat",false],
-  call: ["My Blocks","run %1 with %2",["@jump","1"],"",false],
-  argument: ["My Blocks","input",[],"String",false],
-  inputNumber: ["My Blocks","input as number",[],"Number",false],
-  defineSimple: ["My Blocks","define %1",["@greet"],"hat",false],
-  callSimple: ["My Blocks","run %1",["@greet"],"",false],
-  defineBool: ["My Blocks","define %1 with condition",["@test"],"hat",false],
-  callBool: ["My Blocks","run %1 with condition %2",["@test","?"],"",false],
-  argumentBool: ["My Blocks","condition",[],"Boolean",false],
+  define: ["My Blocks","define %1 with input",["@jump"],"hat",true],
+  call: ["My Blocks","run %1 with %2",["@jump",1],"",true],
+  argument: ["My Blocks","input",[],"Number",true],
+  inputNumber: ["My Blocks","input as number",[],"Number",true],
+  defineSimple: ["My Blocks","define %1",["@greet"],"hat",true],
+  callSimple: ["My Blocks","run %1",["@greet"],"",true],
+  defineBool: ["My Blocks","define %1 with condition",["@test"],"hat",true],
+  callBool: ["My Blocks","run %1 with condition %2",["@test","?"],"",true],
+  argumentBool: ["My Blocks","condition",[],"Boolean",true],
   toNumber: ["Operators","number from %1",["3.14"],"Number",false],
   sameText: ["Operators","%1 equals %2",["apple","Apple"],"Boolean",false],
   stageInfo: ["Sensing","%1 of Stage",[["backdrop number","backdrop name","volume"]],"String",false],
@@ -208,6 +215,15 @@ export const event=(op:Op)=>spec(op)[3]==="hat";
 export function output(op:Op) { return event(op) ? "" : spec(op)[3]; }
 export const numeric=(slot:Slot)=>typeof slot==="number" || (typeof slot==="object" && "min" in slot);
 export const nameField=(slot:Slot)=>typeof slot==="string" && slot.startsWith("@");
+// Blockly and the cartridge validator share one compatibility rule.
+export const flexible = (op:Op)=>op==="variable" || op==="argument" || op==="item";
+export const compares = (op:Op)=>["gt","lt","eq","gte","lte","ne"].includes(op);
+export function checks(op:Op,slot:Slot):string[]|undefined {
+  if(slot==="?")return ["Boolean","Flexible"];
+  if(compares(op)||op==="assign"||op==="call")return undefined;
+  if(numeric(slot)||slot==="~")return ["Number","String","Flexible"];
+  return undefined;
+}
 export const limit=1e9;
 export function finite(n:number) {
   return Number.isFinite(n) ? Math.fround(Math.max(-limit,Math.min(limit,n))) : 0;
@@ -229,6 +245,11 @@ export function walk(code:Instruction[], visit:(line:Instruction)=>void) {
 export function nativeInfo(game:Game) {
   const unsupported=new Set<string>(), variables=new Set<string>();
   for(const stack of game.stacks) walk(stack.code,line=>{
+    if(compares(line[0]) && line.slice(1).some(v=>typeof v==="string"||Array.isArray(v)&&output(v[0])==="Boolean"))
+      unsupported.add("text or Boolean comparison");
+    if((line[0]==="assign"||line[0]==="call") && (typeof line[2]==="string" ||
+        (Array.isArray(line[2]) && output(line[2][0])!=="Number")))
+      unsupported.add("text or Boolean value — use a numeric input or a condition block");
     const [op,a]=line;
     const [,label,,,native]=spec(op);
     if(!native || (["effectBy","soundFx"].includes(op) && a==="pan"))
@@ -255,11 +276,14 @@ export const lightLesson = (): Game => ({
         [["led","red"],["set",0]], [["led","blue"]]]] },
   ],
 });
-export type Stack = { x: number; y: number; code: Instruction[] };
+export type Stack = { actor?: string; x: number; y: number; code: Instruction[] };
 export type Game = {
   version: 1;
   profile: "mono128";
-  art: [number[], number[]];
+  art: number[][];
+  names?: string[];
+  variables?: string[];
+  lists?: string[];
   stacks: Stack[];
 };
 export type Project = Game & { id: string; name: string; updated: number };
@@ -291,7 +315,7 @@ export function starter(demo: boolean): Game {
           x: 42,
           y: 603,
           code: [
-            ["hit"],
+            ["hit","Pilot","Star"],
             ["score", 1],
             ["scatter", "Star", "top"],
             ["tone", "ping"],
@@ -300,7 +324,7 @@ export function starter(demo: boolean): Game {
         {
           x: 454,
           y: 40,
-          code: [["miss"], ["life", -1], ["scatter", "Star", "top"]],
+          code: [["miss","Star","bottom","unless touching"], ["life", -1], ["scatter", "Star", "top"]],
         },
         {
           x: 454,
@@ -327,37 +351,51 @@ export function starter(demo: boolean): Game {
     version: 1,
     profile: "mono128",
     art: [[...artLibrary.Ship], [...artLibrary.Star]],
+    ...(!demo ? {names:["Sprite 1","Sprite 2"]}:{}),
     stacks,
   };
 }
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks}=input as Partial<Game>;
-  if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length!==2 ||
+  const {profile:id,version,art,stacks,names,variables,lists}=input as Partial<Game>;
+  if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length<2 || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks) || stacks.length>profile.maxBlocks) return fail();
+  const validNames=(values:string[],max:number,width:number)=>
+    Array.isArray(values) && values.length<=max &&
+    values.every(v=>typeof v==="string" && !!v.trim() && v.length<=width) &&
+    new Set(values.map(v=>v.trim().toLowerCase())).size===values.length;
+  if(names!==undefined && (!validNames(names,spriteIds.length,24)||names.length!==art.length))fail();
+  for(const data of [variables,lists])if(data!==undefined&&!validNames(data,96,48))fail();
+  const available:string[]=spriteIds.slice(0,art.length);
   let count=0, work=0;
-  function check(raw:unknown,depth:number,weight:number,kind:string) {
+  function check(raw:unknown,depth:number,weight:number,kind:string|string[]) {
     if(depth>8 || ++count>profile.maxBlocks || (work+=weight)>384)
       throw Error("Use at most 96 blocks, 8 nested levels and 384 expanded operations.");
     if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0])) return fail();
     const op=raw[0] as Op, [,,slots,shape]=spec(op);
-    if(raw.length!==slots.length+1 || (kind!=="top" && (kind==="value" ? !output(op) : shape!==kind))) return fail();
+    if(raw.length!==slots.length+1)return fail();
+    if(Array.isArray(kind)){
+      const flexibleInput=flexible(op)&&kind.includes("Flexible");
+      if(!output(op)||(!kind.includes(shape)&&!flexibleInput))return fail();
+    }else if(kind==="value"?!output(op):kind!=="top"&&shape!==kind)return fail();
     slots.forEach((slot,index)=>{
       const value=raw[index+1];
       if(Array.isArray(slot)) {
-        if(!slot.includes(value)) fail();
+        if(!slot.includes(value) || (spriteIds.includes(value)&&!available.includes(value))) fail();
       } else if(slot==="{}") {
         if(!Array.isArray(value)) return fail();
         const times=op==="repeat" ? (typeof raw[1]==="number"?raw[1]:16) : 1;
         for(const child of value) check(child,depth+1,weight*times,"");
       } else if(slot==="?" || slot==="~") {
-        if(value!==null) check(value,depth+1,weight,slot==="?"?"Boolean":"Number");
+        if(value!==null) check(value,depth+1,weight,checks(op,slot)??"value");
       } else if(nameField(slot)) {
         if(typeof value!=="string" || value.length>48 || !value.trim()) fail();
       } else if(Array.isArray(value)) {
-        check(value,depth+1,weight,numeric(slot)?"Number":"value");
+        check(value,depth+1,weight,checks(op,slot)??"value");
+      } else if(typeof value==="string" && (op==="call"||op==="assign"||compares(op))) {
+        if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
         if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max)) fail();
@@ -365,13 +403,23 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,stacks:stacks.map(stack=>{
+  return {version,profile:id,art,...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+    stacks:stacks.map(stack=>{
     if(!stack) return fail();
-    const {x,y,code}=stack;
+    const {x,y,actor}=stack;
+    if(actor!==undefined && !available.includes(actor))return fail();
+    let {code}=stack;
     if(![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=100000) ||
        !Array.isArray(code)||!code.length||code.length>profile.maxBlocks) return fail();
+    // Upgrade original Star Catcher events without mutating the imported JSON.
+    if(Array.isArray(code[0])&&code[0].length===1){
+      if(code[0][0]==="hit")code=[["hit","Pilot","Star"],...code.slice(1)];
+      if(code[0][0]==="miss")code=[["miss","Star","bottom","unless touching"],...code.slice(1)];
+    }
+    if(Array.isArray(code[0])&&code[0][0]==="miss"&&code[0].length===3)
+      code=[["miss",code[0][1],code[0][2],"always"],...code.slice(1)];
     code.forEach((line,i)=>check(line,0,1,i?"":"top"));
     if(output(code[0][0])&&code.length!==1) fail();
-    return {x,y,code};
+    return {x,y,code,...(actor?{actor}:{})};
   })};
 }

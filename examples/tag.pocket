@@ -1,0 +1,13 @@
+{
+  "name": "Tag",
+  "version": 1,
+  "profile": "mono128",
+  "art": [[129,195,255,255,165,255,102,60],[24,126,255,165,255,126,90,195],[60,126,219,255,126,60,24,0]],
+  "names": ["Cat","Bot","Gem"],
+  "variables": ["speed"],
+  "stacks": [
+    {"x":36,"y":32,"code":[["start"],["assign","speed",2],["place","Pilot",12,28],["place","Star",12,28],["place","Sprite3",40,28],["hud","on"]]},
+    {"x":36,"y":450,"code":[["tick"],["changex",["plus",["variable","speed"],0]]]},
+    {"x":36,"y":32,"actor":"Sprite3","code":[["hit","Pilot","Sprite3"],["hide"],["score",1],["tone","ping"]]}
+  ]
+}

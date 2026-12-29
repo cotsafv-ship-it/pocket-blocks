@@ -20,6 +20,10 @@ test("every catalogue entry validates, runs and declares board support",()=>{
       assert.notEqual(m.value(block),undefined,op);
       game=project(output(op)==="Boolean"?["if",block,[]]:output(op)==="Number"?["set",block]:["say",block]);
     } else game=project(block);
+    if(op.startsWith("call")){
+      const def={call:"define",callBool:"defineBool",callSimple:"defineSimple"}[op];
+      game.stacks.push({x:1,y:1,code:[[def,args[0]]]});
+    }
     const m=new Machine(game);m.step(new Set());
     if(native)assert.doesNotThrow(()=>compile(game),op);
     else assert.throws(()=>compile(game),/Simulator only/,op);

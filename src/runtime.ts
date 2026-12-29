@@ -1,10 +1,13 @@
 // Fixed-storage runtime embedded in each exported sketch. No project text enters this template.
 export const runtime = String.raw`
 struct Pocket {
-  struct Body { float x=60,y=28,vx=0,vy=0; bool visible=false; };
-  Body pilot, star;
+  struct Body { float x=60,y=28,vx=0,vy=0,heading=90; bool visible=false; };
+  static constexpr int count=PB_COUNT;
+  Body pilot, star, extra[6];
+  Body& sprite(int i) { return i==0?pilot:i==1?star:extra[i-2]; }
+  uint8_t hits[8]={}, exits[8]={};
   int score=0, lives=3, scene=0, cue=0, light=0;
-  float counter=0, heading=90, volume=100, pitch=0, vars[16]={};
+  float counter=0, volume=100, pitch=0, vars[16]={};
   uint32_t timerStart=0, durationMs=100;
   float cueVolume=100;
   static constexpr double rad=3.141592653589793/180.0;
@@ -27,13 +30,13 @@ struct Pocket {
     return safe(lo+(roll(16777216)/16777216.0)*(hi-lo));
   }
   float wrap(double v) { return fmod(fmod(v,360.0)+540.0,360.0)-180.0; }
-  void advance(float distance) {
-    pilot.x=safe(pilot.x+sin(heading*rad)*distance);
-    pilot.y=safe(pilot.y-cos(heading*rad)*distance);
+  void advance(Body &actor,float distance) {
+    actor.x=safe(actor.x+sin(actor.heading*rad)*distance);
+    actor.y=safe(actor.y-cos(actor.heading*rad)*distance);
   }
-  void bounce() {
-    if(pilot.x<=0||pilot.x>=120){pilot.vx=-pilot.vx;heading=-heading;}
-    if(pilot.y<=0||pilot.y>=56){pilot.vy=-pilot.vy;heading=wrap(180-heading);}
+  void bounce(Body &actor) {
+    if(actor.x<=0||actor.x>=120){actor.vx=-actor.vx;actor.heading=-actor.heading;}
+    if(actor.y<=0||actor.y>=56){actor.vy=-actor.vy;actor.heading=wrap(180-actor.heading);}
   }
   void play(float hz,float seconds) {
     cueVolume=volume;
@@ -55,14 +58,14 @@ struct Pocket {
   void place(Body &b,float x,float y) { b.visible=true; b.x=clip(x,120); b.y=clip(y,56); }
   void shift(Body &b,float x,float y) { b.x=safe(b.x+x); b.y=safe(b.y+y); }
   void velocity(Body &b,float x,float y) { b.vx=bound(x,-8,8); b.vy=bound(y,-8,8); }
-  void steer(float x,float y) { shift(pilot,(down(1)-down(0))*x,(down(3)-down(2))*y); }
+  void steer(Body &actor,float x,float y) { shift(actor,(down(1)-down(0))*x,(down(3)-down(2))*y); }
 
   // EVENTS
 
   void beginGame() {
     pilot.visible=true;
     onStart();
-    bounds(pilot); bounds(star);
+    for(int i=0;i<count;i++) bounds(sprite(i));
   }
   void step(uint8_t buttons) {
     if (over) return;
@@ -70,14 +73,22 @@ struct Pocket {
     onFrame();
     previous=keys;
     if (over) return;
-    shift(pilot,pilot.vx,pilot.vy);
-    shift(star,star.vx,star.vy);
-    bool missed=star.visible && star.y>56;
-    bounds(pilot); bounds(star);
-    if (pilot.visible && star.visible && fabs(pilot.x-star.x)<8 && fabs(pilot.y-star.y)<8)
-      onHit();
-    else if (missed) onMiss();
-    bounds(pilot); bounds(star);
+    for(int i=0;i<count;++i) {
+      Body &a=sprite(i);
+      shift(a,a.vx,a.vy);
+      exits[i]=a.visible ? (a.y>56) | ((a.y<0)<<1) | ((a.x<0)<<2) | ((a.x>120)<<3) : 0;
+      bounds(a);
+      hits[i]=0;
+    }
+    for(int i=0;i<count;++i) for(int j=0;j<i;++j) {
+      Body &a=sprite(i), &b=sprite(j);
+      if(a.visible && b.visible && fabs(a.x-b.x)<8 && fabs(a.y-b.y)<8) {
+        hits[i]|=1u<<j;
+        hits[j]|=1u<<i;
+      }
+    }
+    onContacts();
+    for(int i=0;i<count;++i) bounds(sprite(i));
   }
 
 #if PB_HANDHELD
@@ -141,8 +152,10 @@ struct Pocket {
       glyph(11,2,digits[score/100]); glyph(15,2,digits[score/10%10]); glyph(19,2,digits[score%10]);
       for(int i=0;i<lives;++i) bits(120-8*i,2,heart,7);
     }
-    if(star.visible) bits(star.x,star.y,art[1]);
-    if(pilot.visible) bits(pilot.x,pilot.y,art[0]);
+    for(int i=0;i<count;++i) {
+      Body &a=sprite(i);
+      if(a.visible) bits(a.x,a.y,art[i]);
+    }
     if(over) {
       for(int y=21;y<43;++y) for(int x=22;x<106;++x) dot(x,y);
       const char *msg[]={"74657","25755","57755","74647","00000","75557","55552","74647","65655"};

@@ -732,7 +732,8 @@ dialog::backdrop {
   box-shadow:inset 0 -2px #0001;
 }
 #categories button[aria-pressed=true] {color:var(--text);background:var(--tint)}
-#workspace {left:var(--rail)}
+/* Keep Blockly flyout layers below the studio's Make button and notices. */
+#workspace {left:var(--rail); isolation:isolate}
 #coding.folded {--rail:0px}
 .folded #categories,.folded #makeData {display:none}
 #makeData {position:absolute; z-index:2; bottom:10px; left:calc(var(--rail) + 10px);
@@ -750,3 +751,15 @@ dialog::backdrop {
 #result {position:absolute;right:16px;top:14px;padding:10px 16px;color:white;
  background:#293254;border-radius:12px;pointer-events:none;max-width:65%;overflow-wrap:anywhere;
  font:600 15px/1.4 Consolas,monospace;box-shadow:0 3px 12px #15224620;}
+
+#actor {
+  min-width: 64px;
+  max-width: min(16vw, 160px);
+  padding: 7px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--purple);
+  background: var(--tint);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}

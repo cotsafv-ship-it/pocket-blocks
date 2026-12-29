@@ -1,8 +1,8 @@
 import "./style.css";
-import { mount, read, load, center } from "./blocks.ts";
+import { configure, mount, read, load, center } from "./blocks.ts";
 import { setArt, undoArt } from "./art.ts";
 import { updateBoard } from "./board.ts";
-import { decode, lightLesson, soundLesson, starter, event, type Game, type Project } from "./model.ts";
+import { decode, lightLesson, soundLesson, starter, event, spriteIds, type Game, type Project } from "./model.ts";
 import { preview, pause, inspectValue } from "./simulator.ts";
 import { projects, save } from "./storage.ts";
 import { el, notice } from "./ui.ts";
@@ -14,7 +14,78 @@ let current: Project,
   revision = 0,
   editingArt = false,
   previous = "";
-const ws = mount(el("workspace"), synchronize, inspectValue);
+const picker=el<HTMLSelectElement>("actor");
+let actor=0;
+const ws = mount(el("workspace"), synchronize, line=>inspectValue(line,spriteIds[actor]),declare);
+const owner=()=>spriteIds[actor];
+const mine=(s:Game["stacks"][number])=>(s.actor??"Pilot")===owner();
+function allStacks() {
+  const blocks=read(ws).map(s=>actor?{...s,actor:owner()}:s);
+  // Preserve the dispatch order of scripts belonging to other sprites.
+  const stacks=current.stacks.filter(s=>!mine(s));
+  const first=current.stacks.findIndex(mine);
+  stacks.splice(first<0?stacks.length:first,0,...blocks);
+  return stacks;
+}
+function spriteNames(){return current.names??spriteIds.slice(0,current.art.length);}
+function declare(kind:"variables"|"lists",name:string){
+  synchronize();
+  if(!previous)return;
+  const names=current[kind]??[];
+  if(names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That name already exists.");
+  if(names.length>=96)return notice("This project has reached the name limit.");
+  current[kind]=[name,...names];
+  configure(current,owner());
+  load(ws,current.stacks.filter(mine));
+  void persist();
+}
+function selectActor(index:number){
+  actor=index;
+  picker.replaceChildren(...spriteNames().map((name,i)=>new Option(name,String(i))));
+  picker.value=String(actor);
+  el<HTMLButtonElement>("addSprite").disabled=current.art.length>=spriteIds.length;
+  configure(current,owner());
+  load(ws,current.stacks.filter(mine));
+  previous=JSON.stringify(allStacks());
+  setArt(current.art,actor,()=>{
+    updateBoard(current);
+    preview(current);
+    void persist();
+  });
+}
+picker.onchange=()=>{
+  synchronize();
+  if(!previous){picker.value=String(actor);return;}
+  selectActor(Number(picker.value));
+};
+function editSprite(add:boolean){
+  synchronize();
+  if(!previous||add&&current.art.length>=spriteIds.length)return;
+  const names=spriteNames().slice();
+  const index=add?names.length:actor;
+  const name=prompt(add?"New sprite name":"Rename sprite",names[index]??"Sprite "+(index+1))?.trim().slice(0,24);
+  if(!name)return;
+  if(names.some((n,i)=>i!==index&&n.toLowerCase()===name.toLowerCase()))
+    return notice("Choose a different sprite name.");
+  if(add){
+    if(current.stacks.length>=96)return notice("Remove a stack before adding a sprite.");
+    const art=[...current.art,[60,126,255,219,255,126,36,66]];
+    const stacks:Game["stacks"]=[...current.stacks,{x:42,y:40,actor:spriteIds[index],
+      code:[["start"],["place",spriteIds[index],12*index,12]]}];
+    try {decode({...current,art,stacks,names:[...names,name]});}
+    catch {return notice("Leave room for two blocks before adding a sprite.");}
+    current.art=art;
+    current.stacks=stacks;
+  }
+  names[index]=name;
+  current.names=names;
+  selectActor(index);
+  updateBoard(current);
+  preview(current);
+  void persist();
+}
+el("renameSprite").onclick=()=>editSprite(false);
+el("addSprite").onclick=()=>editSprite(true);
 
 function syncName() {
   current.name = title.value.trim() || "Untitled";
@@ -33,7 +104,7 @@ async function persist() {
 }
 function synchronize() {
   if (!current) return;
-  const stacks = read(ws),
+  const stacks = allStacks(),
     signature = JSON.stringify(stacks);
   if (signature === previous) return;
   try {
@@ -46,6 +117,7 @@ function synchronize() {
   }
   previous = signature;
   current.stacks = stacks;
+  configure(current,owner());
   updateBoard(current);
   notice(
     stacks.some((s) => !event(s.code[0][0]))
@@ -70,14 +142,7 @@ function open(project: Project) {
   tab(false);
   if (el("palette").getAttribute("aria-pressed") === "false")
     el("palette").click();
-  load(ws, current.stacks);
-  current.stacks = read(ws);
-  previous = JSON.stringify(current.stacks);
-  setArt(current.art, () => {
-    updateBoard({...current, stacks:read(ws)});
-    preview(current);
-    void persist();
-  });
+  selectActor(0);
   notice(
     current.stacks.some((s) => !event(s.code[0][0]))
       ? "Loose blocks need a yellow event above them."
@@ -107,7 +172,7 @@ function choice(label: string, details: string, fn: () => void) {
 }
 el("new").onclick = () => {
   modal("New project");
-  choice("Blank project", "Start with a Pilot and two event blocks.", () =>
+  choice("Blank project", "Start with a sprite and two event blocks.", () =>
     create(starter(false), "Untitled"),
   );
   choice("Sound lab", "Multiply a decimal to set a frequency. Play with A and B.", () => {
@@ -200,7 +265,7 @@ el("export").onclick = () => {
 el("help").onclick = () => {
   modal("Studio guide");
   content.innerHTML =
-    "<h3>Make your character move</h3><ol><li>Choose New → Blank project.</li><li>Open Sprites and select a character or draw one. Return to Blocks.</li><li>Drag the blue “move Pilot D-pad” block under the yellow “every frame” block. Wait for the snap highlight, then release.</li><li>Press Run and use the arrow keys. Change the white speed number and try again.</li></ol><h3>Editing tips</h3><p>Drag the dotted canvas to pan. Select a block and press Delete to remove it. Loose blocks stay saved but do not run. Changes restart a running game.</p><p>Projects save in this browser. Export a copy before switching devices or clearing site data.</p><p>Choose a coloured category on the left. Drop a round reporter into a white input. Click a reporter in the workspace to check its value. Right-click a block to duplicate it. Hover over a block for its target. Click Run to enable sound. Choose New → Sound lab to test decimals and pitch. Open XIAO · C++ to see your events as code. Choose New → Blink to try the built-in RGB light. Run the local studio helper for hardware builds.</p>";
+    "<h3>Make your character move</h3><ol><li>Choose New → Blank project.</li><li>Open Sprites and select a character or draw one. Return to Blocks.</li><li>Drag the blue “move D-pad” block under the yellow “every frame” block. Wait for the snap highlight, then release.</li><li>Press Run and use the arrow keys. Change the white speed number and try again.</li></ol><h3>Editing tips</h3><p>Drag the dotted canvas to pan. Select a block and press Delete to remove it. Loose blocks stay saved but do not run. Changes restart a running game.</p><p>Projects save in this browser. Export a copy before switching devices or clearing site data.</p><p>Choose a coloured category on the left. Use the selector next to Sprites to switch scripts. Make a variable, then drag its orange name into a white input, a condition, or a custom block argument. Use the text block for words. Click a reporter in the workspace to check its value. Right-click a block to duplicate it. Hover over a block for its target. Click Run to enable sound. Choose New → Sound lab to test decimals and pitch. Open XIAO · C++ to see your events as code. Choose New → Blink to try the built-in RGB light. Run the local studio helper for hardware builds.</p>";
 };
 el("sprites").onclick = () => tab(true);
 el("blocks").onclick = () => tab(false);
@@ -225,7 +290,7 @@ async function boot() {
   let latest: Project | undefined;
   try {
     latest = (await projects())[0];
-    if (latest) decode(latest);
+    if (latest) latest={...latest,...decode(latest)};
   } catch {
     latest = undefined;
   }
