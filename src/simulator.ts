@@ -1,3 +1,4 @@
+import {stageState,grab,move,drop} from "./stage.ts";
 import { Machine, type Cue } from "./engine.ts";
 import { draw } from "./render.ts";
 import { el, icon } from "./ui.ts";
@@ -71,6 +72,7 @@ function refresh() {
 }
 function change(next: string) {
   state = next;
+  stageState(machine,state==="Ready");
   el("state").textContent = state;
   el("state").dataset.state = state;
   icon(el("pause"), state === "Running" ? "pause" : "play");
@@ -265,6 +267,7 @@ function pointer(e:PointerEvent) {
   const r=screen.getBoundingClientRect();
   machine.mouse.x=Math.floor(128*(e.clientX-r.left)/r.width);
   machine.mouse.y=Math.floor(64*(e.clientY-r.top)/r.height);
+  if(move(e.pointerId,machine)){refresh();return;}
   if(dragging?.draggable){
     dragging.x=Math.max(0,Math.min(120,machine.mouse.x-4));
     dragging.y=Math.max(0,Math.min(56,machine.mouse.y-4));
@@ -275,9 +278,12 @@ screen.onpointerdown=e=>{
   if(!machine)return;
   pointer(e);
   const {mouse}=machine;
-  mouse.down=mouse.click=true;screen.setPointerCapture(e.pointerId);
+  screen.setPointerCapture(e.pointerId);
+  if(grab(e.pointerId,machine))return;
+  mouse.down=mouse.click=true;
   dragging=machine.underPointer();
 };
-screen.onpointercancel=screen.onlostpointercapture=screen.onpointerup=()=>{
+screen.onpointercancel=screen.onlostpointercapture=screen.onpointerup=(e:PointerEvent)=>{
+  if(machine&&drop(e.pointerId,machine,e.type!=="pointerup"))refresh();
   dragging=undefined;if(machine)machine.mouse.down=false;
 };

@@ -13,7 +13,7 @@ const errors = [];
 try {
   const page = await browser.newPage({
     viewport: { width: 1366, height: 820 },
-    acceptDownloads: true,
+    acceptDownloads: true, hasTouch:true,
   });
   page.on("requestfailed", (r) => console.error(r.url().slice(0, 200)));
   page.setDefaultTimeout(4000);
@@ -58,6 +58,41 @@ try {
   assert.equal(await $("#name").inputValue(), "Star Catcher");
   assert.equal(await $("#levelMode").inputValue(),"Starter");
   await page.screenshot({path:"dist/Starter.png"});
+  const display=await $("#screen").boundingBox();
+  const touchAt=async(x,y)=>page.touchscreen.tap(display.x+x*display.width/128,display.y+y*display.height/64);
+  await touchAt(38,16);
+  assert.equal(await $("#actor").inputValue(),"1");
+  await touchAt(64,58);
+  assert.equal(await $("#actor").inputValue(),"0");
+  const pixel=(x,y)=>[display.x+x*display.width/128,display.y+y*display.height/64];
+  await page.mouse.move(...pixel(64,58));
+  await page.mouse.down();
+  await page.mouse.move(...pixel(74,40),{steps:8});
+  await page.mouse.up();
+  const moved=await pilot();
+  assert.ok(Math.abs(moved[0]-70)<=1&&Math.abs(moved[1]-36)<=1);
+  await $("#pose summary").click();
+  await $("#pose-vx").fill("2");
+  await click("poseApply");
+  await saved();
+  await page.screenshot({path:"dist/Stage.png"});
+  await page.reload();
+  await saved();
+  assert.deepEqual(await pilot(),moved);
+  await $("#pose summary").click();
+  assert.equal(await $("#pose-vx").inputValue(),"2");
+  await click("poseClear");
+  assert.deepEqual(await pilot(),[60,54]);
+  await click("undo");
+  assert.deepEqual(await pilot(),moved);
+  await click("redo");
+  assert.deepEqual(await pilot(),[60,54]);
+  await $("#pose summary").click();
+  await click("fullScreen");
+  await page.waitForSelector("#simView.enlarged");
+  await click("fullScreen");
+  await page.waitForSelector("#simView:not(.enlarged)");
+  console.log("PASS: touch selection, drag, pose, reload, clear, undo, redo, fullscreen");
   await click("run");
   await page.keyboard.down("ArrowLeft");
   await page.waitForFunction(
@@ -101,6 +136,25 @@ try {
   await page.mouse.up();
   await page.waitForTimeout(200);
   assert.match(await every.textContent(), /D-pad/);
+  await every.locator("text").filter({hasText:/every/i}).first().click();
+  await click("starBlock");
+  await $("#categories [data-group=Favourites]").click();
+  assert.match(await $(".blocklyFlyout").first().textContent(),/every.frame/i);
+  await $("#categories [data-group=Recent]").click();
+  assert.match(await $(".blocklyFlyout").first().textContent(),/D-pad/);
+  await $("#categories [data-group=Start]").click();
+  const action=async(id)=>{await $("#organise summary").click();await click(id);};
+  page.once("dialog",d=>d.accept("Move with arrows"));
+  await action("noteStack");
+  assert.match(await $("#blockTip").textContent(),/Move with arrows/);
+  const count=await top.count();
+  await action("copyStack");
+  await action("pasteStack");
+  await page.waitForTimeout(250);
+  assert.equal(await top.count(),count+1);
+  await click("undo");
+  assert.equal(await top.count(),count);
+  console.log("PASS: favourites, recent, comment, script copy, paste and undo");
   await click("run");
   await $("[data-key=Right]").click();
   await page.waitForFunction(

@@ -1,3 +1,4 @@
+import {focusSprite,onPose} from "./stage.ts";
 import firefly from "../examples/firefly.pocket?raw";
 import "./style.css";
 import { configure, mount, read, load, center } from "./blocks.ts";
@@ -49,6 +50,7 @@ function selectActor(index:number){
   actor=index;
   picker.replaceChildren(...spriteNames().map((name,i)=>new Option(name,String(i))));
   picker.value=String(actor);
+  focusSprite(actor,spriteNames()[actor],current.starts?.find(item=>item.actor===owner()));
   el<HTMLButtonElement>("addSprite").disabled=current.art.length>=spriteIds.length;
   configure(current,owner());
   load(ws,current.stacks.filter(mine));
@@ -60,6 +62,21 @@ function selectActor(index:number){
     void persist();
   });
 }
+onPose((index,edit)=>{
+  synchronize();
+  if(!previous||index<0||index>=current.art.length)return;
+  if(edit!==undefined){
+    const id=spriteIds[index],starts=(current.starts??[]).filter(p=>p.actor!==id);
+    if(edit)starts.push({...current.starts?.find(p=>p.actor===id),...edit,actor:id});
+    try{decode({...current,starts});}catch(err){return notice((err as Error).message);}
+    remember();
+    if(starts.length)current.starts=starts;
+    else delete current.starts;
+    updateBoard(current);preview(current,false);void persist();
+  }
+  if(index!==actor)selectActor(index);
+  else focusSprite(index,spriteNames()[index],current.starts?.find(p=>p.actor===owner()));
+});
 picker.onchange=()=>{
   synchronize();
   if(!previous){picker.value=String(actor);return;}

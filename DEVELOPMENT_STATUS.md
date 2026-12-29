@@ -25,3 +25,7 @@ The matrix drift test and expanded native replay now pass locally (42 tests). CI
 45 tests pass locally, including toolbox coverage, preferences, filtering and comments. Starter offers 35 operations. Search, XIAO filter, favourites, recent blocks, script tools and snap preferences use the existing registry and do not rewrite scripts on mode changes. New browser checks and strict package build pending CI.
 
 Next implement direct stage editing and test the tool actions in Chromium. This branch stacks on PR #4.
+
+## Phase 2 · Direct placement
+
+Added pointer selection and dragging in Ready, a starting pose inspector, script-value reset, fullscreen and matching generated C++ startup. Validated optional fields preserve the v1 default. Local 46-test suite including the updated host replay passed. Fixed a Blockly SVG typing error detected by the first strict build. Added Chrome interaction tests for touch, drag, history, filters, comments and script tools. Browser verification and ARM build pending on this revision.

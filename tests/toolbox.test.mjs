@@ -33,3 +33,19 @@ test("script notes persist as plain text and are bounded",()=>{
     assert.throws(()=>decode(game));
   }
 });
+
+import {Machine} from "../src/engine.ts";
+import {makeCompiler} from "../src/compiler.ts";
+test("pose edits override only specified fields after the flag, survive restart and compile",()=>{
+  const g=decode({...starter(true),starts:[{actor:"Star",x:80,visible:false},{actor:"Pilot",angle:-25,vy:-1}]});
+  const m=new Machine(g);
+  assert.deepEqual([m.star.x,m.star.y,m.star.visible,m.star.vy,m.pilot.angle],[80,12,false,1,-25]);
+  m.step(new Set());
+  assert.equal(m.pilot.y,53);
+  assert.equal(new Machine(g).pilot.y,54);
+  assert.match(makeCompiler()(g).events,/sprite\(0\)\.heading = -25/);
+  for(const starts of [[{actor:"Star",x:Infinity}],[{actor:"Pilot",visible:1}],[{actor:"Pilot",vx:10}],
+    [{actor:"Star",angle:200}],[{actor:"Sprite4"}],[{actor:"Pilot"},{actor:"Pilot"}],[{actor:"Star",code:"bad"}]]){
+    assert.throws(()=>makeCompiler()({...g,starts}));
+  }
+});

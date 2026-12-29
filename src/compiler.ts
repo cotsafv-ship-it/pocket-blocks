@@ -1,4 +1,4 @@
-import { profile, spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { profile, stageFields, spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -207,16 +207,23 @@ export function makeCompiler() {
       return entry;
     });
     cache=next;
+    // Emit only validated values and fixed field names. Keep the preview in sync.
+    const pose=(game.starts??[]).map(item=>{
+      const body="    sprite("+spriteIds.findIndex(id=>id===item.actor)+").";
+      return stageFields.map(k=>item[k]===undefined?"":body+(k==="angle"?"heading":k)+" = "+literal(item[k]!)+";\n").join("")+
+        (item.visible===undefined?"":body+"visible = "+String(item.visible)+";\n");
+    }).join("");
     const events = groups.filter(g=>g.phase==="Definition").map(g=>g.code).join("")+["Start","Frame","Contacts"].map(phase =>
       "  void on" + phase + "() {\n" +
-      groups.filter(g=>g.phase===phase).map(g=>g.code).join("") + "  }\n").join("\n");
+      groups.filter(g=>g.phase===phase).map(g=>g.code).join("") + "  }\n").join("\n")+(pose?"\n  void applyPose() {\n"+pose+"  }\n":"");
     const art = game.art.map(rows=>"{" + rows.join(",") + "}").join(", ");
     const sketch = "// Pocket Blocks | Seeed XIAO RP2040 | Arduino-Pico\n" +
       "#include <Arduino.h>\n#include <initializer_list>\n#include <math.h>\n" +
       (handheld ? "#include <hardware/i2c.h>\n#include <hardware/gpio.h>\n" : "") +
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art["+game.art.length+"][8] = {" + art + "};\n" +
-      runtime.replace("PB_COUNT",String(game.art.length)).replace("  // EVENTS",events);
+      runtime.replace("PB_COUNT",String(game.art.length)).replace("  // EVENTS",events)
+        .replace("    onStart();",pose?"    onStart();\n    applyPose();":"    onStart();");
     return { events, sketch, work:procs.work, loose: game.stacks.length - groups.length };
   };
 }

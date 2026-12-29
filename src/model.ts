@@ -297,7 +297,10 @@ export const lightLesson = (): Game => ({
   ],
 });
 export type Stack = { note?: string; actor?: string; x: number; y: number; code: Instruction[] };
+export const stageFields=["x","y","vx","vy","angle"] as const;
+export type Placement={actor:string;visible?:boolean}&Partial<Record<typeof stageFields[number],number>>;
 export type Game = {
+  starts?:Placement[];
   version: 1;
   profile: "mono128";
   art: number[][];
@@ -379,7 +382,7 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists,hint}=input as Partial<Game>;
+  const {profile:id,version,art,stacks,names,variables,lists,hint,starts}=input as Partial<Game>;
   if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length<2 || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks)) return fail();
@@ -392,6 +395,23 @@ export function decode(input: unknown): Game {
   if(names!==undefined && (!validNames(names,spriteIds.length,24)||names.length!==art.length))fail();
   for(const data of [variables,lists])if(data!==undefined&&!validNames(data,profile.maxBlocks,48))fail();
   const available:string[]=spriteIds.slice(0,art.length);
+  // Optional v1 editor metadata. Old files retain script-only startup.
+  if(starts!==undefined){
+    const seen=new Set<string>();
+    if(!Array.isArray(starts)||starts.length>available.length)fail();
+    for(const item of starts){
+      if(!item||!available.includes(item.actor)||seen.has(item.actor)||
+        Object.keys(item).some(k=>!["actor","visible",...stageFields].includes(k))||
+        ("visible" in item&&typeof item.visible!=="boolean"))fail();
+      seen.add(item.actor);
+      for(const k of stageFields){
+        if(!(k in item))continue;
+        const v=item[k]!;
+        const [lo,hi]=k==="x"?[-4,124]:k==="y"?[-4,60]:k==="angle"?[-180,180]:[-8,8];
+        if(!Number.isFinite(v)||v<lo||v>hi)throw Error("Choose "+k+" between "+lo+" and "+hi+" in Starting pose.");
+      }
+    }
+  }
   let count=0;
   function check(raw:unknown,depth:number,kind:string|string[]) {
     if(depth>profile.maxDepth)throw Error("More than 12 levels inside a block. Move an inner expression to a variable.");
@@ -425,7 +445,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor,note}=stack;

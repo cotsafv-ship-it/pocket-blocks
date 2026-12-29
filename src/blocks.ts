@@ -340,7 +340,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     if(!first)return;
     const b=B.serialization.blocks.append({...first,x:Math.round((m.viewLeft+m.viewWidth/2)/ws.scale),
       y:Math.round((m.viewTop+100)/ws.scale),data:item.note},ws);
-    b.select();
+    if(b instanceof B.BlockSvg)b.select();
   }
   el("copyStack").onclick=()=>{const item=script();if(item){clipboard=item;notice("Script copied. Choose Paste script in Tools.");}};
   el("duplicateStack").onclick=()=>{const item=script();if(item)paste(item);};

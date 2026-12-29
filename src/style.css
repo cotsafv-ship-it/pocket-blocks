@@ -808,3 +808,18 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
   #blockTip {display:none}
 }
 @media(pointer:coarse){button,summary {min-height:42px}}
+#screen.editable {cursor:grab}
+#screen.editable:active {cursor:grabbing}
+#pose {margin:12px 0;background:var(--tint);border-radius:12px;color:var(--text);padding:0 12px}
+#pose summary {font-weight:650;cursor:pointer;padding:11px 0}
+#poseName {color:var(--purple)}
+#poseHelp {font-size:13px;margin:0;padding:0 0 12px}
+#poseFields {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;border:0;padding:0 0 12px;min-width:0;margin:0}
+#poseFields label {font-weight:600;font-size:13px}
+#poseFields input {display:block;background:var(--paper);width:100%;min-width:0;min-height:32px;margin:4px 0 0}
+#poseFields input[type=checkbox]{width:20px;accent-color:var(--purple)}
+#poseClear {grid-column:span 2;background:var(--paper)}
+#simView.enlarged {position:fixed;inset:0;z-index:30;background:var(--base);padding:16px max(15px,calc(50vw - 38vh));overflow:auto}
+#simView.enlarged #device {max-width:min(76vh,92vw)}
+#simView.enlarged .row {color:var(--text)}
+#simView.enlarged .info,#simView.enlarged .sensorOptions {display:none}

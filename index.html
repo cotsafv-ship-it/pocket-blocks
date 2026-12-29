@@ -122,6 +122,7 @@
           <strong>Live preview</strong>
           <div class="spacer"></div>
           <span id="state">Ready</span>
+          <button title="Fullscreen simulator" id="fullScreen" data-icon="fit" aria-pressed="false"></button>
           <button title="Sound on or off" id="sound" data-icon="volume"></button
           ><button id="pause" title="Pause or resume" data-icon="pause"></button
           ><button
@@ -161,6 +162,22 @@
           </div>
           <div class="vents"></div>
         </div>
+        <details id="pose">
+          <summary>Starting pose · <span id="poseName"></span></summary>
+          <p id="poseHelp"></p>
+          <form id="poseForm">
+            <fieldset id="poseFields">
+              <label>X<input id="pose-x" type="number" step="any" required></label>
+              <label>Y<input id="pose-y" type="number" step="any" required></label>
+              <label>Direction<input id="pose-angle" type="number" min="-180" max="180" step="any" required></label>
+              <label>X speed<input id="pose-vx" type="number" min="-8" max="8" step="any" required></label>
+              <label>Y speed<input id="pose-vy" type="number" min="-8" max="8" step="any" required></label>
+              <label>Visible<input id="pose-visible" type="checkbox"></label>
+              <button type="submit" id="poseApply" class="primary">Apply</button>
+              <button type="button" id="poseClear">Use script values</button>
+            </fieldset>
+          </form>
+        </details>
         <div id="readout" hidden></div>
         <form id="askForm" hidden>
           <label for="reply" id="question"></label>
