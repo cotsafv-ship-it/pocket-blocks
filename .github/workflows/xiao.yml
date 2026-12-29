@@ -20,10 +20,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:browser && node tests/browser.mjs bundle
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: PocketBlocks
-          path: dist/PocketBlocks.html
+          path: |
+            dist/PocketBlocks.html
+            hardware/*.mjs
+            src/compiler.ts
+            src/model.ts
+            src/runtime.ts
+            package.json
+            README.md
+            XIAO.md
+            THIRD-PARTY.txt
   board:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -43,7 +52,7 @@ jobs:
           arduino-cli core update-index
           arduino-cli core install rp2040:rp2040@6.5.0
           node hardware/build.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         if: hashFiles('hardware/build.mjs') != ''
         with:
           name: XIAO-examples

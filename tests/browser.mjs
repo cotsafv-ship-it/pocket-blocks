@@ -123,7 +123,7 @@ try {
     () => document.querySelector("#name").value === "Test flight",
   );
   await click("new");
-  await page.getByText("Blink", {exact:false}).first().click();
+  await page.locator("#content button").filter({hasText:"Blink"}).click();
   await saved();
   assert.match(await $("#rgb").getAttribute("title"),/red/);
   await click("run");
@@ -140,6 +140,41 @@ try {
   await saved();
   await click("chipTab");
   assert.match(await $("#cpp").textContent(),/frame % 15/);
+  // A fake serial port and drive exercise the upload UI without USB hardware.
+  if (process.argv[2] === "bundle") {
+    await page.addInitScript(() => {
+      window.rates = [];
+      Object.defineProperty(navigator,"serial",{value:{requestPort:async()=>({
+        open:async options=>{window.rates.push(options.baudRate);},
+        readable:new ReadableStream({
+          start(c) {
+            c.enqueue(new TextEncoder().encode("PocketBlocks/XIAO-RP2040/1\\r\\n"));
+          }
+        }),
+        close:async()=>{}
+      })}});
+    });
+    const html = (await readFile("dist/index.html","utf8")).replace("</head>",
+      '<meta name="pocket-helper" content="test"></head>');
+    await page.route("https://studio.test/",r=>r.fulfill({contentType:"text/html",body:html}));
+    const calls=[];
+    for(const path of ["build","arm","flash"]) await page.route("https://studio.test/"+path,r=>{
+      calls.push([path,r.request().headers()["x-pocket"]]);
+      return r.fulfill({json:{id:"mock",ram:1024,flash:8192}});
+    });
+    await page.reload();
+    await saved();
+    await click("chipTab");
+    await click("compile");
+    await page.waitForSelector("#flash:enabled");
+    page.once("dialog",d=>d.accept());
+    await click("flash");
+    await page.waitForFunction(()=>document.querySelector("#report").textContent.includes("UF2 copied"));
+    assert.deepEqual(await page.evaluate(()=>window.rates),[115200,1200]);
+    assert.deepEqual(calls,[["build","test"],["arm","test"],["flash","test"]]);
+    await $("#hardware").selectOption("kit");
+    assert.equal(await $("#flash").isDisabled(),true);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",

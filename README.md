@@ -2,6 +2,12 @@
 
 Make a tiny monochrome game in a browser. Draw two characters, snap together Blockly instructions and play with a virtual handheld. Phase 1 includes a blank project and **Star Catcher**, an editable game about piloting a ship through a star shower.
 
+## XIAO RP2040
+
+Start with **New → Blink**. Run it in the simulator, then open **XIAO · C++** to change the colours and see the event code. Use **Sketch** to export the complete Arduino program. The hardware panel offers two targets, the bare board with RGB and the optional 128 × 64 SSD1306 handheld.
+
+See [XIAO classroom setup](XIAO.md) for the toolchain, the ready-to-run Actions download, safe first install, memory limits, and pin map. A hardware upload replaces firmware, including MicroPython. Back up board files first.
+
 ## Run the studio
 
 Use Node 22.18+ and npm. From the repository root run
@@ -33,4 +39,4 @@ The build checks strict TypeScript, creates a static site in dist and emits a st
 
 ## Scope
 
-The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. Text, AI, maps, animation, firmware and USB transfer are future work. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](CONTRIBUTING.md).
+The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. For hardware builds the linked program and UF2 are checked separately. Physical transfer and display timing still require bench testing. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](CONTRIBUTING.md).
