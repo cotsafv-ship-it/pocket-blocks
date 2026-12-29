@@ -41,6 +41,8 @@ type Spec = readonly [keyof typeof colors,string,readonly Slot[],string,boolean]
 export const spriteIds = ["Pilot","Star","Sprite3","Sprite4","Sprite5","Sprite6","Sprite7","Sprite8"] as const;
 const targets = ["Star","Pilot",...spriteIds.slice(2)];
 export const edges = ["bottom","top","left","right","any"] as const;
+export const scenes=["Plain","Orbit","Hills","Dusk"] as const;
+export const tileModes=["top","bottom","left","right","off"] as const;
 export const specs = {
   steps: ["Motion","move %1 steps",[10],"",true],
   right: ["Motion","turn ↻ %1 degrees",[15],"",true],
@@ -71,8 +73,8 @@ export const specs = {
   think: ["Looks","think %1",["Hmm…"],"",false],
   costume: ["Looks","switch costume to %1",[["Ship","Star","Cat","Bot","Gem","Bug","Pilot art","Star art","my art"]],"",false],
   nextCostume: ["Looks","next costume",[],"",false],
-  scene: ["Looks","switch backdrop to %1",[["Orbit","Plain","Hills"]],"",true],
-  sceneWait: ["Looks","switch backdrop to %1 and wait",[["Orbit","Plain","Hills"]],"",false],
+  scene: ["Looks","switch backdrop to %1",[["Orbit","Plain","Hills","Dusk"]],"",true],
+  sceneWait: ["Looks","switch backdrop to %1 and wait",[["Orbit","Plain","Hills","Dusk"]],"",false],
   nextScene: ["Looks","next backdrop",[],"",true],
   grow: ["Looks","change size by %1",[10],"",false],
   sizeTo: ["Looks","set size to %1 %",[100],"",false],
@@ -81,6 +83,7 @@ export const specs = {
   clearEffects: ["Looks","clear graphic effects",[],"",false],
   reveal: ["Looks","show",[],"",true],
   hide: ["Looks","hide",[],"",true],
+  tile: ["Looks","tile %1 to %2",[spriteIds,tileModes],"",true],
   show: ["Looks","%1 %2",[["show","hide"],spriteIds],"",true],
   layer: ["Looks","go to %1 layer",[["front","back"]],"",false],
   layers: ["Looks","go %1 %2 layers",[["forward","backward"],1],"",false],
@@ -101,7 +104,7 @@ export const specs = {
   keyEvent: ["Events","when %1 key pressed",[["space","up arrow","down arrow","left arrow","right arrow","any","a","b","c","d","e","f","g","h","i","j","k","l","m","n","o","p","q","r","s","t","u","v","w","x","y","z","0","1","2","3","4","5","6","7","8","9"]],"hat",false],
   click: ["Events","when this sprite clicked",[],"hat",false],
   stageClick: ["Events","when stage clicked",[],"hat",false],
-  sceneEvent: ["Events","when backdrop switches to %1",[["Orbit","Plain","Hills"]],"hat",false],
+  sceneEvent: ["Events","when backdrop switches to %1",[["Orbit","Plain","Hills","Dusk"]],"hat",false],
   above: ["Events","when %1 > %2",[["loudness","timer"],10],"hat",false],
   receive: ["Events","when I receive %1",["@message1"],"hat",false],
   broadcast: ["Events","broadcast %1",["message1"],"",false],
@@ -205,7 +208,7 @@ export const specs = {
   stageInfo: ["Sensing","%1 of Stage",[["backdrop number","backdrop name","volume"]],"String",false],
   score: ["Game","change score by %1",[1],"",true],
   life: ["Game","change lives by %1",[{"value":-1,"min":-9,"max":9}],"",true],
-  hud: ["Game","score and lives %1",[["on","off"]],"",true],
+  hud: ["Game","score and lives %1",[["on","off","score only"]],"",true],
   end: ["Game","end game",[],"",true],
   led: ["Board","set RGB light to %1",[["red","green","blue","yellow","cyan","purple","white","off"]],"",true],
 } as const satisfies Record<string,Spec>;
@@ -282,6 +285,7 @@ export type Game = {
   profile: "mono128";
   art: number[][];
   names?: string[];
+  hint?: string;
   variables?: string[];
   lists?: string[];
   stacks: Stack[];
@@ -358,10 +362,11 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists}=input as Partial<Game>;
+  const {profile:id,version,art,stacks,names,variables,lists,hint}=input as Partial<Game>;
   if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length<2 || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks) || stacks.length>profile.maxBlocks) return fail();
+  if(hint!==undefined&&(typeof hint!=="string"||hint.length>160))return fail();
   const validNames=(values:string[],max:number,width:number)=>
     Array.isArray(values) && values.length<=max &&
     values.every(v=>typeof v==="string" && !!v.trim() && v.length<=width) &&
@@ -403,7 +408,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor}=stack;

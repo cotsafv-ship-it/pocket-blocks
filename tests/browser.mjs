@@ -1,3 +1,4 @@
+import {catalogue} from "./catalogue.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -270,6 +271,53 @@ try {
   assert.deepEqual(result.stacks[0].code.slice(2),[["set",["plus",["variable","speed"],1]],["call","jump",["variable","speed"]]]);
   assert.equal(result.names[2],"Gem");
   assert.equal(result.stacks[2].actor,"Sprite3");
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Firefly Pass"}).click();
+  await saved();
+  assert.equal(await $("#name").inputValue(),"Firefly Pass");
+  assert.deepEqual(await pilot(),[24,28]);
+  await click("run");
+  await page.waitForTimeout(300);
+  assert.deepEqual(await pilot(),[24,28]);
+  await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.pilot.split(",")[1])<28);
+  await page.waitForFunction(()=>document.querySelector("#state").textContent==="Game over");
+  await $("[data-key=Menu]").click();
+  await page.waitForFunction(()=>document.querySelector("#state").textContent==="Running");
+  await $("[data-key=A]").click();
+  await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.pilot.split(",")[1])<28);
+  await click("stop");
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(),/star\.tile = 0/);
+  await click("simTab");
+  await category("Motion");
+  const downloadProject=async()=>{
+    const event=page.waitForEvent("download");
+    await click("export");
+    return JSON.parse(await readFile(await (await event).path(),"utf8"));
+  };
+  const program=g=>g.stacks.map(s=>JSON.stringify(s.code)).sort();
+  const firefly=JSON.parse(await readFile("examples/firefly.pocket","utf8"));
+  assert.deepEqual(program(await downloadProject()),program(firefly));
+  // Edit a sentinel to force a fresh read of every loaded Blockly stack.
+  // Each batch stays below the cartridge's block limit.
+  for(let i=0;i<catalogue.length;i+=48){
+    const name="Round trip "+i;
+    const stacks=catalogue.slice(i,i+48).map(({block},n)=>({x:42,y:210+n*185,code:[block]}));
+    stacks.unshift({x:42,y:40,code:[["start"],["set",761]]});
+    await click("files");
+    await $("#import").setInputFiles({name:"catalogue.pocket",mimeType:"application/json",
+      buffer:Buffer.from(JSON.stringify({...data,name,stacks}))});
+    await page.waitForFunction(n=>document.querySelector("#name").value===n,name);
+    await top.locator("text").filter({hasText:/^761$/}).first().click();
+    await $(".blocklyHtmlInput").fill("762");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(()=>document.querySelector("#rgb").title.includes("Counter 762"));
+    await saved();
+    stacks[0].code[1][1]=762;
+    assert.deepEqual(program(await downloadProject()),program({stacks}));
+  }
+  console.log("PASS: Firefly controls, retry, export and "+catalogue.length+" Blockly round trips");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",

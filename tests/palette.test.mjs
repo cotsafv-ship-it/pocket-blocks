@@ -1,18 +1,17 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {specs,decode,soundLesson,starter,event,output} from "../src/model.ts";
+import {catalogue} from "./catalogue.mjs";
+import {execFileSync} from "node:child_process";
+import {decode,soundLesson,starter,event,output} from "../src/model.ts";
 import {Machine} from "../src/engine.ts";
 import {makeCompiler} from "../src/compiler.ts";
 
 function project(...commands) {
   return decode({...starter(false),stacks:[{x:1,y:2,code:[["start"],...commands]}]});
 }
-test("every catalogue entry validates, runs and declares board support",()=>{
-  const compile=makeCompiler();
-  for(const [op,[,,slots,,native]] of Object.entries(specs)){
-    const args=slots.map(s=>Array.isArray(s)?s[0]:typeof s==="object"?s.value:
-      s==="{}"?[]:s==="?"||s==="~"?null:typeof s==="string"&&s.startsWith("@")?s.slice(1):s);
-    const block=[op,...args];
+test("every catalogue entry validates, runs and declares board support",t=>{
+  const compile=makeCompiler(), sources=[];
+  for(const {op,block,native} of catalogue){
     let game;
     if(event(op))game=decode({...starter(false),stacks:[{x:1,y:1,code:[block]}]});
     else if(output(op)) {
@@ -22,12 +21,21 @@ test("every catalogue entry validates, runs and declares board support",()=>{
     } else game=project(block);
     if(op.startsWith("call")){
       const def={call:"define",callBool:"defineBool",callSimple:"defineSimple"}[op];
-      game.stacks.push({x:1,y:1,code:[[def,args[0]]]});
+      game.stacks.push({x:1,y:1,code:[[def,block[1]]]});
     }
     const m=new Machine(game);m.step(new Set());
-    if(native)assert.doesNotThrow(()=>compile(game),op);
+    if(native){
+      const {sketch}=compile(game);
+      const core=sketch.slice(sketch.indexOf("struct Pocket {"),sketch.indexOf("#if PB_HANDHELD"));
+      sources.push("namespace test_"+op+" {\n"+core+"\n};\n}");
+    }
     else assert.throws(()=>compile(game),/Simulator only/,op);
   }
+  t.diagnostic(catalogue.length+" entries, "+sources.length+" native programs");
+  try {execFileSync("g++",["--version"]);}catch {return t.diagnostic("Host g++ unavailable");}
+  execFileSync("g++",["-std=c++17","-x","c++","-fsyntax-only","-"],{
+    input:"#include <cstdint>\n#include <math.h>\n"+sources.join("\n")
+  });
 });
 test("floating point, operator domains, comparisons and typed sockets",()=>{
   const m=new Machine(project(["assign","x",["divide",["plus",1.5,2.25],2]],

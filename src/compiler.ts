@@ -1,4 +1,4 @@
-import { spriteIds, edges, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -125,8 +125,8 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
           const variable="vars["+variables.indexOf(a)+"]";
           line=variable+" = safe("+(op==="increment"?variable+" + ":"")+y()+");";break;
         }
-        case "scene":line="scene = "+["Plain","Orbit","Hills"].indexOf(a)+";";break;
-        case "nextScene":line="scene = (scene+1)%3;";break;
+        case "scene":line="scene = "+scenes.indexOf(a)+";";break;
+        case "nextScene":line="scene = (scene+1)%"+scenes.length+";";break;
         case "tone":line="play("+hz[a]+", 0.1f);";break;
         case "beep":line="play("+x()+", "+y()+");";break;
         case "silence":line="cue = -1;";break;
@@ -136,7 +136,8 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         case "resetTimer":line="timerStart = frame;";break;
         case "reveal":case "hide":line=self+".visible = "+(op==="reveal")+";";break;
         case "show":line=actor(b)+".visible = "+(a==="show")+";";break;
-        case "hud":line="hud = "+(a==="on")+";";break;
+        case "hud":line="hud = "+(a!=="off")+"; scoreOnly = "+(a==="score only")+";";break;
+        case "tile":line=actor(a)+".tile = "+tileModes.indexOf(b)+";";break;
         case "score":line="score = int(bound(score + int("+x()+"),0,999));";break;
         case "life":line="lives = int(bound(lives + int(bound("+x()+",-9,9)),0,9)); if (!lives) { over=true; return; }";break;
         case "end":line="over = true; return;";break;

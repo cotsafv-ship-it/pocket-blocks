@@ -1,10 +1,17 @@
-import { artLibrary, event, finite, walk, spriteIds, compares, type Button, type Game, type Instruction } from "./model.ts";
+import { artLibrary, event, finite, walk, spriteIds, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const scenes=["Plain","Orbit","Hills"];
-const body=(id:string,index:number)=>({id,draggable:false,x:60,y:28,vx:0,vy:0,visible:index===0,angle:90,rotation:"don't rotate",
+const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:index===0,angle:90,rotation:"don't rotate",
   costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 type Actor=ReturnType<typeof body>;
+// Tiled artwork is one solid strip, including its partially visible end tile.
+function extent(a:Actor) {
+  const half=a.size*0.04;
+  return {
+    left:a.tile==="left"?0:a.x+4-half, right:a.tile==="right"?128:a.x+4+half,
+    top:a.tile==="top"?0:a.y+4-half, bottom:a.tile==="bottom"?64:a.y+4+half
+  };
+}
 type Value=number|string|boolean;
 type Context={actor:Actor;input:Value;depth:number};
 type Job={actor:Actor;code:Instruction[];run:Generator<void>};
@@ -30,7 +37,7 @@ export class Machine {
   private byId=new Map<string,Actor>();
   private exits=new Map<Actor,Set<string>>();
   private contactsAtStep=new Map<Actor,Set<Actor>>();
-  led="off"; counter=0; score=0; lives=3; over=false; hud=false; scene="Plain"; frame=0;
+  led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
   vars=new Map<string,Value>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
   mouse={x:0,y:0,down:false,click:false};
@@ -175,12 +182,13 @@ export class Machine {
     return this.list(name).findIndex(v=>compareValues(v,needle)===0);
   }
   private overlap(p:Actor,t:Actor) {
-    const reach=(p.size+t.size)*0.04;
-    return p!==t&&p.visible&&t.visible&&Math.abs(p.x-t.x)<reach&&Math.abs(p.y-t.y)<reach;
+    if(p===t||!p.visible||!t.visible)return false;
+    const a=extent(p),b=extent(t);
+    return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
   }
   private onMouse(p:Actor) {
-    const half=p.size*0.04;
-    return Math.abs(this.mouse.x-p.x-3.5)<half && Math.abs(this.mouse.y-p.y-3.5)<half;
+    const {left,right,top,bottom}=extent(p);
+    return this.mouse.x>=left&&this.mouse.x<right&&this.mouse.y>=top&&this.mouse.y<bottom;
   }
   underPointer() {
     return [...this.sprites,...this.clones].filter(a=>a.visible&&this.onMouse(a)).sort((a,b)=>b.layer-a.layer)[0];
@@ -331,11 +339,12 @@ export class Machine {
           if(p.x<=0||p.x>=120){p.vx=-p.vx;p.angle=-p.angle;}
           if(p.y<=0||p.y>=56){p.vy=-p.vy;p.angle=angle(180-p.angle);}break;
         case "scene":case "sceneWait":case "nextScene":{
-          this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%3]:a;
+          this.scene=op==="nextScene"?scenes[(scenes.indexOf(this.scene)+1)%scenes.length]:a;
           const jobs=this.dispatch("sceneEvent",this.scene,undefined,ctx.depth+1);
           if(op==="sceneWait")while(jobs.some(j=>this.jobs.has(j)))yield;
           break;
         }
+        case "tile":dest(a).tile=b;break;
         case "show":dest(b).visible=a==="show";break;
         case "reveal":case "hide":p.visible=op==="reveal";break;
         case "say":case "think":case "sayFor":case "thinkFor":
@@ -351,7 +360,7 @@ export class Machine {
         case "drag":p.draggable=a==="draggable";break;
         case "ask":while(this.question!==null)yield;this.question=str(a);while(this.question!==null)yield;break;
         case "resetTimer":this.timerStart=this.frame;break;
-        case "hud":this.hud=a==="on";break;
+        case "hud":this.hud=a!=="off";this.scoreOnly=a==="score only";break;
         case "score":this.score=clip(this.score+Math.trunc(num(a)),999);break;
         case "life":this.lives=clip(this.lives+clip(Math.trunc(num(a)),9,-9),9);this.over=!this.lives;break;
         case "end":this.over=true;return;

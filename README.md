@@ -1,6 +1,24 @@
 # Pocket Blocks
 
-Make a tiny monochrome game in a browser. Draw up to eight characters, snap together Blockly instructions and play with a virtual handheld. The studio includes a blank project and **Star Catcher**, an editable game about piloting a ship through a star shower.
+Make a tiny monochrome game in a browser. Draw up to eight characters, snap together Blockly instructions and play with a virtual handheld. Start with a blank project or remix the editable games **Firefly Pass** and **Star Catcher**.
+
+## Firefly Pass
+
+Choose **New → Firefly Pass → Run**. Tap **Z** or the handheld **A** button to lift Pip. Aim for the middle of the gap. Let Pip dip just below the centre before tapping again. One tap gives one lift. When a gate scrolls off the left side, you earn a point and the next gate speeds up. **Menu** or **Run** restarts after a crash.
+
+![Eight seconds of Firefly Pass in the Pocket Blocks simulator](examples/firefly.gif)
+
+All 44 blocks are on Pip's canvas. Use **Fit** to locate the stacks and zoom in to edit. [Open the cartridge](examples/firefly.pocket) or use **Projects → Import** in a studio build that includes the tile block.
+
+### Build it in stages
+
+1. **Fly.** In a blank project, place Pip at (24, 28). Make variables `flying` and `fall speed`. Under **when A pressed** set them to 1 and −2 respectively. Under **every frame**, put an **if** with the orange `flying` reporter as its condition. Inside it, change `fall speed` by 0.1875 and change y by `fall speed`. Negative y moves up. Test this part before adding obstacles.
+2. **Draw a gate.** Rename the second sprite Canopy and add a third called Reeds. Remove Reeds' automatic placement stack and return to Pip. Under the flag, use **Looks → tile** to extend Canopy to the top and Reeds to the bottom. The whole repeated strip counts for collisions.
+3. **Move the gap.** Under **My Blocks**, make `new gap`. Use **put** to position both sprites at x = 120. Use **input − 8** for Canopy's y and **input + 28** for Reeds' y. Call `new gap` with 18 under the flag. Inside the flying condition, move both sprites by x = −1.5 and y = 0 every frame.
+4. **Score and repeat.** When Canopy exits left, change score by 1 and call `new gap` with **pick random 10 to 26**. Select **score only** in the score and lives block under the flag. The example also uses a shared `scroll` variable to increase the speed and two sound cues.
+5. **End a run.** Snap **end game** under each of three events. Use Pip touching Canopy, Pip touching Reeds and Pip exiting any edge.
+
+For an easier first lesson, set the starting `scroll` to −1 and replace the random input with 18 so the gap stays centred. To make a harder course, change **input + 28** to **input + 24**. Leave room for the 8-pixel sprite.
 
 ## XIAO RP2040
 
