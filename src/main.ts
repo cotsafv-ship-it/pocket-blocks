@@ -1,3 +1,6 @@
+import rooftop from "../examples/rooftop.pocket?raw";
+import prism from "../examples/prism.pocket?raw";
+import {behaviours,addBehaviour} from "./behaviours.ts";
 import bloom from "../examples/bloom.pocket?raw";
 import {editable,insertSprite,layers,removeSprite,shiftLayer} from "./sprites.ts";
 import {focusSprite,onPose} from "./stage.ts";
@@ -70,6 +73,9 @@ function selectActor(index:number){
   previous=JSON.stringify(allStacks());
   projectNotice();
   el("artNotice").hidden=true;
+  const ids=idsOf(current);
+  target.replaceChildren(...ids.flatMap((id,i)=>i===actor?[]:[new Option(spriteNames()[i],id)]));
+  describe();
   const order=layers(current);
   el<HTMLButtonElement>("duplicateSprite").disabled=current.art.length>=spriteIds.length;
   el<HTMLButtonElement>("deleteSprite").disabled=current.art.length===1;
@@ -105,6 +111,23 @@ function commitSprite(game:Game,index:number){
   current={...game,id,name,updated};
   selectActor(index);updateBoard(current);preview(current,false);void persist();
 }
+const behaviour=el<HTMLSelectElement>("behaviour"),target=el<HTMLSelectElement>("target");
+behaviour.replaceChildren(...behaviours.map(([label],i)=>new Option(label,String(i))));
+function describe(){
+  const kind=behaviour.selectedIndex;
+  el("targetLabel").hidden=kind<5;
+  el("targetText").textContent=kind===6?"Shooter":"Target";
+  el("behaviourTip").textContent=behaviours[kind][1]+" Adds simulator-only scripts. Undo removes the entire addition.";
+}
+behaviour.onchange=describe;
+el("applyBehaviour").onclick=()=>{
+  synchronize();if(!previous)return;
+  try{
+    const game=addBehaviour(current,actor,behaviour.selectedIndex,target.value);
+    commitSprite(game,actor);tab(false);center(ws);
+    notice("Scripts added. Edit their numbers to change the behaviour.");
+  }catch(err){artworkError((err as Error).message);}
+};
 function artworkError(message:string){
   el("artNotice").hidden=false;
   el("artNotice").textContent=message;
@@ -231,6 +254,10 @@ el("new").onclick = () => {
   choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
     create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
+  for(const source of [rooftop,prism]){
+    const game=JSON.parse(source);
+    choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
+  }
   choice("Sound lab", "Multiply a decimal to set a frequency. Play with A and B.", () => {
     create(soundLesson(),"Sound lab");
     el<HTMLSelectElement>("hardware").value="kit";

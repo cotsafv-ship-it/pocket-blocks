@@ -498,8 +498,11 @@ export function decode(input: unknown): Game {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
-        if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max))
-          throw Error("In “"+label+"”, change "+value+" to a number from "+slot.min+" to "+slot.max+".");
+        if(typeof slot==="object" && "min" in slot){
+          const sheet=op==="place"?sheets?.find(s=>s.actor===raw[1]):undefined;
+          const max=sheet?Math.max(slot.max,index===1?128-sheet.width:64-sheet.height):slot.max;
+          if(value<slot.min||value>max)throw Error("In “"+label+"”, change "+value+" to a number from "+slot.min+" to "+max+".");
+        }
         if((op==="every"||op==="repeat")&&!Number.isInteger(value))
           throw Error("“"+label+"” counts whole steps. Try "+Math.round(value)+".");
       } else if(typeof value!=="string"||value.length>256) fail();

@@ -83,3 +83,64 @@ test("projectile clones own their velocities, group and cleanup, follow stops on
   const chase=run(scene(10,10,18,10,"sensor",[],[stack("Pilot",["tick"],["follow","Star",3])]));
   tick(chase,6);assert.equal(chase.pilot.x,18);
 });
+
+import {addBehaviour,behaviours} from "../src/behaviours.ts";
+import {History} from "../src/history.ts";
+test("all eight behaviours expand into editable, undoable cartridge scripts",()=>{
+  assert.equal(behaviours.length,8);
+  for(let kind=0;kind<behaviours.length;kind++){
+    const original=starter(false),history=new History();
+    const index=kind===6||kind===7?1:0;
+    history.remember(original,index);
+    const game=addBehaviour(original,index,kind,index?"Pilot":"Star");
+    assert.ok(game.stacks.length>original.stacks.length);
+    assert.deepEqual(history.restore(game,index,false).game,original);
+    const m=run(JSON.parse(JSON.stringify(game)));
+    tick(m,50);
+    if(kind===0){assert.ok(m.pilot.motion.grounded);tick(m,1,"A");assert.ok(m.pilot.vy<0);}
+    if(kind===1){tick(m,1,"Right","Up");assert.equal(m.pilot.x,62);}
+    if(kind===2){tick(m,1,"A");assert.ok(m.pilot.vy<0);}
+    if(kind===3||kind===4)assert.notEqual(m.pilot.x,60);
+    if(kind===6){tick(m,1,"B");assert.equal(m.clones.length,1);tick(m,15);assert.equal(m.clones.length,0);}
+    if(kind===7){assert.equal(m.score,1);assert.equal(m.star.visible,false);}
+  }
+});
+
+test("relative block movement sweeps and an absolute placement can teleport",()=>{
+  const m=run(scene(0,0,16,0,"solid",[["maxSpeed",32]],[stack("Pilot",["tick"],["changex",30]),
+    stack("Pilot",["press","B"],["goXY",33,0])]));
+  tick(m);assert.equal(m.pilot.x,8);
+  tick(m,1,"B");assert.equal(m.pilot.x,33);
+});
+test("a small sprite can be placed at the bottom row while v1 keeps its bounds",()=>{
+  const game=scene(0,0,10,58);
+  const sheet=sheetFor(game,"Star",1);sheet.height=6;sheet.clips[0].frames[0].rows.length=6;
+  game.sheets=[sheet];assert.equal(run(game).star.y,58);
+  delete game.sheets;assert.throws(()=>run(game));
+});
+
+import {readFileSync} from "node:fs";
+for(const name of ["rooftop","prism"]){
+  test(name+" reaches victory, loses and restarts through ordinary block projects",()=>{
+    const game=decode(JSON.parse(readFileSync("examples/"+name+".pocket","utf8")));
+    assert.deepEqual(decode(JSON.parse(JSON.stringify(game))),game);
+    const rooftop=name==="rooftop",m=run(game),loss=run(game);
+    let onBridge=false;
+    for(let i=0;i<1100&&!m.over;i++){
+      const a=m.pilot,b=m.star,dx=b.x-a.x-9.5;
+      const key=rooftop?(i===0||a.motion.grounded&&b.x<47&&b.x>30?"A":""):
+        !m.vars.get("served")?"A":dx>1.5?"Right":dx< -1.5?"Left":"";
+      m.step(new Set(key?[key]:[]));
+      if(a.motion.grounded&&a.y===30)onBridge=true;
+    }
+    if(rooftop)assert.ok(onBridge);
+    assert.ok(m.over);assert.equal(m.score,rooftop?5:8);assert.equal(m.warnings.size,0);
+    for(let i=0;i<450&&!loss.over;i++){
+      const serve=rooftop?i===0:!loss.vars.get("served");
+      loss.step(new Set(serve?["A"]:[]));
+    }
+    assert.ok(loss.over);assert.equal(loss.score,0);
+    assert.equal(run(game).score,0);assert.equal(run(game).over,false);
+    assert.throws(()=>makeCompiler()(game),/Simulator only/);
+  });
+}

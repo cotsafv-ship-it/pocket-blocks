@@ -100,6 +100,15 @@
               <button id="lowerSprite">Send back</button>
               <button id="deleteSprite">Delete</button>
             </div>
+            <details id="behaviours">
+              <summary>Add a behaviour as editable blocks</summary>
+              <div class="strip">
+                <select id="behaviour" aria-label="Behaviour"></select>
+                <label id="targetLabel"><span id="targetText">Target</span><select id="target" aria-label="Other sprite"></select></label>
+                <button id="applyBehaviour" class="primary">Add scripts</button>
+              </div>
+              <small id="behaviourTip"></small>
+            </details>
             <p id="artNotice" role="status" hidden></p>
             <div id="canvasTools">
               <section class="paper">

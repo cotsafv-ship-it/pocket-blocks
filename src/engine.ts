@@ -1,4 +1,4 @@
-import {dynamics,integrate,overlap,type Pairs} from "./physics.ts";
+import {dynamics,integrate,overlap,supports,type Pairs} from "./physics.ts";
 import {spriteLimits,extent} from "./geometry.ts";
 export {spriteLimits,extent} from "./geometry.ts";
 import {advance,sheetFor,type Sheet,type Box} from "./assets.ts";
@@ -93,6 +93,8 @@ export class Machine {
       sprite.vx=finite(sprite.vx);sprite.vy=finite(sprite.vy);sprite.angle=finite(sprite.angle);
     }
     this.bounds();
+    const actors=[...this.sprites,...this.clones];
+    for(const a of actors)supports(a,actors);
   }
   image(a:Actor){
     if(a.custom)return a.clip.frames[a.frameIndex].rows;
@@ -332,6 +334,11 @@ export class Machine {
     const str=(x:unknown)=>text(this.value(x,ctx));
     const frames=(x:unknown)=>clip(Math.round(num(x)*30),108000,1);
     const dest=(name:string)=>name===p.id?p:this.byId.get(name)!;
+    function shift(t:Actor,dx:number,dy:number){
+      const x=finite(t.x+dx),y=finite(t.y+dy);
+      t.motion.travelX+=x-t.x;t.motion.travelY+=y-t.y;
+      t.x=x;t.y=y;
+    }
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     for(const [op,a,b,d] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
@@ -368,7 +375,7 @@ export class Machine {
         }
         case "clone":case "shoot":if(this.clones.length>=16)this.warnings.add("16 clones are on screen. Delete one before creating another.");else{
           const src=a==="myself"?p:dest(a);
-          const child={...src,fx:new Map(src.fx),locals:new Map(src.locals),motion:{...src.motion}};
+          const child={...src,fx:new Map(src.fx),locals:new Map(src.locals),motion:{...src.motion,travelX:0,travelY:0}};
           if(op==="shoot"){
             Object.assign(child,{x:p.x,y:p.y,visible:true,vx:clip(num(b),32,-32),vy:clip(num(d),32,-32)});
             child.motion.mode="automatic";child.motion.limit=32;
@@ -399,10 +406,14 @@ export class Machine {
         case "insert":{const v=str(a),l=this.list(d),i=this.listIndex(this.value(b,ctx),l.length,true);if(i>=0&&i<=l.length&&l.length<128)l.splice(i,0,v);break;}
         case "replace":{const l=this.list(b),i=this.listIndex(this.value(a,ctx),l.length);if(i>=0&&i<l.length)l[i]=str(d);break;}
         case "led":this.led=a;break;
-        case "place":Object.assign(dest(a),{x:clip(num(b),120),y:clip(num(d),56),visible:true});break;
+        case "place":{
+          const t=dest(a),{min,minY,maxX,maxY}=spriteLimits(t);
+          t.motion.travelX=t.motion.travelY=0;
+          Object.assign(t,{x:clip(num(b),maxX,min),y:clip(num(d),maxY,minY),visible:true});break;
+        }
         case "move":{
           const t=dest(a),dx=num(b),dy=num(d);
-          t.x=finite(t.x+dx);t.y=finite(t.y+dy);break;
+          shift(t,dx,dy);break;
         }
         case "physics":p.motion.mode=a;break;
         case "surface":p.motion.surface=a;break;
@@ -424,26 +435,25 @@ export class Machine {
           p.vx=r?finite(amount*x/r):0;p.vy=r?finite(amount*y/r):0;break;
         }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
-        case "scatter":Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
+        case "scatter":dest(a).motion.travelX=dest(a).motion.travelY=0;Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
         case "steer":{const speed=clip(num(b),8,1);
-          if(a!=="↑ ↓")p.x=finite(p.x+delta("Right","Left")*speed);
-          if(a!=="← →")p.y=finite(p.y+delta("Down","Up")*speed);break;}
+          shift(p,a==="↑ ↓"?0:delta("Right","Left")*speed,a==="← →"?0:delta("Down","Up")*speed);break;}
         case "steps":{const distance=num(a);
-          p.x=finite(p.x+Math.sin(p.angle*deg)*distance);p.y=finite(p.y-Math.cos(p.angle*deg)*distance);break;}
+          shift(p,Math.sin(p.angle*deg)*distance,-Math.cos(p.angle*deg)*distance);break;}
         case "right":case "left":p.angle=finite(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
         case "point":p.angle=finite(angle(num(a)));break;
         case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
-        case "go":{const {x,y}=this.destination(a);p.x=x;p.y=y;break;}
-        case "goXY":{const x=num(a),y=num(b);p.x=x;p.y=y;break;}
+        case "go":{const {x,y}=this.destination(a);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
+        case "goXY":{const x=num(a),y=num(b);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "glide":case "glideXY":{
           const n=frames(a),fromX=p.x,fromY=p.y;
           const {x,y}=op==="glide"?this.destination(b):{x:num(b),y:num(d)};
-          for(let i=1;i<=n;i++){yield;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
+          for(let i=1;i<=n;i++){yield;p.motion.travelX=p.motion.travelY=0;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
           break;
         }
         case "rotation":p.rotation=a;break;
-        case "changex":p.x=finite(p.x+num(a));break;case "changey":p.y=finite(p.y+num(a));break;
-        case "setx":p.x=num(a);break;case "sety":p.y=num(a);break;
+        case "changex":shift(p,num(a),0);break;case "changey":shift(p,0,num(a));break;
+        case "setx":p.motion.travelX=0;p.x=num(a);break;case "sety":p.motion.travelY=0;p.y=num(a);break;
         case "bounce":{
           const {min,minY,maxX,maxY}=spriteLimits(p);
           if(p.x<=min||p.x>=maxX){p.vx=-p.vx;p.angle=-p.angle;}
@@ -516,7 +526,9 @@ export class Machine {
     if(this.over||this.stopped)return;
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     const pending=[...this.jobs];
-    for(const a of [...this.sprites,...this.clones]){
+    const atStart=[...this.sprites,...this.clones];
+    for(const a of atStart)a.motion.travelX=a.motion.travelY=0;
+    for(const a of atStart){
       if(!a.playing||!this.sprites.includes(a)&&!this.clones.includes(a))continue;
       const next=advance(a.clip,a.frameIndex,a.elapsed);
       a.frameIndex=next.index;a.elapsed=next.elapsed;

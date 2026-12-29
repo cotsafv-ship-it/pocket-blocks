@@ -1,0 +1,372 @@
+{
+ "name": "Prism Rally",
+ "version": 2,
+ "profile": "mono128",
+ "art": [
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ]
+ ],
+ "ids": [
+  "Pilot",
+  "Star",
+  "Sprite3"
+ ],
+ "order": [
+  "Sprite3",
+  "Star",
+  "Pilot"
+ ],
+ "sheets": [
+  {
+   "actor": "Pilot",
+   "width": 24,
+   "height": 6,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Paddle",
+       "rows": [
+        4194300,
+        8388606,
+        16777215,
+        12853443,
+        8388606,
+        4194300
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Star",
+   "width": 5,
+   "height": 5,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Orb",
+       "rows": [
+        14,
+        23,
+        31,
+        31,
+        14
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Sprite3",
+   "width": 16,
+   "height": 3,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Canopy",
+       "rows": [
+        65535,
+        39321,
+        0
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hint": "Press A or Z to serve. Move left and right to return eight shots. The edge of the paddle changes the angle. Menu retries after game over.",
+ "names": [
+  "Paddle",
+  "Orb",
+  "Canopy"
+ ],
+ "stacks": [
+  {
+   "x": 32,
+   "y": 30,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Pilot",
+     52,
+     56
+    ],
+    [
+     "hud",
+     "on"
+    ],
+    [
+     "surface",
+     "solid"
+    ],
+    [
+     "assign",
+     "served",
+     0
+    ]
+   ],
+   "actor": "Pilot"
+  },
+  {
+   "x": 32,
+   "y": 410,
+   "code": [
+    [
+     "tick"
+    ],
+    [
+     "steer",
+     "← →",
+     3
+    ]
+   ],
+   "actor": "Pilot"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Star",
+     62,
+     39
+    ],
+    [
+     "physics",
+     "automatic"
+    ],
+    [
+     "rebound",
+     100
+    ],
+    [
+     "edgeMode",
+     "bounce"
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 32,
+   "y": 490,
+   "code": [
+    [
+     "press",
+     "A"
+    ],
+    [
+     "if",
+     [
+      "eq",
+      [
+       "variable",
+       "served"
+      ],
+      0
+     ],
+     [
+      [
+       "assign",
+       "served",
+       1
+      ],
+      [
+       "speedX",
+       1.5
+      ],
+      [
+       "speedY",
+       -2
+      ]
+     ]
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 490,
+   "y": 32,
+   "code": [
+    [
+     "enter",
+     "Star",
+     "Pilot"
+    ],
+    [
+     "score",
+     1
+    ],
+    [
+     "tone",
+     "pop"
+    ],
+    [
+     "speedX",
+     [
+      "divide",
+      [
+       "minus",
+       [
+        "minus",
+        [
+         "x"
+        ],
+        [
+         "read",
+         "Pilot x"
+        ]
+       ],
+       9.5
+      ],
+      4
+     ]
+    ],
+    [
+     "if",
+     [
+      "gte",
+      [
+       "read",
+       "score"
+      ],
+      8
+     ],
+     [
+      [
+       "say",
+       "Eight returns! Menu plays again."
+      ],
+      [
+       "end"
+      ]
+     ]
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 490,
+   "y": 660,
+   "code": [
+    [
+     "miss",
+     "Star",
+     "bottom",
+     "always"
+    ],
+    [
+     "life",
+     -1
+    ],
+    [
+     "tone",
+     "buzz"
+    ],
+    [
+     "place",
+     "Star",
+     62,
+     39
+    ],
+    [
+     "speedX",
+     0
+    ],
+    [
+     "speedY",
+     0
+    ],
+    [
+     "assign",
+     "served",
+     0
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 30,
+   "y": 30,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Sprite3",
+     0,
+     9
+    ],
+    [
+     "tile",
+     "Sprite3",
+     "right"
+    ],
+    [
+     "surface",
+     "solid"
+    ]
+   ],
+   "actor": "Sprite3"
+  }
+ ]
+}

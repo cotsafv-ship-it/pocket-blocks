@@ -3,7 +3,7 @@ import type {Actor} from "./engine.ts";
 import {extent,spriteLimits,sampler} from "./geometry.ts";
 
 export function dynamics(){
-  return {mode:"legacy",surface:"sensor",edge:"stop",ax:0,ay:0,gravity:0,friction:0,limit:16,
+  return {travelX:0,travelY:0,mode:"legacy",surface:"sensor",edge:"stop",ax:0,ay:0,gravity:0,friction:0,limit:16,
     rebound:0,layer:1,mask:255,pixels:false,group:"",grounded:false,ceiling:false,left:false,right:false};
 }
 export type Pairs=Map<Actor,Set<Actor>>;
@@ -51,13 +51,14 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
   const m=a.motion,{min,minY,maxX,maxY}=spriteLimits(a);
   const limit=(v:number)=>finite(Math.min(m.limit,Math.max(-m.limit,v)));
   a.vx=limit((a.vx+m.ax)*(1-m.friction));a.vy=limit(a.vy+m.ay+m.gravity);
-  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(a.vx),Math.abs(a.vy))));
-  let dx=a.vx/steps,dy=a.vy/steps;
+  const amountX=limit(m.travelX+a.vx),amountY=limit(m.travelY+a.vy);
+  const steps=Math.max(1,Math.ceil(Math.max(Math.abs(amountX),Math.abs(amountY))));
+  let dx=amountX/steps,dy=amountY/steps;
   function sweep(axis:"x"|"y",delta:number,lo:number,hi:number){
     if(!delta)return 0;
     const positive=delta>0,old=a[axis],before=extent(a);
     a[axis]=old+delta;
-    let blocked=false;
+    let blocked=false,screen=false;
     for(const b of actors){
       if(!eligible(a,b))continue;
       const surface=b.motion.surface;
@@ -74,11 +75,10 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
     if(a[axis]<lo||a[axis]>hi){
       edges.add(axis==="x"?(positive?"right":"left"):(positive?"bottom":"top"));
       if(m.edge==="wrap")a[axis]=positive?lo:hi;
-      else{a[axis]=positive?hi:lo;blocked=true;}
+      else{a[axis]=positive?hi:lo;screen=blocked=true;}
     }
     if(blocked){
-      const onEdge=a[axis]===lo||a[axis]===hi;
-      block(a,axis,positive,onEdge&&m.edge==="bounce"?1:m.rebound);
+      block(a,axis,positive,screen?(m.edge==="bounce"?1:0):m.rebound);
       return 0;
     }
     return delta;
@@ -89,6 +89,11 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
     if(!dx&&!dy)break;
   }
   a.x=finite(a.x);a.y=finite(a.y);
+  supports(a,actors,hits);
+}
+export function supports(a:Actor,actors:Actor[],hits?:Pairs){
+  if(a.motion.mode!=="automatic")return;
+  const m=a.motion,{min,minY,maxX,maxY}=spriteLimits(a);
   if(m.edge!=="wrap"){
     m.grounded||=a.y===maxY&&a.vy>=0;m.ceiling||=a.y===minY&&a.vy<=0;
     m.left||=a.x===min&&a.vx<=0;m.right||=a.x===maxX&&a.vx>=0;
@@ -99,11 +104,11 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
     if(b.motion.surface==="sensor"||!eligible(a,b))continue;
     const q=extent(b);
     const horiz=p.left<q.right&&p.right>q.left,vert=p.top<q.bottom&&p.bottom>q.top;
-    if(horiz&&p.bottom===q.top){m.grounded=true;record(hits,a,b);}
+    if(horiz&&p.bottom===q.top){m.grounded=true;if(hits)record(hits,a,b);}
     if(b.motion.surface==="platform")continue;
-    if(horiz&&p.top===q.bottom){m.ceiling=true;record(hits,a,b);}
-    if(vert&&p.left===q.right){m.left=true;record(hits,a,b);}
-    if(vert&&p.right===q.left){m.right=true;record(hits,a,b);}
+    if(horiz&&p.top===q.bottom){m.ceiling=true;if(hits)record(hits,a,b);}
+    if(vert&&p.left===q.right){m.left=true;if(hits)record(hits,a,b);}
+    if(vert&&p.right===q.left){m.right=true;if(hits)record(hits,a,b);}
   }
 }
 export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>,image:Image){
@@ -112,6 +117,7 @@ export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>
     hits.set(a,new Set());exits.set(a,new Set());
     const m=a.motion;
     m.grounded=m.left=m.right=m.ceiling=false;
+    if(m.mode==="automatic"){a.x-=m.travelX;a.y-=m.travelY;}
   }
   for(const a of actors){
     const edges=exits.get(a)!;
