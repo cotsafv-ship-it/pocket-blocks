@@ -1,4 +1,5 @@
 const paths: Record<string, string> = {
+  chip: "M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3",
   folder: "M3 6q0-2 2-2h5l2 3h8q1 0 1 2v9q0 2-2 2H5q-2 0-2-2zM4 10h16",
   plus: "M5 12h14M12 5v14",
   minus: "M5 12h14",

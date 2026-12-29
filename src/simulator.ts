@@ -1,7 +1,7 @@
-import { Machine } from "./engine.ts";
+import { Machine, type Cue } from "./engine.ts";
 import { draw } from "./render.ts";
 import { el, icon } from "./ui.ts";
-import { profile, type Game, type Button } from "./model.ts";
+import { profile, type Game, type Instruction, type Button } from "./model.ts";
 const ctx = el<HTMLCanvasElement>("screen").getContext("2d")!;
 const held = new Map<string, Button>(),
   taps = new Set<Button>();
@@ -18,13 +18,51 @@ let game: Game,
   machine: Machine,
   state = "Ready",
   audio: AudioContext | undefined,
-  sound = false;
+  sound = true;
+const voices=new Set<OscillatorNode>();
+const answer=el<HTMLInputElement>("reply");
+el("askForm").onsubmit=e=>{
+  e.preventDefault();
+  machine.answer=answer.value;machine.question=null;answer.value="";refresh();
+};
+export function inspectValue(line:Instruction) {
+  if(!machine)return;
+  const toast=el("result");
+  toast.textContent="= "+String(machine.inspect(line));
+  toast.hidden=false;
+  clearTimeout(resultTimer);
+  resultTimer=window.setTimeout(()=>toast.hidden=true,3500);
+}
+let resultTimer=0;
+function sensors() {
+  machine.username=el<HTMLInputElement>("nickname").value||"Student";
+  machine.loudness=Number(el<HTMLInputElement>("level").value);
+}
+el("level").oninput=el("nickname").oninput=()=>{if(machine)sensors();};
 let last = 0,
   elapsed = 0,
   sample = 0,
   frames = 0;
 const interval = 1000 / profile.hz;
 function refresh() {
+  const ask=el("askForm"), readout=el("readout"), watch=el("watch");
+  const hidden=ask.hidden;
+  ask.hidden=machine.question===null;
+  el("question").textContent=machine.question;
+  if(!ask.hidden&&hidden)answer.focus();
+  const actors=[machine.pilot,machine.star,...machine.clones];
+  readout.textContent=actors.filter(a=>a.visible&&a.bubble).map(a=>(a.think?"💭 ":"💬 ")+a.bubble).join("  ");
+  readout.hidden=!readout.textContent;
+  watch.textContent=[...machine.monitors].map(key=>{
+    const name=key.slice(1);
+    return name+" = "+(key[0]==="l"?(machine.lists.get(name)??[]).join(", "):machine.vars.get(name)??0);
+  }).join("\n");
+  watch.hidden=!watch.textContent;
+  const led = el("rgb");
+  const colour = machine.led === "off" ? "#46516c" : machine.led;
+  led.style.background = colour;
+  led.style.boxShadow = machine.led === "off" ? "none" : "0 0 12px 3px " + colour;
+  led.title = "RGB light · " + machine.led + " · Counter " + machine.counter;
   draw(ctx, machine, game.art);
   ctx.canvas.dataset.pilot = machine.pilot.x + "," + machine.pilot.y;
   ctx.canvas.dataset.score = String(machine.score);
@@ -44,7 +82,12 @@ function change(next: string) {
 }
 function restart(run: boolean) {
   if (!game) return;
-  machine = new Machine(game);
+  stopVoices();
+  if(run) enableAudio();
+  machine = new Machine(game,{username:el<HTMLInputElement>("nickname").value||"Student",
+    loudness:Number(el<HTMLInputElement>("level").value)});
+  sensors();
+  if(run) playCues();
   change(machine.over ? "Game over" : run ? "Running" : "Ready");
   refresh();
 }
@@ -55,37 +98,57 @@ export function preview(next: Game, run = state === "Running") {
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
     "Packed framebuffer and two bitmaps only. Excludes firmware and game state.";
-  el("hint").textContent = game.stacks.some((s) => s.code[0][0] === "miss")
+  el("hint").textContent = game.stacks.some(s=>s.code.some(i=>i[0]==="beep"))
+    ? "Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute."
+    : game.stacks.some(s=>s.code.some(i=>i[0]==="led"))
+    ? "Watch the RGB light above the screen. Try changing the colour or the frame interval."
+    : game.stacks.some((s) => s.code[0][0] === "miss")
     ? "Catch the stars before you lose all three lives. Use Z and X to dash."
     : "Snap a movement block under “every frame”, then press Run.";
   restart(run);
 }
 export function pause() {
   if (!machine || state === "Game over") return;
+  if(state==="Running")stopVoices();else enableAudio();
   change(state === "Running" ? "Paused" : "Running");
 }
 el("pause").onclick = pause;
 el("restart").onclick = el("run").onclick = () => restart(true);
 el("stop").onclick = () => restart(false);
-el("sound").onclick = () => {
-  audio ??= new AudioContext();
-  void audio.resume();
-  sound = !sound;
-  icon(el("sound"), sound ? "volume" : "muted");
+function enableAudio(){
+  if(!sound || typeof AudioContext==="undefined")return;
+  audio??=new AudioContext();
+  void audio.resume().catch(()=>{});
+}
+function stopVoices(){
+  for(const voice of voices)voice.stop();
+  voices.clear();
+}
+el("sound").onclick=()=>{
+  sound=!sound;
+  if(sound)enableAudio();else stopVoices();
+  icon(el("sound"),sound?"volume":"muted");
+  el("sound").setAttribute("aria-pressed",String(sound));
 };
-function beep(effect: string) {
-  if (!sound || !audio) return;
-  const osc = audio.createOscillator(),
-    gain = audio.createGain(),
-    now = audio.currentTime;
-  osc.type = "square";
-  osc.frequency.value =
-    effect === "ping" ? 880 : effect === "chirp" ? 600 : 220;
-  gain.gain.value = 0.035;
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
-  osc.connect(gain).connect(audio.destination);
-  osc.start();
-  osc.stop(now + 0.11);
+function playCues(){
+  for(const cue of machine.audio)beep(cue);
+  machine.audio=[];
+}
+function beep(cue:Cue) {
+  if(cue.stop){stopVoices();return;}
+  if(!audio||!sound||!cue.volume||voices.size>=12)return;
+  const osc=audio.createOscillator(),gain=audio.createGain(),pan=audio.createStereoPanner();
+  const start=audio.currentTime,end=start+cue.duration;
+  osc.type=cue.shape;osc.frequency.value=cue.hz;
+  gain.gain.setValueAtTime(0,start);
+  gain.gain.linearRampToValueAtTime(0.035*cue.volume/100,start+0.004);
+  gain.gain.setValueAtTime(0.035*cue.volume/100,Math.max(start+0.004,end-0.012));
+  gain.gain.linearRampToValueAtTime(0,end);
+  pan.pan.value=cue.pan/100;
+  osc.connect(gain).connect(pan).connect(audio.destination);
+  voices.add(osc);
+  osc.onended=()=>{voices.delete(osc);osc.disconnect();gain.disconnect();pan.disconnect();};
+  osc.start();osc.stop(end);
 }
 const virtual = document.querySelectorAll<HTMLButtonElement>("[data-key]");
 function highlight() {
@@ -97,7 +160,7 @@ function highlight() {
 function push(id: string, key: Button) {
   if (!game || state === "Game over") return;
   if (state === "Paused") return;
-  if (state === "Ready") change("Running");
+  if (state === "Ready"){ enableAudio();playCues();change("Running"); }
   held.set(id, key);
   taps.add(key);
   highlight();
@@ -142,6 +205,7 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => release(e.code));
 window.addEventListener("blur", () => {
+  machine?.keyboard.clear();
   if (state === "Running") pause();
   else {
     held.clear();
@@ -160,7 +224,7 @@ function loop(now: number) {
       elapsed -= interval;
       frames++;
       changed = true;
-      if (machine.sound) beep(machine.sound);
+      playCues();
       if (machine.over) {
         change("Game over");
         break;
@@ -177,3 +241,36 @@ function loop(now: number) {
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
+
+function keyName(e:KeyboardEvent) {
+  return e.key===" "?"space":e.key.toLowerCase().replace(/^arrow(.+)$/,"$1 arrow");
+}
+window.addEventListener("keydown",e=>{
+  if(!machine||e.altKey||e.ctrlKey||e.metaKey||document.querySelector("dialog[open]")||
+    (e.target instanceof Element&&e.target.closest("input,textarea,select,[contenteditable=true]")))return;
+  if(state==="Running")machine.keyboard.add(keyName(e));
+});
+window.addEventListener("keyup",e=>machine?.keyboard.delete(keyName(e)));
+const screen=ctx.canvas;
+let dragging=false;
+function pointer(e:PointerEvent) {
+  if(!machine)return;
+  const r=screen.getBoundingClientRect();
+  machine.mouse.x=Math.floor(128*(e.clientX-r.left)/r.width);
+  machine.mouse.y=Math.floor(64*(e.clientY-r.top)/r.height);
+  if(dragging&&machine.draggable){
+    machine.pilot.x=Math.max(0,Math.min(120,machine.mouse.x-4));
+    machine.pilot.y=Math.max(0,Math.min(56,machine.mouse.y-4));
+  }
+}
+screen.onpointermove=pointer;
+screen.onpointerdown=e=>{
+  if(!machine)return;
+  pointer(e);
+  const {mouse,pilot}=machine;
+  mouse.down=mouse.click=true;screen.setPointerCapture(e.pointerId);
+  dragging=mouse.x>=pilot.x&&mouse.x<pilot.x+8&&mouse.y>=pilot.y&&mouse.y<pilot.y+8;
+};
+screen.onpointercancel=screen.onlostpointercapture=screen.onpointerup=()=>{
+  dragging=false;if(machine)machine.mouse.down=false;
+};

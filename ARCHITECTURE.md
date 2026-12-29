@@ -30,10 +30,8 @@ The exported JSON contains an optional name plus a Game. This example moves the 
 
 The target is an RP2040 with 264 KiB SRAM, 2 MiB flash, seven inputs, a piezo and USB-C. The packed graphics lower bound is 128 × 64 / 8 + 2 × 8 = 1,040 bytes. It excludes the program, display buffers beyond the first, stacks, firmware and USB. A browser canvas uses a different layout. A colour profile will require new encodings and renderer tests.
 
-Proposed transfer sequence for Phase 4, subject to board and bootloader selection
+## Native firmware path
 
-1. A user gesture opens the Web Serial or WebUSB chooser. Exchange protocol version, board ID, profile, firmware version, maximum payload and available game memory.
-2. Reject incompatible profiles, versions or sizes before transfer. Compile validated handlers into an agreed binary and send length, payload checksum and numbered chunks. Wait for bounded acknowledgements with cancellation and retry.
-3. Stage the game separately from the active slot. Verify the device checksum and instruction boundaries before atomic activation. Keep the previous image on failure. Treat firmware updates as a separate authenticated flow.
+The same validated Game feeds Machine and makeCompiler. Nested instruction arrays add a bounded repeat, an if/else statement, number and Boolean inputs. Existing v1 projects import without migration. Older editors reject unfamiliar operations. Incomplete conditions evaluate to false. The single counter saturates at ±999. Every compiler instance keeps only the current event stacks keyed by instruction content, so canvas coordinates do not affect generated statements. Project names never become source.
 
-No transport, binary compatibility, board tests or upload UI ship in Phase 1. Replay identical controller traces against firmware and Machine before promising parity.
+See [XIAO.md](XIAO.md) for the build and reset model. This is full firmware replacement. It does not install a bytecode interpreter or an atomic game slot. The generated sketch uses fixed game state and ordinary C++ control flow. The hosted checks compile a host replay against Machine, compile both ARM examples, test browser interactions and exercise a mocked upload. Actual board I/O still requires testing.

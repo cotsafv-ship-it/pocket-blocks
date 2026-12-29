@@ -59,12 +59,15 @@
           ></button>
         </nav>
         <div id="coding">
+          <div id="categories" aria-label="Block categories"></div>
           <div id="workspace"></div>
+          <button id="makeData" hidden></button>
           <div class="tools">
             <button id="minus" title="Zoom out" data-icon="minus"></button
             ><button id="fit" title="Fit all blocks" data-icon="fit"></button
             ><button id="plus" title="Zoom in" data-icon="plus"></button>
           </div>
+          <output id="result" hidden></output>
           <div id="notice" hidden></div>
         </div>
         <div id="art" hidden>
@@ -92,11 +95,16 @@
       </section>
       <div id="split" title="Drag to resize"></div>
       <aside>
+        <div class="mode">
+          <button id="simTab" aria-pressed="true" data-icon="pad">Simulator</button>
+          <button id="chipTab" aria-pressed="false" data-icon="chip">XIAO · C++</button>
+        </div>
+        <section id="simView">
         <div class="row">
-          <h2 data-icon="pad">Simulator</h2>
+          <strong>Live preview</strong>
           <div class="spacer"></div>
           <span id="state">Ready</span>
-          <button title="Sound on or off" id="sound" data-icon="muted"></button
+          <button title="Sound on or off" id="sound" data-icon="volume"></button
           ><button id="pause" title="Pause or resume" data-icon="pause"></button
           ><button
             id="restart"
@@ -109,7 +117,7 @@
             <div class="screenTop">
               <b>POCKET</b> <em>•</em> <b>01</b>
               <div class="spacer"></div>
-              <span>POWER</span><u></u>
+              <span>RGB</span><u id="rgb"></u>
             </div>
             <canvas
               id="screen"
@@ -135,6 +143,12 @@
           </div>
           <div class="vents"></div>
         </div>
+        <div id="readout" hidden></div>
+        <form id="askForm" hidden>
+          <label for="reply" id="question"></label>
+          <input id="reply" maxlength="256" autocomplete="off"><button>Send</button>
+        </form>
+        <div id="watch" hidden></div>
         <div class="info">
           <div class="row">
             <strong>Controls</strong>
@@ -147,11 +161,44 @@
             ><span><kbd>↵</kbd> Menu</span>
           </div>
           <p id="hint"></p>
+          <details class="sensorOptions"><summary>Simulator inputs</summary>
+            <label>Username <input id="nickname" maxlength="32" placeholder="Student"></label>
+            <label>Simulated loudness <input id="level" type="range" min="0" max="100" value="0"></label>
+          </details>
         </div>
         <div class="stats">
           <span>OLED <b>128 × 64</b></span
           ><span id="fps"></span><span id="memory"></span>
         </div>
+        </section>
+        <section id="chipView" hidden>
+          <div class="row"><h2>XIAO RP2040</h2><div class="spacer"></div><small>30 Hz</small></div>
+          <label for="hardware">Hardware</label>
+          <select id="hardware">
+            <option value="bare">Board only · RGB light</option>
+            <option value="kit">Handheld · OLED, keys &amp; piezo</option>
+          </select>
+          <p id="profileHint"></p>
+          <div class="row">
+            <strong>Live C++</strong><div class="spacer"></div>
+            <button id="ino" data-icon="export">Sketch</button>
+          </div>
+          <pre id="cpp" tabindex="0" aria-label="Generated C++ events"></pre>
+          <div class="usage">
+            <div><small>Static RAM</small><b id="ramUse">—</b><small>192 KiB budget</small></div>
+            <div><small>Flash</small><b id="flashUse">—</b><small>1,536 KiB budget</small></div>
+          </div>
+          <div class="boardActions">
+            <button id="compile" class="primary">Build UF2</button>
+            <button id="binary" disabled>Download UF2</button>
+            <button id="flash" disabled data-icon="chip">Select port &amp; upload</button>
+          </div>
+          <p id="report" role="status"></p>
+          <details><summary>First upload or recovery</summary>
+            <p>Back up your board first. Flashing replaces the running firmware, including MicroPython, and can overwrite files.</p>
+            <p>Build and download the UF2. Hold BOOT while plugging in the XIAO, then copy the file to RPI-RP2. The board restarts. For later uploads, connect only this board and choose its serial port.</p>
+          </details>
+        </section>
       </aside>
     </main>
     <dialog id="dialog">

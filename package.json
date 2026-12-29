@@ -8,6 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
+    "studio": "npm run build && node hardware/studio.mjs",
+    "build:board": "node hardware/build.mjs",
     "build": "tsc --noEmit && vite build && node offline.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",

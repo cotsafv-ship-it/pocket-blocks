@@ -31,6 +31,14 @@ try {
       });
     });
   }
+  await page.addInitScript(()=>{
+    window.played=[];
+    const start=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(...args){
+      window.played.push(this.frequency.value);
+      return start.apply(this,args);
+    };
+  });
   await page.goto(
     process.argv[2] === "bundle"
       ? "https://studio.test/"
@@ -74,12 +82,18 @@ try {
   const source = $(".blocklyFlyout .blocklyDraggable")
     .filter({ hasText: "D-pad" })
     .first();
+  // Let the flyout settle after switching back from the sprite editor.
+  await page.waitForFunction(()=>!document.querySelector(".blocklyDragging"));
+  await page.waitForTimeout(350);
   const s = await source.boundingBox(),
     t = await every.boundingBox();
   assert.ok(s && t);
   await page.mouse.move(s.x + 18, s.y + 15);
   await page.mouse.down();
-  await page.mouse.move(t.x + 18, t.y + t.height + 10, { steps: 30 });
+  await page.mouse.move(s.x + 32, s.y + 15, {steps:4});
+  await page.waitForTimeout(100);
+  await page.mouse.move(t.x + 18, t.y + t.height + 25, { steps: 25 });
+  await page.mouse.move(t.x + 18, t.y + t.height + 10, { steps: 8 });
   await page.waitForTimeout(150);
   await page.mouse.up();
   await page.waitForTimeout(200);
@@ -122,6 +136,81 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#name").value === "Test flight",
   );
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Blink"}).click();
+  await saved();
+  assert.match(await $("#rgb").getAttribute("title"),/red/);
+  await click("run");
+  await page.waitForFunction(()=>document.querySelector("#rgb").title.includes("blue"));
+  await click("stop");
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(), /counter == 2/);
+  const exported = page.waitForEvent("download");
+  await click("ino");
+  const sketch = await readFile(await (await exported).path(), "utf8");
+  assert.match(sketch,/void onStart/);
+  assert.match(sketch,/#define PB_HANDHELD 0/);
+  await page.reload();
+  await saved();
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(),/frame % 15/);
+  await click("simTab");
+  for(const category of ["Motion","Looks","Events","Sound","Control","Variables","Lists","My Blocks","Sensing","Board","Game","Operators"]){
+    await page.locator("#categories button").filter({hasText:category}).click();
+    assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>0);
+  }
+  assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>=20);
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Sound lab"}).click();
+  await saved();
+  await click("run");
+  await page.waitForFunction(()=>window.played.includes(330));
+  await page.keyboard.press("KeyX");
+  await page.waitForFunction(()=>window.played.includes(165));
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(), /1\.5f/);
+  assert.match(await $("#cpp").textContent(), /play\(vars\[0\]/);
+  await click("stop");
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Blink"}).click();
+  await saved();
+  // A fake serial port and drive exercise the upload UI without USB hardware.
+  if (process.argv[2] === "bundle") {
+    await page.addInitScript(() => {
+      window.rates = [];
+      Object.defineProperty(navigator,"serial",{value:{requestPort:async()=>({
+        open:async options=>{window.rates.push(options.baudRate);},
+        readable:new ReadableStream({
+          start(c) {
+            c.enqueue(new TextEncoder().encode("PocketBlocks/XIAO-"));
+            c.enqueue(new TextEncoder().encode("RP2040/1\r\n"));
+          }
+        }),
+        close:async()=>{}
+      })}});
+    });
+    const html = (await readFile("dist/index.html","utf8")).replace("</head>",
+      '<meta name="pocket-helper" content="test"></head>');
+    await page.route("https://studio.test/",r=>r.fulfill({contentType:"text/html",body:html}));
+    const calls=[];
+    for(const path of ["build","arm","flash"]) await page.route("https://studio.test/"+path,r=>{
+      calls.push([path,r.request().headers()["x-pocket"]]);
+      return r.fulfill({json:{id:"mock",ram:1024,flash:8192}});
+    });
+    await page.reload();
+    await saved();
+    await click("chipTab");
+    await click("compile");
+    await page.waitForSelector("#flash:enabled");
+    page.once("dialog",d=>d.accept());
+    await click("flash");
+    await page.waitForSelector("#flash:enabled");
+    assert.match(await $("#report").textContent(),/UF2 copied/);
+    assert.deepEqual(await page.evaluate(()=>window.rates),[115200,1200]);
+    assert.deepEqual(calls,[["build","test"],["arm","test"],["flash","test"]]);
+    await $("#hardware").selectOption("kit");
+    assert.equal(await $("#flash").isDisabled(),true);
+  }
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",
