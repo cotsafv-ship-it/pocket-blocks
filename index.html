@@ -78,6 +78,7 @@
           <div id="categories" aria-label="Block categories"></div>
           <div id="workspace"></div>
           <button id="makeData" hidden></button>
+          <button id="makeLocal" hidden>For this sprite</button>
           <div class="tools">
             <button id="minus" title="Zoom out" data-icon="minus"></button
             ><button id="fit" title="Fit all blocks" data-icon="fit"></button
@@ -90,11 +91,16 @@
         <div id="art" hidden>
           <div>
             <h2>Sprite studio</h2>
-            <p>Each sprite has its own blocks and artwork.</p>
+            <div id="characters" aria-label="Sprites from front to back"></div>
             <div id="actors">
               <button id="renameSprite">Rename sprite</button>
               <button id="addSprite">+ Add sprite</button>
+              <button id="duplicateSprite">Duplicate</button>
+              <button id="raiseSprite">Bring forward</button>
+              <button id="lowerSprite">Send back</button>
+              <button id="deleteSprite">Delete</button>
             </div>
+            <p id="artNotice" role="status" hidden></p>
             <canvas
               id="grid"
               width="320"

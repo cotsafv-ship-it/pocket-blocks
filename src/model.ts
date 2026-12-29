@@ -178,6 +178,9 @@ export const specs = {
   truth: ["Operators","%1",[["true","false"]],"Boolean",true],
   number: ["Operators","%1",[0.5],"Number",true],
   compare: ["Operators","%3 %1 %2",[["<","=",">"],5,"~"],"Boolean",true],
+  local: ["Variables","my %1",["@local"],"Number",false],
+  setLocal: ["Variables","set my %1 to %2",["@local",0],"",false],
+  changeLocal: ["Variables","change my %1 by %2",["@local",1],"",false],
   variable: ["Variables","%1",["@points"],"Number",true],
   assign: ["Variables","set %1 to %2",["@points",0],"",true],
   increment: ["Variables","change %1 by %2",["@points",1],"",true],
@@ -223,11 +226,11 @@ export function output(op:Op) { return event(op) ? "" : spec(op)[3]; }
 export const numeric=(slot:Slot)=>typeof slot==="number" || (typeof slot==="object" && "min" in slot);
 export const nameField=(slot:Slot)=>typeof slot==="string" && slot.startsWith("@");
 // Blockly and the cartridge validator share one compatibility rule.
-export const flexible = (op:Op)=>op==="variable" || op==="argument" || op==="item";
+export const flexible = (op:Op)=>op==="variable" || op==="local" || op==="argument" || op==="item";
 export const compares = (op:Op)=>["gt","lt","eq","gte","lte","ne"].includes(op);
 export function checks(op:Op,slot:Slot):string[]|undefined {
   if(slot==="?")return ["Boolean","Flexible"];
-  if(compares(op)||op==="assign"||op==="call")return undefined;
+  if(compares(op)||op==="setLocal"||op==="assign"||op==="call")return undefined;
   if(numeric(slot)||slot==="~")return ["Number","String","Flexible"];
   return undefined;
 }
@@ -266,12 +269,12 @@ export function nativeInfo(game:Game) {
   const unsupported=new Set<string>(), variables=new Set<string>();
   game.stacks.forEach((stack,index)=>{
     let position=0;
-    const actor=spriteIds.findIndex(id=>id===(stack.actor??"Pilot"));
+    const actor=idsOf(game).findIndex(id=>id===(stack.actor??"Pilot"));
     walk(stack.code,line=>{
       const [op,a]=line;
       position++;
       const problem=nativeProblem(line);
-      if(problem)unsupported.add((game.names?.[actor]??spriteIds[actor])+" · stack "+(index+1)+
+      if(problem)unsupported.add((game.names?.[actor]??idsOf(game)[actor])+" · stack "+(index+1)+
         " · block "+position+" ("+spec(op)[1].replace(/%\d/g,"…")+") — "+problem);
       if(["assign","increment","variable"].includes(op))variables.add(a);
     });
@@ -302,7 +305,10 @@ export const stageFields=["x","y","vx","vy","angle"] as const;
 export type Placement={actor:string;visible?:boolean}&Partial<Record<typeof stageFields[number],number>>;
 export type Game = {
   starts?:Placement[];
-  version: 1;
+  version: 1|2;
+  ids?:string[];
+  order?:string[];
+  locals?:{actor:string;names:string[]}[];
   profile: "mono128";
   art: number[][];
   names?: string[];
@@ -311,6 +317,7 @@ export type Game = {
   lists?: string[];
   stacks: Stack[];
 };
+export const idsOf=(g:Game):string[]=>g.ids??spriteIds.slice(0,g.art.length);
 export type Project = Game & { id: string; name: string; updated: number };
 export const artLibrary = {
   Ship: [24, 24, 60, 60, 126, 219, 153, 36],
@@ -383,8 +390,8 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists,hint,starts}=input as Partial<Game>;
-  if(id!==profile.id || version!==1 || !Array.isArray(art) || art.length<2 || art.length>spriteIds.length ||
+  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,ids,order,locals}=input as Partial<Game>;
+  if(id!==profile.id || (version!==1&&version!==2) || !Array.isArray(art) || art.length<(version===1?2:1) || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks)) return fail();
   if(hint!==undefined&&(typeof hint!=="string"||hint.length>160))return fail();
@@ -395,7 +402,14 @@ export function decode(input: unknown): Game {
     new Set(values.map(v=>v.trim().toLowerCase())).size===values.length;
   if(names!==undefined && (!validNames(names,spriteIds.length,24)||names.length!==art.length))fail();
   for(const data of [variables,lists])if(data!==undefined&&!validNames(data,profile.maxBlocks,48))fail();
-  const available:string[]=spriteIds.slice(0,art.length);
+  if(version===1&&(ids!==undefined||order!==undefined||locals!==undefined))return fail();
+  if(version===2&&(!ids||!validNames(ids,8,16)||ids.length!==art.length||
+    !ids.every(id=>spriteIds.some(key=>key===id))||!order||!validNames(order,8,16)||
+    order.length!==ids.length||!order.every(id=>ids.includes(id))))return fail();
+  const available:string[]=ids??spriteIds.slice(0,art.length);
+  if(locals!==undefined&&(!Array.isArray(locals)||locals.length>art.length||
+    !locals.every(p=>p&&available.includes(p.actor)&&validNames(p.names,64,48))||
+    new Set(locals.map(p=>p.actor)).size!==locals.length))return fail();
   // Optional v1 editor metadata. Old files retain script-only startup.
   if(starts!==undefined){
     const seen=new Set<string>();
@@ -428,7 +442,9 @@ export function decode(input: unknown): Game {
     slots.forEach((slot,index)=>{
       const value=raw[index+1];
       if(Array.isArray(slot)) {
-        if(!slot.includes(value) || (spriteIds.includes(value)&&!available.includes(value))) fail();
+        if(!slot.includes(value))fail();
+        const key=String(value).replace(/ (art|x|y)$/,"");
+        if(spriteIds.some(id=>id===key)&&!available.includes(key))throw Error("Missing sprite in “"+label+"”. Choose an existing sprite.");
       } else if(slot==="{}") {
         if(!Array.isArray(value)) return fail();
         for(const child of value) check(child,depth+1,"");
@@ -439,7 +455,7 @@ export function decode(input: unknown): Game {
           throw Error("Give “"+label+"” a name from 1 to 48 letters.");
       } else if(Array.isArray(value)) {
         check(value,depth+1,checks(op,slot)??"value");
-      } else if(typeof value==="string" && (op==="call"||op==="assign"||compares(op))) {
+      } else if(typeof value==="string" && (op==="call"||op==="assign"||op==="setLocal"||compares(op))) {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
@@ -450,12 +466,12 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(ids?{ids,order}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor,note}=stack;
     if(note!==undefined&&(typeof note!=="string"||note.length>512))throw Error("Keep each script comment under 513 characters.");
-    if(actor!==undefined && !available.includes(actor))return fail();
+    if(!available.includes(actor??"Pilot"))return fail();
     let {code}=stack;
     if(![x,y].every(v=>Number.isFinite(v)&&Math.abs(v)<=100000) ||
        !Array.isArray(code)||!code.length) return fail();

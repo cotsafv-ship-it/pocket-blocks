@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 167 entries including legacy import. 90 have a native default.
+The catalogue has 170 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 135 · Advanced 166.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 138 · Advanced 169.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -145,6 +145,9 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | truth | Operators | … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | number | Operators | … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | compare | Operators | … … … | Load | Yes | C++ | Default | Round trip | No | Legacy import |
+| local | Variables | my … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| setLocal | Variables | set my … to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| changeLocal | Variables | change my … by … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | variable | Variables | … | Starter | Yes | C++ | Default | Round trip | No | 16 numeric names on board |
 | assign | Variables | set … to … | Starter | Yes | C++ | Default | Round trip | No | Numeric values on board |
 | increment | Variables | change … by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |

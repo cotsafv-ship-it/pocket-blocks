@@ -1,3 +1,5 @@
+import {layers} from "./sprites.ts";
+import {idsOf} from "./model.ts";
 import { artLibrary, type Game } from "./model.ts";
 import { el } from "./ui.ts";
 type Art = Game["art"];
@@ -88,4 +90,17 @@ for (const [name, bitmap] of Object.entries(artLibrary)) {
     update();
     changed();
   };
+}
+
+export function thumbnails(game:Game,active:number,select:(index:number)=>void){
+  const ids=idsOf(game);
+  el("characters").replaceChildren(...layers(game).slice().reverse().map(id=>{
+    const i=ids.indexOf(id),btn=document.createElement("button"),canvas=document.createElement("canvas");
+    canvas.width=canvas.height=40;
+    paint(canvas,game.art[i]);
+    btn.append(canvas,game.names?.[i]??id);
+    btn.setAttribute("aria-pressed",String(active===i));
+    btn.onclick=()=>select(i);
+    return btn;
+  }));
 }

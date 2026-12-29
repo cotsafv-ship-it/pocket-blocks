@@ -1,8 +1,9 @@
-import { profile, artLibrary, event, finite, walk, spriteIds, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
+import {layers} from "./sprites.ts";
+import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:index===0,angle:90,rotation:"don't rotate",
-  costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
+const body=(id:string,index:number)=>({id,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
+  locals:new Map<string,Value>(),costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 type Actor=ReturnType<typeof body>;
 // Tiled artwork is one solid strip, including its partially visible end tile.
 export function spriteLimits(a:Pick<Actor,"size">){
@@ -77,8 +78,10 @@ export class Machine {
   }
   senseColour=false;
   constructor(game:Game,inputs?:{username:string;loudness:number}) {
-    this.sprites=game.art.map((_,i)=>body(spriteIds[i],i));
-    [this.pilot,this.star]=this.sprites;
+    const order=layers(game);
+    this.sprites=idsOf(game).map((id,i)=>({...body(id,i),layer:order.indexOf(id)}));
+    this.pilot=this.sprites.find(s=>s.id==="Pilot")??this.sprites[0];
+    this.star=this.sprites.find(s=>s.id==="Star")??this.sprites[0];
     for(const sprite of this.sprites)this.byId.set(sprite.id,sprite);
     this.wardrobe=[...Object.keys(artLibrary),...this.sprites.map((s,i)=>(game.names?.[i]??s.id)+" art")];
     for(const stack of game.stacks)this.owners.set(stack.code,this.byId.get(stack.actor??"Pilot")!);
@@ -134,6 +137,7 @@ export class Machine {
       case "text":return str(a);
       case "pressed":return this.keys.has(a);
       case "read":return a==="Pilot x"?this.pilot.x:a==="Pilot y"?this.pilot.y:a==="score"?this.score:a==="lives"?this.lives:this.counter;
+      case "local":return p.locals.get(a)??0;
       case "variable":return this.vars.get(a)??0;
       case "number":return num(a);
       case "x":return p.x; case "y":return p.y; case "direction":return p.angle;
@@ -342,7 +346,7 @@ export class Machine {
         }
         case "clone":if(this.clones.length>=16)this.warnings.add("16 clones are on screen. Delete one before creating another.");else{
           const src=a==="myself"?p:dest(a);
-          const child={...src,fx:new Map(src.fx)};
+          const child={...src,fx:new Map(src.fx),locals:new Map(src.locals)};
           this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
         }break;
         case "removeClone":if(this.clones.includes(p)){
@@ -353,6 +357,8 @@ export class Machine {
         }break;
         case "set":this.counter=num(a);break;
         case "add":this.counter=finite(this.counter+num(a));break;
+        case "setLocal":p.locals.set(a,this.value(b,ctx));break;
+        case "changeLocal":p.locals.set(a,finite(finite(Number(p.locals.get(a)))+num(b)));break;
         case "assign":this.vars.set(a,this.value(b,ctx));break;
         case "increment":this.vars.set(a,finite(finite(Number(this.vars.get(a)))+num(b)));break;
         case "showVar":case "showList":this.monitors.add((op==="showVar"?"v":"l")+a);break;
@@ -410,7 +416,7 @@ export class Machine {
         case "say":case "think":case "sayFor":case "thinkFor":
           p.bubble=str(a);p.think=op.startsWith("think");
           if(op.endsWith("For")){for(let n=frames(b);n>0;n--)yield;p.bubble="";}break;
-        case "costume":p.costume=a==="my art"?6+this.sprites.indexOf(this.byId.get(p.id)!):costumes.indexOf(a);break;
+        case "costume":p.costume=a.endsWith(" art")?6+this.sprites.indexOf(this.byId.get(a==="my art"?p.id:a.slice(0,-4))!):costumes.indexOf(a);break;
         case "nextCostume":p.costume=(p.costume+1)%this.wardrobe.length;break;
         case "grow":case "sizeTo":p.size=clip((op==="grow"?p.size:0)+num(a),500,10);break;
         case "effect":case "changeEffect":p.fx.set(a,clip((op==="effect"?0:p.fx.get(a)??0)+num(b),1000,-1000));break;

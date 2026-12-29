@@ -2,17 +2,19 @@ import {matching,category,hint,preferences,quick,type Mode} from "./palette.ts";
 import {el,icon,notice} from "./ui.ts";
 import * as B from "blockly/core";
 import * as en from "blockly/msg/en";
-import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteIds,walk,type Game,
+import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteIds,idsOf,walk,type Game,
   type Slot,type Op,type Stack,type Instruction} from "./model.ts";
 B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
 const prefix="pocket_";
 type State=B.serialization.blocks.State;
 let labels:string[]=["Pilot","Star"];
+let ids:string[]=["Pilot","Star"],locals:string[]=[];
 let variables:string[]=[],lists:string[]=[];
 let calls:Instruction[]=[];
 export function configure(game:Game,actor:string) {
-  labels=game.names??spriteIds.slice(0,game.art.length);
+  ids=idsOf(game);labels=game.names??ids;
+  const local=new Set(game.locals?.find(g=>g.actor===actor)?.names);
   const vars=new Set(game.variables),items=new Set(game.lists);
   calls=[];
   for(const stack of game.stacks){
@@ -23,27 +25,29 @@ export function configure(game:Game,actor:string) {
       if(op==="defineBool")calls.push(["callBool",name,null]);
     }
     walk(stack.code,([op,...args])=>spec(op)[2].forEach((slot,i)=>{
+      if(slot==="@local"&&(stack.actor??"Pilot")===actor)local.add(args[i]);
       if(slot==="@points")vars.add(args[i]);
       if(slot==="@items")items.add(args[i]);
     }));
   }
-  variables=[...vars];lists=[...items];
+  locals=[...local];variables=[...vars];lists=[...items];
 }
 function shape(op:Op,slot:Slot,index:number) {
   const name="v"+index;
   if(Array.isArray(slot)) {
     const options=slot.flatMap(v=>{
-      const id=spriteIds.indexOf(v);
-      if(id>=0)return labels[id]?[[labels[id],v]]:[];
-      if(v==="Pilot art"||v==="Star art")return [[labels[v==="Pilot art"?0:1]+" art",v]];
-      if(v==="Pilot x"||v==="Pilot y")return [[labels[0]+v.slice(5),v]];
+      const key=String(v).replace(/ (art|x|y)$/,"");
+      if(spriteIds.some(id=>id===key)){
+        const index=ids.indexOf(key);
+        return index<0?[]:[[labels[index]+v.slice(key.length),v]];
+      }
       return [[v,v]];
     });
     return {type:"field_dropdown",name,options};
   }
   if(nameField(slot)) {
-    const names=slot==="@points"?variables:slot==="@items"?lists:[];
-    if(op==="variable"||op==="list")return {type:"field_label_serializable",name,text:names[0]??String(slot).slice(1)};
+    const names=slot==="@local"?locals:slot==="@points"?variables:slot==="@items"?lists:[];
+    if(op==="local"||op==="variable"||op==="list")return {type:"field_label_serializable",name,text:names[0]??String(slot).slice(1)};
     if(names.length)return {type:"field_dropdown",name,options:names.map(v=>[v,v])};
     return {type:"field_input",name,text:String(slot).slice(1)};
   }
@@ -122,6 +126,7 @@ function items(group:string,query=""){
 function toolbox(group:string,query="") {
   const palette=items(group,query);
   const rows=palette.flatMap(op=>{
+    if(op==="local"&&locals.length)return locals.map(name=>block(op,[name]));
     if(op==="variable"&&variables.length)return variables.map(name=>block(op,[name]));
     if(op==="list"&&lists.length)return lists.map(name=>block(op,[name]));
     const named=calls.filter(call=>call[0]===op).map(([type,...args])=>block(type,args));
@@ -186,7 +191,7 @@ function dropOnLiteral(ws:B.WorkspaceSvg,block:B.BlockSvg) {
 function scale() {
   return innerWidth >= 1390 ? 0.73 : innerWidth >= 1250 ? 0.66 : 0.61;
 }
-export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void, declare:(kind:"variables"|"lists",name:string)=>void) {
+export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void, declare:(kind:"variables"|"lists"|"local",name:string)=>void) {
   const ws = B.inject(host, {
     toolbox:toolbox("Start"),
     plugins:{connectionChecker:"pocket"},
@@ -280,6 +285,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     ws.updateToolbox(toolbox(group,query));
     ws.getFlyout()?.scrollToStart();
     rail.querySelectorAll("button").forEach(btn=>btn.setAttribute("aria-pressed",String(!query&&btn.dataset.group===group)));
+    el("makeLocal").hidden=!!query||group!=="Variables"||prefs.board||prefs.mode==="Starter";
     make.hidden=!!query||!create[group];
     if(!make.hidden)make.textContent=create[group];
   }
@@ -300,6 +306,10 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     if(!rail.querySelector('[data-group="'+group+'"]'))group="Start";
     refresh();
   }
+  el("makeLocal").onclick=()=>{
+    const name=prompt("Name a variable for this sprite only")?.trim().slice(0,48);
+    if(name)declare("local",name);
+  };
   make.onclick=()=>{
     const name=prompt(create[group])?.trim().slice(0,48);
     if(!name)return;

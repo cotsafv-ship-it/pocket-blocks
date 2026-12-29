@@ -43,3 +43,9 @@ This revision adds a fifth ARM fixture using pose edits, input guidance, block c
 This handoff adds the first toolbox level for every operation to the generated matrix. The 47 tests passed locally after regeneration. Check CI again before merge. No device was flashed. Physical controls, display timing, physical touchscreens, screen reader support and classroom use remain unverified.
 
 Review PR 4 first, then PR 5. The latter targets feature/engine-reliability. Preserve its commits when merging or rebase the second PR onto main. Continue with the first sprite lifecycle and reference migration PR from ROADMAP.md after the editor review. No optional tutor work has begun.
+
+## Phase 3 · Sprite lifecycle
+
+The baseline was PR 5 at b3461e2, with 47 passing tests. V1 imports stay compatible. Sprite lifecycle edits introduce v2 identities and separate front-to-back order. Duplicate, reorder and protected deletion, thumbnails, sprite-local variables and clone isolation now have targeted tests. The local suite passed 50 tests, including host C++ replays. No hardware was flashed.
+
+Next implement per-sprite variable artwork, frame timing, custom collision boxes and browser checks. Review this branch on top of feature/beginner-studio.

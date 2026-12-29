@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/xiao-rp2040, main]
   pull_request:
-    branches: [main, feature/engine-reliability]
+    branches: [main, feature/engine-reliability, feature/beginner-studio, feature/sprite-studio, feature/physics]
   workflow_dispatch:
 permissions:
   contents: read

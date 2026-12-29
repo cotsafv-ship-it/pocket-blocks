@@ -1,4 +1,4 @@
-import { profile, stageFields, spriteIds, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { profile, stageFields, idsOf, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -50,9 +50,9 @@ function procedures(game:Game) {
   for(const {actor="Pilot",code} of game.stacks)count(actor,code,0,1);
   return {id,signature:[...table.keys()],work};
 }
-function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>) {
-  const index=(id:string)=>(spriteIds as readonly string[]).indexOf(id);
-  const actor=(id:string)=>id==="Pilot"?"pilot":id==="Star"?"star":"sprite("+index(id)+")";
+function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>,ids:string[]) {
+  const index=(id:string)=>ids.indexOf(id);
+  const actor=(id:string)=>index(id)===0?"pilot":index(id)===1?"star":"sprite("+index(id)+")";
   const self=actor(owner);
   let phase="Frame",guard="",serial=0;
   function cpp(value:unknown):string {
@@ -77,7 +77,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       case "truth":return a==="true"?"true":"false";
       case "argument":case "inputNumber":case "argumentBool":return head[0].startsWith("define")?"arg":"0";
       case "variable":return "vars["+variables.indexOf(a)+"]";
-      case "read":return ({"Pilot x":"pilot.x","Pilot y":"pilot.y",counter:"counter",lives:"lives",score:"score"} as Record<string,string>)[a];
+      case "read":return ({"Pilot x":actor("Pilot")+".x","Pilot y":actor("Pilot")+".y",counter:"counter",lives:"lives",score:"score"} as Record<string,string>)[a];
       case "x":case "y":return self+"."+op;
       case "direction":return self+".heading";
       case "volume":return "volume";
@@ -199,17 +199,18 @@ export function makeCompiler() {
   let cache = new Map<string,ReturnType<typeof handler>>();
   return function compile(input: unknown, handheld = false) {
     const game = decode(input), variables=nativeInfo(game), procs=procedures(game);
+    const ids=idsOf(game);
     const next = new Map<string,ReturnType<typeof handler>>();
     const groups = game.stacks.filter(s=>event(s.code[0][0])).map(({code,actor="Pilot"})=>{
-      const key = JSON.stringify([variables,actor,code,procs.signature]);
-      const entry = cache.get(key) ?? handler(code,variables,actor,procs);
+      const key = JSON.stringify([ids,variables,actor,code,procs.signature]);
+      const entry = cache.get(key) ?? handler(code,variables,actor,procs,ids);
       next.set(key,entry);
       return entry;
     });
     cache=next;
     // Emit only validated values and fixed field names. Keep the preview in sync.
     const pose=(game.starts??[]).map(item=>{
-      const body="    sprite("+spriteIds.findIndex(id=>id===item.actor)+").";
+      const body="    sprite("+ids.findIndex(id=>id===item.actor)+").";
       return stageFields.map(k=>item[k]===undefined?"":body+(k==="angle"?"heading":k)+" = "+literal(item[k]!)+";\n").join("")+
         (item.visible===undefined?"":body+"visible = "+String(item.visible)+";\n");
     }).join("");
@@ -222,7 +223,12 @@ export function makeCompiler() {
       (handheld ? "#include <hardware/i2c.h>\n#include <hardware/gpio.h>\n" : "") +
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art["+game.art.length+"][8] = {" + art + "};\n" +
-      runtime.replace("PB_COUNT",String(game.art.length)).replace("  // EVENTS",events)
+      runtime.replace("PB_COUNT",String(game.art.length))
+        .replace("    pilot.visible=true;",ids.includes("Pilot")?"    sprite("+ids.indexOf("Pilot")+").visible=true;":"")
+        .replace("      Body &a=sprite(i);\n      if(!a.visible)continue;",game.order?
+          "      const uint8_t order[]={"+game.order.map(key=>ids.indexOf(key)).join(",")+"};\n      Body &a=sprite(order[i]);\n      if(!a.visible)continue;":
+          "      Body &a=sprite(i);\n      if(!a.visible)continue;")
+        .replace("art[i]",game.order?"art[order[i]]":"art[i]").replace("  // EVENTS",events)
         .replace("    onStart();",pose?"    onStart();\n    applyPose();":"    onStart();");
     return { events, sketch, work:procs.work, loose: game.stacks.length - groups.length };
   };

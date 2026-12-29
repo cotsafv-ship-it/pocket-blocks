@@ -829,3 +829,12 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 /* The bright yellow hats and control blocks need dark ink on both themes. */
 .blocklyDraggable:has(> .blocklyPath:is([fill="#e8a509" i],[fill="#f69c12" i])) > .blocklyText,
 .blocklyDraggable:has(> .blocklyPath:is([fill="#e8a509" i],[fill="#f69c12" i])) > g:not(.blocklyDraggable) .blocklyText {fill:#211a09!important}
+
+#characters {display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px}
+#characters button {background:var(--paper);border:2px solid var(--border);padding:6px 12px}
+#characters button[aria-pressed=true]{border-color:var(--purple);color:var(--purple);background:var(--tint)}
+#characters canvas {border-radius:6px}
+#deleteSprite {color:#ae1835;background:#ffe9ee}
+#artNotice {padding:12px;border-radius:10px;color:#8b162f;background:#fff1f3;overflow-wrap:anywhere}
+#makeLocal {position:absolute;z-index:2;bottom:54px;left:calc(var(--rail) + 10px);background:var(--paper);color:var(--purple);border:1px solid var(--border)}
+.folded #makeLocal {display:none}

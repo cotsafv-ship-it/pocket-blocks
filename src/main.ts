@@ -1,11 +1,12 @@
+import {editable,insertSprite,layers,removeSprite,shiftLayer} from "./sprites.ts";
 import {focusSprite,onPose} from "./stage.ts";
 import firefly from "../examples/firefly.pocket?raw";
 import "./style.css";
 import { configure, mount, read, load, center } from "./blocks.ts";
 import { History, replaceStacks } from "./history.ts";
-import { setArt } from "./art.ts";
+import { setArt, thumbnails } from "./art.ts";
 import { updateBoard } from "./board.ts";
-import { blockCount, profile, decode, lightLesson, soundLesson, starter, event, spriteIds, type Game, type Project } from "./model.ts";
+import { blockCount, profile, decode, lightLesson, soundLesson, starter, event, spriteIds, idsOf, type Game, type Project } from "./model.ts";
 import { preview, pause, inspectValue } from "./simulator.ts";
 import { projects, save } from "./storage.ts";
 import { el, notice } from "./ui.ts";
@@ -26,17 +27,28 @@ function projectNotice(){
     ? "You have room for "+(profile.maxBlocks-n)+" more blocks. Remove unused scripts or split the project."
     : current.stacks.some(s=>!event(s.code[0][0]))?"Loose blocks need an event above them.":"");
 }
-const ws = mount(el("workspace"), synchronize, line=>inspectValue(line,spriteIds[actor]),declare);
-const owner=()=>spriteIds[actor];
+const ws = mount(el("workspace"), synchronize, line=>inspectValue(line,owner()),declare);
+const owner=()=>idsOf(current)[actor];
 const mine=(s:Game["stacks"][number])=>(s.actor??"Pilot")===owner();
 function allStacks() {
-  const blocks=read(ws).map(s=>actor?{...s,actor:owner()}:s);
+  const blocks=read(ws).map(s=>owner()!=="Pilot"?{...s,actor:owner()}:s);
   return replaceStacks(current.stacks,owner(),blocks);
 }
-function spriteNames(){return current.names??spriteIds.slice(0,current.art.length);}
-function declare(kind:"variables"|"lists",name:string){
+function spriteNames(){return current.names??idsOf(current);}
+function declare(kind:"variables"|"lists"|"local",name:string){
   synchronize();
   if(!previous)return;
+  if(kind==="local"){
+    const next=editable(current);
+    next.locals??=[];
+    let group=next.locals.find(p=>p.actor===owner());
+    if(!group){group={actor:owner(),names:[]};next.locals.push(group);}
+    if(group.names.length>=64)return notice("One sprite can have up to 64 named local variables.");
+    if(group.names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That local name already exists.");
+    group.names.unshift(name);
+    commitSprite(decode(next),actor);
+    return;
+  }
   const names=current[kind]??[];
   if(names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That name already exists.");
   if(names.length>=profile.maxBlocks)return notice("This project has reached the name limit.");
@@ -56,7 +68,16 @@ function selectActor(index:number){
   load(ws,current.stacks.filter(mine));
   previous=JSON.stringify(allStacks());
   projectNotice();
+  el("artNotice").hidden=true;
+  const order=layers(current);
+  el<HTMLButtonElement>("duplicateSprite").disabled=current.art.length>=spriteIds.length;
+  el<HTMLButtonElement>("deleteSprite").disabled=current.art.length===1;
+  el<HTMLButtonElement>("raiseSprite").disabled=order.at(-1)===owner();
+  el<HTMLButtonElement>("lowerSprite").disabled=order[0]===owner();
+  const refreshStrip=()=>thumbnails(current,actor,i=>{synchronize();if(previous)selectActor(i);});
+  refreshStrip();
   setArt(current.art,actor,remember,()=>{
+    refreshStrip();
     updateBoard(current);
     preview(current);
     void persist();
@@ -66,7 +87,7 @@ onPose((index,edit)=>{
   synchronize();
   if(!previous||index<0||index>=current.art.length)return;
   if(edit!==undefined){
-    const id=spriteIds[index],starts=(current.starts??[]).filter(p=>p.actor!==id);
+    const id=idsOf(current)[index],starts=(current.starts??[]).filter(p=>p.actor!==id);
     if(edit)starts.push({...current.starts?.find(p=>p.actor===id),...edit,actor:id});
     try{decode({...current,starts});}catch(err){return notice((err as Error).message);}
     remember();
@@ -82,36 +103,44 @@ picker.onchange=()=>{
   if(!previous){picker.value=String(actor);return;}
   selectActor(Number(picker.value));
 };
-function editSprite(add:boolean){
-  synchronize();
-  if(!previous||add&&current.art.length>=spriteIds.length)return;
-  const names=spriteNames().slice();
-  const index=add?names.length:actor;
-  const name=prompt(add?"New sprite name":"Rename sprite",names[index]??"Sprite "+(index+1))?.trim().slice(0,24);
-  if(!name)return;
-  if(names.some((n,i)=>i!==index&&n.toLowerCase()===name.toLowerCase()))
-    return notice("Choose a different sprite name.");
-  if(add){
-    if(blockCount(current)+2>profile.maxBlocks)return notice("Remove a stack before adding a sprite.");
-    const art=[...current.art,[60,126,255,219,255,126,36,66]];
-    const stacks:Game["stacks"]=[...current.stacks,{x:42,y:40,actor:spriteIds[index],
-      code:[["start"],["place",spriteIds[index],12*index,12]]}];
-    try {decode({...current,art,stacks,names:[...names,name]});}
-    catch {return notice("Leave room for two blocks before adding a sprite.");}
-    remember();
-    current.art=art;
-    current.stacks=stacks;
-  }
-  if(!add)remember();
-  names[index]=name;
-  current.names=names;
-  selectActor(index);
-  updateBoard(current);
-  preview(current);
-  void persist();
+function commitSprite(game:Game,index:number){
+  remember();
+  const {id,name,updated}=current;
+  current={...game,id,name,updated};
+  selectActor(index);updateBoard(current);preview(current,false);void persist();
 }
-el("renameSprite").onclick=()=>editSprite(false);
-el("addSprite").onclick=()=>editSprite(true);
+function artworkError(message:string){
+  el("artNotice").hidden=false;
+  el("artNotice").textContent=message;
+}
+function editSprite(action:string){
+  synchronize();
+  if(!previous)return;
+  const names=spriteNames().slice(),label=names[actor];
+  try{
+    if(action==="deleteSprite"){
+      const next=removeSprite(current,actor);
+      if(confirm("Delete "+label+" and its scripts? You can undo this.")){
+        el("workspace").dispatchEvent(new Event("newProject"));
+        commitSprite(next,Math.min(actor,next.art.length-1));
+      }
+    }else if(action==="raiseSprite"||action==="lowerSprite"){
+      commitSprite(shiftLayer(current,actor,action==="raiseSprite"?1:-1),actor);
+    }else{
+      const duplicate=action==="duplicateSprite",rename=action==="renameSprite";
+      const suggestion=rename?label:duplicate?label.slice(0,19)+" copy":"Sprite "+(names.length+1);
+      const name=prompt(rename?"Rename sprite":"New sprite name",suggestion)?.trim().slice(0,24);
+      if(!name)return;
+      if(rename){
+        names[actor]=name;
+        if(names.some((n,i)=>i!==actor&&n.toLowerCase()===name.toLowerCase()))return artworkError("Choose a different sprite name.");
+        commitSprite(decode({...current,names}),actor);
+      }else commitSprite(insertSprite(current,name,duplicate?actor:undefined),names.length);
+    }
+  }catch(err){artworkError((err as Error).message);}
+}
+for(const id of ["addSprite","renameSprite","deleteSprite","duplicateSprite","raiseSprite","lowerSprite"])
+  el(id).onclick=()=>editSprite(id);
 
 function syncName() {
   current.name = title.value.trim() || "Untitled";
