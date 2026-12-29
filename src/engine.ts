@@ -1,4 +1,4 @@
-import { artLibrary, event, finite, type Button, type Game, type Instruction } from "./model.ts";
+import { artLibrary, event, finite, walk, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const scenes=["Plain","Orbit","Hills"];
@@ -31,7 +31,9 @@ export class Machine {
   private budget=1500;
   private stopped=false;
   private active?:Job;
+  senseColour=false;
   constructor(game:Game) {
+    for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
     this.dispatch("start");
     this.bounds();

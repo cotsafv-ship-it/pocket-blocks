@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { starter, lightLesson } from "../src/model.ts";
+import { starter, lightLesson, soundLesson } from "../src/model.ts";
 import { makeCompiler } from "../src/compiler.ts";
 import { inspect } from "./check.mjs";
 
@@ -37,7 +37,7 @@ export async function build(game, handheld) {
 
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   await mkdir("dist",{recursive:true});
-  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["StarCatcher",starter(true),true]]) {
+  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["SoundLab",soundLesson(),true],["StarCatcher",starter(true),true]]) {
     const {uf2,...usage}=await build(game,handheld);
     console.log(name,usage);
     await writeFile("dist/"+name+".uf2",uf2);

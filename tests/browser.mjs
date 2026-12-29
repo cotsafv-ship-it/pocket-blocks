@@ -146,6 +146,23 @@ try {
   await saved();
   await click("chipTab");
   assert.match(await $("#cpp").textContent(),/frame % 15/);
+  await click("simTab");
+  for(const category of ["Motion","Looks","Events","Sound","Control","Variables","Lists","My Blocks","Sensing","Board","Game","Operators"]){
+    await page.locator("#categories button").filter({hasText:category}).click();
+    assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>0);
+  }
+  assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>=20);
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Sound lab"}).click();
+  await saved();
+  await click("run");
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(), /1\.5f/);
+  assert.match(await $("#cpp").textContent(), /play\(vars\[0\]/);
+  await click("stop");
+  await click("new");
+  await page.locator("#content button").filter({hasText:"Blink"}).click();
+  await saved();
   // A fake serial port and drive exercise the upload UI without USB hardware.
   if (process.argv[2] === "bundle") {
     await page.addInitScript(() => {

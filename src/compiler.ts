@@ -56,7 +56,7 @@ function handler([head,...body]:Instruction[],variables:string[]) {
       let line:string;
       switch(op){
         case "if":case "branch":
-          return space+"if ("+x()+") {\n"+lines(b,space+"  ")+space+"}"+
+          return space+"if "+(a?.[0]==="compare"&&a[3]?x():"("+x()+")")+" {\n"+lines(b,space+"  ")+space+"}"+
             (op==="branch"?" else {\n"+lines(d,space+"  ")+space+"}":"")+"\n";
         case "repeat":{
           const n="n"+serial++;
