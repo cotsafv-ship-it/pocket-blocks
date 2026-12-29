@@ -127,6 +127,22 @@ const theme = B.Theme.defineTheme("pocket", {
     scrollbarOpacity: 0.45,
   },
 });
+// The outer socket of a nested expression is very close to its first
+// operand in Zelos. Don't eject the whole expression while filling it.
+// Drag the expression out explicitly to replace it.
+class PocketChecker extends B.ConnectionChecker {
+  override doDragChecks(...args:Parameters<B.ConnectionChecker["doDragChecks"]>) {
+    if(!super.doDragChecks(...args))return false;
+    for(const connection of [args[0],args[1]]){
+      if(connection.type!==B.ConnectionType.INPUT_VALUE)continue;
+      const existing=connection.targetBlock();
+      if(existing&&!existing.isShadow()&&existing.inputList.some(i=>i.connection))return false;
+    }
+    return true;
+  }
+}
+B.registry.register(B.registry.Type.CONNECTION_CHECKER,"pocket",PocketChecker);
+
 // Zelos normally snaps by the left connection point. A long variable can
 // cover a literal while its connection is still outside the snap radius.
 function dropOnLiteral(ws:B.WorkspaceSvg,block:B.BlockSvg) {
@@ -153,6 +169,7 @@ function scale() {
 export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void, declare:(kind:"variables"|"lists",name:string)=>void) {
   const ws = B.inject(host, {
     toolbox:toolbox("Start"),
+    plugins:{connectionChecker:"pocket"},
     theme,
     renderer: "zelos",
     sounds: false,

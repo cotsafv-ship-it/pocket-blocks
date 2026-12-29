@@ -105,3 +105,33 @@ test("bounded custom blocks on the board cannot inject code or amplify work unch
   assert.throws(()=>compile(project(stack([["start"],["repeat",16,[call]]]),
     stack([["define",name],["repeat",16,[["add",1],["add",1]]]]))),/oversized/);
 });
+
+test("clones receive their sprite's events and have independent motion",()=>{
+  const game=project(stack([["start"],["clone","myself"]]),
+    stack([["cloneStart"],["setx",1]]),
+    stack([["tick"],["changex",1]]),
+    stack([["receive","go"],["changex",10]]),
+    stack([["press","A"],["broadcast","go"]],"Star"));
+  const m=new Machine(game);
+  m.step(new Set(["A"]));
+  assert.deepEqual([m.pilot.x,m.clones[0].x,m.star.x],[71,12,60]);
+});
+
+test("list selectors accept variable indices and comparison respects text and numbers",()=>{
+  const m=new Machine(project(stack([["start"],["assign","index",["text","last"]],
+    ["append","Apple","bag"],["insert","4",["variable","index"],"bag"],
+    ["set",["plus",["item",["variable","index"],"bag"],2]],
+    ["if",["includes","bag","apple"],[["score",1]]],
+    ["delete",["variable","index"],"bag"]])));
+  assert.equal(m.counter,6);
+  assert.equal(m.score,1);
+  assert.deepEqual(m.lists.get("bag"),["Apple"]);
+});
+
+test("exits can run even while touching another sprite",()=>{
+  const m=new Machine(project(stack([["start"],["place","Pilot",0,0],["place","Star",0,0],["drift","Pilot",-1,0]]),
+    stack([["miss","Pilot","left","always"],["add",1]]),
+    stack([["miss","Pilot","left","unless touching"],["add",2]])));
+  tick(m);
+  assert.equal(m.counter,1);
+});
