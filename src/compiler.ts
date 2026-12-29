@@ -75,7 +75,7 @@ export function makeCompiler() {
     const art = game.art.map(rows=>"{" + rows.join(",") + "}").join(", ");
     const sketch = "// Pocket Blocks | Seeed XIAO RP2040 | Arduino-Pico\n" +
       "#include <Arduino.h>\n#include <initializer_list>\n" +
-      (handheld ? "#include <Wire.h>\n" : "") +
+      (handheld ? "#include <hardware/i2c.h>\n#include <hardware/gpio.h>\n" : "") +
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art[2][8] = {" + art + "};\n" +
       runtime.replace("  // EVENTS",events);

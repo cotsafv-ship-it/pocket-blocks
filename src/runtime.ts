@@ -49,13 +49,14 @@ struct Pocket {
   bool oled=false;
   const uint8_t pins[7]={26,27,28,29,0,1,2};
   bool send(uint8_t mode,const uint8_t *data,size_t n) {
-    Wire.beginTransmission(0x3c);
-    Wire.write(mode);
-    Wire.write(data,n);
-    return Wire.endTransmission()==0;
+    uint8_t packet[33];
+    if(n>32) return false;
+    packet[0]=mode; memcpy(packet+1,data,n);
+    return i2c_write_timeout_us(i2c1,0x3c,packet,n+1,false,2000)==int(n+1);
   }
   void startDisplay() {
-    Wire.setSDA(6); Wire.setSCL(7); Wire.begin(); Wire.setClock(400000);
+    i2c_init(i2c1,400000);
+    for(int pin : {6,7}) { gpio_set_function(pin,GPIO_FUNC_I2C); gpio_pull_up(pin); }
     const uint8_t init[]={0xae,0xd5,0x80,0xa8,63,0xd3,0,0x40,0x8d,0x14,0x20,0,
       0xa1,0xc8,0xda,0x12,0x81,0x7f,0xd9,0xf1,0xdb,0x40,0xa4,0xa6,0xaf};
     oled=send(0,init,sizeof init);

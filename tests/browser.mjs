@@ -122,6 +122,24 @@ try {
   await page.waitForFunction(
     () => document.querySelector("#name").value === "Test flight",
   );
+  await click("new");
+  await page.getByText("Blink", {exact:false}).first().click();
+  await saved();
+  assert.match(await $("#rgb").getAttribute("title"),/red/);
+  await click("run");
+  await page.waitForFunction(()=>document.querySelector("#rgb").title.includes("blue"));
+  await click("stop");
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(), /counter == 2/);
+  const exported = page.waitForEvent("download");
+  await click("ino");
+  const sketch = await readFile(await (await exported).path(), "utf8");
+  assert.match(sketch,/void onStart/);
+  assert.match(sketch,/#define PB_HANDHELD 0/);
+  await page.reload();
+  await saved();
+  await click("chipTab");
+  assert.match(await $("#cpp").textContent(),/frame % 15/);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",

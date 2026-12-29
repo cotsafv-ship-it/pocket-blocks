@@ -21,14 +21,36 @@ export function inspect(uf2, elf) {
   const u32 = n => e.getUint32(n,true), u16 = n => e.getUint16(n,true);
   if(e.byteLength<52 || u32(0)!==0x464c457f || u16(4)!==257 || u16(18)!==40 ||
      u16(46)!==40 || u32(32)+40*u16(48)>e.byteLength) throw Error("Invalid ARM ELF");
+  const strings=u16(50);
+  if (strings>=u16(48)) throw Error("Invalid ELF section table");
+  const names=u32(32)+40*strings;
+  function sectionName(offset) {
+    if (!strings) return "";
+    let name="";
+    for(let i=offset;i<u32(names+20) && name.length<64;++i) {
+      const ch=e.getUint8(u32(names+16)+i);
+      if(!ch) break;
+      name+=String.fromCharCode(ch);
+    }
+    return name;
+  }
   let bytes=0, code=false;
+  const usage=[];
   for(let i=0;i<u16(48);++i) {
     const p=u32(32)+40*i, addr=u32(p+12), size=u32(p+20);
     if (!(u32(p+8)&2) || !size) continue;
-    if (addr>=ram && addr+size<=ram+264*1024) bytes+=size;
+    if (addr>=ram && addr+size<=ram+264*1024) {
+      const name=sectionName(u32(p));
+      usage.push(name+" "+size+" @ "+addr.toString(16)+" type "+u32(p+4));
+      // The Pico SDK reserves the unused RAM tail as a dynamic heap.
+      // Exclude only that linker reservation, never .bss or other NOLOAD data.
+      if (name===".heap" && u32(p+4)===8) continue;
+      bytes+=size;
+    }
     else if (addr>=flash && addr+size<=flash+limits.flash) code=true;
     else throw Error("ELF section outside XIAO memory budget");
   }
-  if(!code || !bytes || bytes>limits.ram) throw Error("Missing or oversized static RAM allocation");
+  if (typeof process!=="undefined" && process.env.CI) console.log("RAM sections",usage);
+  if(!code || !bytes || bytes>limits.ram) throw Error("Invalid static memory allocation ("+bytes+" bytes of RAM)");
   return {flash:pages*256, ram:bytes};
 }
