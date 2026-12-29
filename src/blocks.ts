@@ -338,8 +338,11 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     const m=ws.getMetrics();
     const first=chain(item.code);
     if(!first)return;
-    const b=B.serialization.blocks.append({...first,x:Math.round((m.viewLeft+m.viewWidth/2)/ws.scale),
-      y:Math.round((m.viewTop+100)/ws.scale),data:item.note},ws);
+    const existing=ws.getTopBlocks(false).map(top=>top.getRelativeToSurfaceXY());
+    const x=Math.round((m.viewLeft+m.viewWidth/2)/ws.scale);
+    let y=Math.round((m.viewTop+100)/ws.scale);
+    while(existing.some(p=>Math.abs(p.x-x)<32&&Math.abs(p.y-y)<36))y+=60;
+    const b=B.serialization.blocks.append({...first,x,y,data:item.note},ws);
     if(b instanceof B.BlockSvg)b.select();
   }
   el("copyStack").onclick=()=>{const item=script();if(item){clipboard=item;notice("Script copied. Choose Paste script in Tools.");}};

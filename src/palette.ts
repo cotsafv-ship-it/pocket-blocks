@@ -2,9 +2,9 @@ import {specs,spec,event,output,type Op} from "./model.ts";
 
 export const modes=["Starter","Standard","Advanced"] as const;
 export type Mode=typeof modes[number];
-export const quick:Op[]=["start","tick","steer","press","move","tone","set","plus","branch"];
+export const quick:Op[]=["start","tick","steer","press","move","tone","assign","plus","branch"];
 const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","bounce","x","y","say","scene","hide","reveal",
-  "silence","repeat","if","touching","pressed","random","gt","eq","variable","assign","increment","score","life","end"]);
+  "silence","repeat","if","touching","pressed","random","gt","eq","variable","changey","increment","score","life","end"]);
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={

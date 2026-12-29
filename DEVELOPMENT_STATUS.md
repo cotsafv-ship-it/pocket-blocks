@@ -29,3 +29,9 @@ Next implement direct stage editing and test the tool actions in Chromium. This 
 ## Phase 2 · Direct placement
 
 Added pointer selection and dragging in Ready, a starting pose inspector, script-value reset, fullscreen and matching generated C++ startup. Validated optional fields preserve the v1 default. Local 46-test suite including the updated host replay passed. Fixed a Blockly SVG typing error detected by the first strict build. Added Chrome interaction tests for touch, drag, history, filters, comments and script tools. Browser verification and ARM build pending on this revision.
+
+## Phase 2 · Editor verification
+
+[Run 52599792329](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52599792329) passed 46 tests, the strict build, bundled and standalone Chrome checks including touch selection, drag, pose, reset and script tools, four ARM examples and loopback checks. The Firefly Pass build used 80,128 bytes of flash payload and 14,588 bytes of static RAM.
+
+This revision adds a fifth ARM fixture using pose edits, input guidance, block contrast, teacher-friendly errors, an independent touch build from blank and comment persistence checks. Moved game-specific hints into example project data. 47 local tests passed. Verify CI and review screenshots before handoff. Physical device and classroom checks remain open.

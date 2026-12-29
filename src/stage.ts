@@ -27,7 +27,7 @@ function showFields(){
   fields.disabled=!ready;
   fields.hidden=!ready;
   el("poseHelp").textContent=ready?
-    "Drag a sprite here or edit its values. Only changed fields override the flag blocks at launch.":
+    "Drag a sprite on the screen or change a value below. Changes apply after the flag blocks run.":
     "Press Stop to edit. Movements during play stay in the game.";
   const a=preview?.sprites[index];
   if(!a||!ready)return;

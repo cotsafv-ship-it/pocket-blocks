@@ -103,13 +103,7 @@ export function preview(next: Game, run = state === "Running") {
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
     "Packed framebuffer and sprite bitmaps only. Excludes firmware and game state.";
-  el("hint").textContent = game.hint || (game.stacks.some(s=>s.code.some(i=>i[0]==="beep"))
-    ? "Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute."
-    : game.stacks.some(s=>s.code.some(i=>i[0]==="led"))
-    ? "Watch the RGB light above the screen. Try changing the colour or the frame interval."
-    : !game.names && game.stacks.some((s) => s.code[0][0] === "miss")
-    ? "Catch the stars before you lose all three lives. Use Z and X to dash."
-    : "Snap a movement block under “every frame”, then press Run.");
+  el("hint").textContent = game.hint || "Snap a movement block under “every frame”, then press Run.";
   restart(run);
 }
 export function pause() {

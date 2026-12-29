@@ -24,16 +24,16 @@ export const buttons = [
 export type Button = (typeof buttons)[number];
 export const colors = {
   Events: "#e8a509",
-  Motion: "#4486ec",
-  Looks: "#9058e9",
-  Game: "#008d78",
-  Sound: "#c955c5",
+  Motion: "#2763bd",
+  Looks: "#7440c6",
+  Game: "#007866",
+  Sound: "#a7389d",
   Control: "#f69c12",
-  Sensing: "#37a5ca",
-  Operators: "#43ae51",
-  Variables: "#ed8015",
-  Lists: "#e26729",
-  "My Blocks": "#e75571",
+  Sensing: "#007598",
+  Operators: "#227d3c",
+  Variables: "#ad5004",
+  Lists: "#ac4009",
+  "My Blocks": "#bd2e53",
   Board: "#137c99",
 };
 // [category, block text, arguments, shape, native support]. Numbers and
@@ -281,7 +281,7 @@ export function nativeInfo(game:Game) {
   return [...variables];
 }
 export const soundLesson=():Game=>({
-  ...starter(false),stacks:[
+  ...starter(false),hint:"Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute.",stacks:[
     {x:34,y:30,code:[["start"],["assign","Hz",["times",220,1.5]],["volumeTo",45],["led","cyan"],["beep",["variable","Hz"],0.25]]},
     {x:34,y:390,code:[["press","A"],["beep",["variable","Hz"],0.25]]},
     {x:34,y:580,code:[["press","B"],["beep",["divide",["variable","Hz"],2],0.5]]}
@@ -289,6 +289,7 @@ export const soundLesson=():Game=>({
 });
 export const lightLesson = (): Game => ({
   ...starter(false),
+  hint:"Watch the RGB light above the screen. Try changing the colour or the frame interval.",
   stacks: [
     { x: 36, y: 38, code: [["start"], ["led","red"]] },
     { x: 36, y: 215, code: [["every", 15], ["add", 1],
@@ -375,7 +376,7 @@ export function starter(demo: boolean): Game {
     version: 1,
     profile: "mono128",
     art: [[...artLibrary.Ship], [...artLibrary.Star]],
-    ...(!demo ? {names:["Sprite 1","Sprite 2"]}:{}),
+    ...(demo?{hint:"Catch the stars before you lose all three lives. Use Z and X to dash."}:{names:["Sprite 1","Sprite 2"]}),
     stacks,
   };
 }
@@ -418,7 +419,8 @@ export function decode(input: unknown): Game {
     if(++count>profile.maxBlocks)throw Error("This project exceeds 512 blocks. Undo or split it into smaller games.");
     if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0]))throw Error("Unknown block. Check the file or try a newer editor.");
     const op=raw[0] as Op, [,,slots,shape]=spec(op);
-    if(raw.length!==slots.length+1)return fail();
+    const label=spec(op)[1].replace(/%\d/g,"…");
+    if(raw.length!==slots.length+1)throw Error("Missing or extra inputs in “"+label+"”. Try exporting again from the original project.");
     if(Array.isArray(kind)){
       const flexibleInput=flexible(op)&&kind.includes("Flexible");
       if(!output(op)||(!kind.includes(shape)&&!flexibleInput))return fail();
@@ -433,15 +435,18 @@ export function decode(input: unknown): Game {
       } else if(slot==="?" || slot==="~") {
         if(value!==null) check(value,depth+1,checks(op,slot)??"value");
       } else if(nameField(slot)) {
-        if(typeof value!=="string" || value.length>48 || !value.trim()) fail();
+        if(typeof value!=="string" || value.length>48 || !value.trim())
+          throw Error("Give “"+label+"” a name from 1 to 48 letters.");
       } else if(Array.isArray(value)) {
         check(value,depth+1,checks(op,slot)??"value");
       } else if(typeof value==="string" && (op==="call"||op==="assign"||compares(op))) {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
-        if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max)) fail();
-        if((op==="every"||op==="repeat")&&!Number.isInteger(value)) fail();
+        if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max))
+          throw Error("In “"+label+"”, change "+value+" to a number from "+slot.min+" to "+slot.max+".");
+        if((op==="every"||op==="repeat")&&!Number.isInteger(value))
+          throw Error("“"+label+"” counts whole steps. Try "+Math.round(value)+".");
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }

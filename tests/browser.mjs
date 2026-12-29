@@ -57,7 +57,15 @@ try {
   await saved();
   assert.equal(await $("#name").inputValue(), "Star Catcher");
   assert.equal(await $("#levelMode").inputValue(),"Starter");
-  await page.screenshot({path:"dist/Starter.png"});
+  const screenshot=async name=>{
+    await page.setViewportSize({width:1610,height:1050});
+    await $("#simTab").scrollIntoViewIfNeeded();
+    await page.waitForTimeout(200);
+    await page.screenshot({path:"dist/"+name+".png"});
+    await page.setViewportSize({width:1366,height:820});
+    await page.waitForTimeout(200);
+  };
+  await screenshot("Starter");
   const display=await $("#screen").boundingBox();
   const touchAt=async(x,y)=>page.touchscreen.tap(display.x+x*display.width/128,display.y+y*display.height/64);
   await touchAt(38,16);
@@ -75,7 +83,7 @@ try {
   await $("#pose-vx").fill("2");
   await click("poseApply");
   await saved();
-  await page.screenshot({path:"dist/Stage.png"});
+  await screenshot("Stage");
   await page.reload();
   await saved();
   assert.deepEqual(await pilot(),moved);
@@ -184,6 +192,7 @@ try {
   const file = await (await download).path();
   const data = JSON.parse(await readFile(file, "utf8"));
   assert.equal(data.art[0][0], 193);
+  assert.equal(data.stacks[1].note,"Move with arrows");
   assert.deepEqual(data.stacks[1].code, [["tick"], ["steer", "D-pad", 5]]);
   await click("files");
   await page.getByText("Star Catcher", { exact: false }).last().click();
@@ -383,6 +392,42 @@ try {
     stacks[0].code[1][1]=762;
     assert.deepEqual(program(await downloadProject()),program({stacks}));
   }
+  // A second student path uses Chromium's touch input to build from blank.
+  await click("new");
+  await page.getByText("Blank project",{exact:false}).click();
+  await $("#levelMode").selectOption("Starter");
+  await $("#categories [data-group=Start]").tap();
+  await page.waitForTimeout(300);
+  const touch=await page.context().newCDPSession(page);
+  const sendTouch=(type,x,y)=>touch.send("Input.dispatchTouchEvent",{
+    type,touchPoints:type==="touchEnd"?[]:[{x,y,id:1}]});
+  const startTouch=await source.boundingBox(),endTouch=await every.boundingBox();
+  const fromX=startTouch.x+18,fromY=startTouch.y+15;
+  const toX=endTouch.x+18,toY=endTouch.y+endTouch.height+10;
+  await sendTouch("touchStart",fromX,fromY);
+  for(let i=1;i<=30;i++){
+    await sendTouch("touchMove",fromX+(toX-fromX)*i/30,fromY+(toY-fromY)*i/30);
+    await page.waitForTimeout(12);
+  }
+  await page.waitForTimeout(150);
+  await sendTouch("touchEnd");
+  await touch.detach();
+  await page.waitForTimeout(250);
+  assert.match(await every.textContent(),/D-pad/);
+  await $("#run").tap();
+  await $("[data-key=Right]").tap();
+  await page.waitForFunction(()=>parseInt(document.querySelector("#screen").dataset.pilot)>60);
+  await click("stop");
+  assert.deepEqual(await pilot(),[60,28]);
+  await $("#organise summary").click();
+  await $("#snapGrid").check();
+  await click("tidy");
+  await page.waitForTimeout(250);
+  const tidyGame=await downloadProject();
+  assert.deepEqual(tidyGame.stacks.map(item=>item.code),[[["start"],["place","Pilot",60,28]],[["tick"],["steer","D-pad",2]]]);
+  await action("resetZoom");
+  await $("#levelMode").selectOption("Advanced");
+  console.log("PASS: built movement by touch, ran with virtual keys, tidied and exported");
   // Import a project above the old limit, edit it, switch sprites, undo and
   // redo, then overflow the document by one definition and recover.
   const limitStacks=Array.from({length:8},(_,i)=>({

@@ -823,3 +823,9 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #simView.enlarged #device {max-width:min(76vh,92vw)}
 #simView.enlarged .row {color:var(--text)}
 #simView.enlarged .info,#simView.enlarged .sensorOptions {display:none}
+#log {white-space:pre-wrap;overflow-wrap:anywhere;max-height:14rem;overflow:auto;font-size:12px}
+#notice {overflow-wrap:anywhere}
+#diagnostic summary {cursor:pointer}
+/* The bright yellow hats and control blocks need dark ink on both themes. */
+.blocklyDraggable:has(> .blocklyPath:is([fill="#e8a509" i],[fill="#f69c12" i])) > .blocklyText,
+.blocklyDraggable:has(> .blocklyPath:is([fill="#e8a509" i],[fill="#f69c12" i])) > g:not(.blocklyDraggable) .blocklyText {fill:#211a09!important}

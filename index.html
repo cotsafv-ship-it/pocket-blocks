@@ -231,6 +231,7 @@
             <button id="flash" disabled data-icon="chip">Select port &amp; upload</button>
           </div>
           <p id="report" role="status"></p>
+          <details id="diagnostic" hidden><summary>Technical details</summary><pre id="log"></pre></details>
           <details><summary>First upload or recovery</summary>
             <p>Back up your board first. Flashing replaces the running firmware, including MicroPython, and can overwrite files.</p>
             <p>Build and download the UF2. Hold BOOT while plugging in the XIAO, then copy the file to RPI-RP2. The board restarts. For later uploads, connect only this board and choose its serial port.</p>

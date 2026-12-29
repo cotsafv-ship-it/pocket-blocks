@@ -86,7 +86,11 @@ export class Machine {
     for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
     this.dispatch("start");
-    for(const {actor,...values} of game.starts??[])Object.assign(this.byId.get(actor)!,values);
+    for(const {actor,...values} of game.starts??[]){
+      const sprite=this.byId.get(actor)!;
+      Object.assign(sprite,values);
+      sprite.vx=finite(sprite.vx);sprite.vy=finite(sprite.vy);sprite.angle=finite(sprite.angle);
+    }
     this.bounds();
   }
   private roll(n:number) {

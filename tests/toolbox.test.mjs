@@ -49,3 +49,8 @@ test("pose edits override only specified fields after the flag, survive restart 
     assert.throws(()=>makeCompiler()({...g,starts}));
   }
 });
+test("invalid input guidance identifies the block and offers a repair",()=>{
+  const invalid=line=>decode({...starter(false),stacks:[{x:0,y:0,code:[["start"],line]}]});
+  assert.throws(()=>invalid(["steer","D-pad",10]),/move.*speed.*1 to 8/);
+  assert.throws(()=>invalid(["repeat",2.4,[]]),/repeat.*whole steps.*2/);
+});

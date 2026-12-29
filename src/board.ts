@@ -24,7 +24,9 @@ el("simTab").onclick=()=>view(false);
 el("chipTab").onclick=()=>view(true);
 el("run").addEventListener("click",()=>view(false));
 
-function status(message:string, error=false) {
+function status(message:string, error=false,details="") {
+  const log=el<HTMLDetailsElement>("diagnostic");
+  log.hidden=!details;log.open=false;el("log").textContent=details.slice(0,16384);
   el("report").textContent=message;
   el("report").dataset.error=String(error);
 }
@@ -53,9 +55,10 @@ export function updateBoard(input:Game) {
     else status(key ? "Ready to build. Usage is measured after linking."
       : "Sketch export works offline. For builds and USB upload, start npm run studio and open the local URL.");
   } catch(err) {
-    el("cpp").textContent="Board build unavailable. See the message below.";
-    el("cpp").textContent=(err as Error).message;
-    status("Resolve these blocks before building. You can still run simulator-only projects.",true);
+    const reason=(err as Error).message;
+    el("cpp").textContent=reason;
+    const first=reason.split("\n");
+    status((first[0]==="Simulator only"?first[1]:first[0])+" You can keep editing and playing here.",true);
   }
   controls();
 }
@@ -134,7 +137,10 @@ async function run(action:"compile"|"flash"|"binary") {
         : "Previous build copied. Rebuild for your latest edits.");
     }
   } catch(err) {
-    status((err as Error).message || "Connection interrupted. Try the BOOT recovery steps.",true);
+    const failure=action==="compile"?"The board build failed. Check that the local studio and Arduino tools are installed, then build again.":
+      action==="binary"?"The UF2 download failed. Rebuild the project before downloading.":
+      "Upload stopped. Check the selected XIAO and USB cable. See First upload or recovery below.";
+    status(failure,true,(err as Error).message);
   } finally { busy=false; controls(); }
 }
 for(const name of ["compile","binary","flash"] as const)
