@@ -211,6 +211,64 @@ try {
     await $("#hardware").selectOption("kit");
     assert.equal(await $("#flash").isDisabled(),true);
   }
+  // Exercise real Zelos connections and the exported AST, not just the engine.
+  await click("simTab");
+  await click("files");
+  const fixture={...data,name:"Socket test",stacks:[
+    {x:40,y:40,code:[["start"],["assign","speed",6],["set",["plus",31,1]],["call","jump",42]]},
+    {x:40,y:400,code:[["define","jump"],["score",["argument"]]]}
+  ]};
+  await $("#import").setInputFiles({name:"socket.pocket",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(fixture))});
+  await page.waitForFunction(()=>document.querySelector("#name").value==="Socket test");
+  const category=name=>page.locator("#categories button").filter({hasText:name}).click();
+  await category("Variables");
+  page.once("dialog",d=>d.accept("height"));
+  await click("makeData");
+  await category("Operators");
+  await category("Variables");
+  const names=$(".blocklyFlyout .blocklyDraggable");
+  assert.ok(await names.filter({hasText:"height"}).count());
+  const dragVariable=async number=>{
+    const src=names.filter({hasText:/^speed$/}).first();
+    const shadow=top.locator("text").filter({hasText:new RegExp("^"+number+"$")}).first();
+    await src.waitFor({state:"visible"});
+    await shadow.waitFor({state:"visible"});
+    await page.waitForTimeout(250);
+    const from=await src.boundingBox(), to=await shadow.boundingBox();
+    const x=from.x+8,y=from.y+from.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    await page.mouse.move(x+22,y,{steps:5});
+    await page.waitForTimeout(100);
+    await page.mouse.move(to.x+to.width/2,to.y+to.height/2,{steps:35});
+    await page.waitForTimeout(160);
+    await page.mouse.up();
+    await page.waitForTimeout(250);
+    await shadow.waitFor({state:"detached"});
+  };
+  await dragVariable(31);
+  await dragVariable(42);
+  await click("save");
+  await saved();
+  await page.reload();
+  await saved();
+  assert.match(await $("#rgb").getAttribute("title"),/Counter 7/);
+  assert.equal(await $("#screen").getAttribute("data-score"),"6");
+  await category("Variables");
+  assert.ok(await names.filter({hasText:"height"}).count());
+  await click("sprites");
+  page.once("dialog",d=>d.accept("Gem"));
+  await click("addSprite");
+  assert.equal(await $("#actor").inputValue(),"2");
+  await click("blocks");
+  await category("Events");
+  await $("#actor").selectOption("0");
+  const saveSocket=page.waitForEvent("download");
+  await click("export");
+  const result=JSON.parse(await readFile(await (await saveSocket).path(),"utf8"));
+  assert.deepEqual(result.stacks[0].code.slice(2),[["set",["plus",["variable","speed"],1]],["call","jump",["variable","speed"]]]);
+  assert.equal(result.names[2],"Gem");
+  assert.equal(result.stacks[2].actor,"Sprite3");
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",
