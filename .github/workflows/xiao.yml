@@ -1,0 +1,50 @@
+name: Pocket Blocks checks
+on:
+  push:
+    branches: [feature/xiao-rp2040, main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  studio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - run: npm run test:browser && node tests/browser.mjs bundle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocketBlocks
+          path: dist/PocketBlocks.html
+  board:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: arduino/setup-arduino-cli@v2
+        if: hashFiles('hardware/build.mjs') != ''
+      - if: hashFiles('hardware/build.mjs') != ''
+        run: |
+          arduino-cli config init
+          arduino-cli config add board_manager.additional_urls https://github.com/earlephilhower/arduino-pico/releases/download/global/package_rp2040_index.json
+          arduino-cli core update-index
+          arduino-cli core install rp2040:rp2040
+          node hardware/build.mjs
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('hardware/build.mjs') != ''
+        with:
+          name: XIAO-examples
+          path: dist/*.uf2
