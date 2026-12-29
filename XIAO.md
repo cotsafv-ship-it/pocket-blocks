@@ -2,7 +2,7 @@
 
 ## First lesson
 
-1. In GitHub Actions, open **Pocket Blocks checks** on the feature branch and download **PocketBlocks**. Extract the whole archive. Open **dist/PocketBlocks.html** for offline simulation and C++ export. The separate **XIAO-examples** archive contains precompiled Blink and StarCatcher UF2 files.
+1. In GitHub Actions, open **Pocket Blocks checks** on the feature branch and download **PocketBlocks**. Extract the whole archive. Open **dist/PocketBlocks.html** for offline simulation and C++ export. The separate **XIAO-examples** archive contains precompiled Blink, StarCatcher, SoundLab, FireflyPass and StartingPose UF2 files.
 2. Choose **New → Blink** and **Run**. The tiny RGB light changes every 15 frames, or half a second. Change 15 to 30, predict what will happen, then run the project again.
 3. Open **XIAO · C++**. The preview shows just event handlers. **Sketch** downloads a full Arduino-Pico sketch. A build or flash is never triggered by dragging a block.
 4. To try the board without installing any tools, use the precompiled **Blink.uf2** and follow First install below. For custom builds, use the helper.
@@ -17,7 +17,7 @@ arduino-cli core update-index
 arduino-cli core install rp2040:rp2040@6.5.0
 ```
 
-From the extracted **PocketBlocks** artifact, run `node hardware/studio.mjs`. No npm install is needed in the extracted archive. From the **source checkout** instead, run `npm install` followed by `npm run studio`. Use `npm run build:board` to recreate both UF2 examples from source.
+From the extracted **PocketBlocks** artifact, run `node hardware/studio.mjs`. No npm install is needed in the extracted archive. From the **source checkout** instead, run `npm install` followed by `npm run studio`. Use `npm run build:board` to recreate all five UF2 examples from source.
 
 Open http://127.0.0.1:8787 in desktop Chrome or Edge. Leave the terminal open. Use Export and Import to move projects between file, dev and helper origins. Choose hardware, then **Build UF2**. The helper accepts validated cartridges on loopback and re-generates C++ itself. It has no endpoint for compiling arbitrary C++ or uploading an arbitrary file. It keeps one successful build in memory. Rebuild after edits or switching projects. The build only needs the local toolchain after setup.
 

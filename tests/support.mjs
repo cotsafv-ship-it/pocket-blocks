@@ -1,7 +1,9 @@
+import {matching,modes} from "../src/palette.ts";
 import {catalogue} from "./catalogue.mjs";
 import {spec} from "../src/model.ts";
 
 export function supportMatrix(){
+  const choices=modes.map(mode=>({mode,ops:new Set(matching(mode,false))}));
   const rows=catalogue.map(({op,native})=>{
     const [group,label]=spec(op);
     const caveats={
@@ -16,7 +18,7 @@ export function supportMatrix(){
     };
     const note=caveats[op]??(group==="Lists"?"128 items":group==="My Blocks"?"Depth 8":
       !native?"Simulator only":"See budgets");
-    return "| "+[op,group,label.replace(/%\d/g,"…"),op==="compare"?"Load":"Yes","Yes",
+    return "| "+[op,group,label.replace(/%\d/g,"…"),choices.find(c=>c.ops.has(op))?.mode??"Load","Yes",
       native?"C++":"No","Default","Round trip","No",note].join(" | ")+" |";
   });
   return [
@@ -24,9 +26,11 @@ export function supportMatrix(){
     "Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.",
     "The catalogue has "+rows.length+" entries including legacy import. "+catalogue.filter(c=>c.native).length+" have a native default.",
     "",
+    "The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. "+choices.map(c=>c.mode+" "+c.ops.size).join(" · ")+".",
+    "",
     "Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.",
     "",
-    "C++ means the default program has a host syntax test. Browser-only nested expressions, string assignments, pan, missing definitions, recursion and over-budget programs block firmware export. ARM builds exercise four examples. No physical device verification is recorded.",
+    "C++ means the default program has a host syntax test. Browser-only nested expressions, string assignments, pan, missing definitions, recursion and over-budget programs block firmware export. ARM builds exercise five examples. No physical device verification is recorded.",
     "",
     "## Budgets", "",
     "The editor supports 512 nodes per project, 12 levels, up to eight sprites and two MiB imports. The board accepts 384 expanded operations across all scripts including both branches and expanded procedure calls. Its variable bank holds 16 numbers. See HARDWARE.md and TESTING.md.",

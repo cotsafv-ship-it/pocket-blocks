@@ -35,3 +35,11 @@ Added pointer selection and dragging in Ready, a starting pose inspector, script
 [Run 52599792329](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52599792329) passed 46 tests, the strict build, bundled and standalone Chrome checks including touch selection, drag, pose, reset and script tools, four ARM examples and loopback checks. The Firefly Pass build used 80,128 bytes of flash payload and 14,588 bytes of static RAM.
 
 This revision adds a fifth ARM fixture using pose edits, input guidance, block contrast, teacher-friendly errors, an independent touch build from blank and comment persistence checks. Moved game-specific hints into example project data. 47 local tests passed. Verify CI and review screenshots before handoff. Physical device and classroom checks remain open.
+
+## Phase 2 · Review handoff
+
+[Run 52600408594](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52600408594) passed a clean install, 47 tests, strict TypeScript, Vite, standalone HTML, both desktop Chrome runs, host C++ replays, five RP2040 builds and the local UF2 helper. The independent movement builds worked with mouse and emulated touch. Stage.png is a screenshot from that run. The 167 catalogue round trips include one import-only comparison. The XIAO compiler accepts 90 native defaults. All measurements and limitations are in HARDWARE.md.
+
+This handoff adds the first toolbox level for every operation to the generated matrix. The 47 tests passed locally after regeneration. Check CI again before merge. No device was flashed. Physical controls, display timing, physical touchscreens, screen reader support and classroom use remain unverified.
+
+Review PR 4 first, then PR 5. The latter targets feature/engine-reliability. Preserve its commits when merging or rebase the second PR onto main. Continue with the first sprite lifecycle and reference migration PR from ROADMAP.md after the editor review. No optional tutor work has begun.

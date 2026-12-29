@@ -20,6 +20,12 @@ Baseline main 9649b53 includes the offline studio, v1 cartridges, XIAO code gene
 
 Each phase gets its own PRs. A completed feature must have editor access, persistence, safe undo where applicable, validation, tests, documentation and an explicit device status. New project fields must be optional with a tested default, or versioned with migration. Keep the board at a 30 tick target until measured.
 
+## Review checkpoints
+
+- [PR 4](https://github.com/cotsafv-ship-it/pocket-blocks/pull/4) covers Phase 1. The release checks passed for the first 42 tests, desktop Chrome, the standalone file, native replays and four ARM examples.
+- [PR 5](https://github.com/cotsafv-ship-it/pocket-blocks/pull/5) stacks Phase 2 on Phase 1. The studio now has three filtered palettes, direct placement, script tools and clearer diagnostics. The 47-test suite and the fifth ARM fixture passed. Chromium built a movement game from blank with both mouse and emulated touch.
+- Next split Phase 3 into sprite lifecycle and reference migration first, then art dimensions and drawing tools, then animation and collision editing. Begin with duplicate, delete, reorder and undo tests for an imported multi-sprite game. Keep the slot aliases during migration. Bench and classroom verification remain open.
+
 ## Remaining audit findings
 
 - Scope is currently project-wide for variables and lists. Custom blocks use a single argument and return to the caller on completion. Multi-input and reporter functions require an explicit scope design.

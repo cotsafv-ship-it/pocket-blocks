@@ -12,3 +12,19 @@ Use [XIAO.md](XIAO.md) for setup, wiring, upload and recovery. This phase leaves
 ## Physical release gate
 
 Verify the exact board revision and pin table in XIAO.md. With a backed-up test unit and explicit consent, test BOOT recovery, RGB, all seven switches, piezo volume, OLED orientation, repeated restarts and transfer failures. Measure frame and transfer times under load, including worst cases. Record board revision, wiring, firmware commit, instruments, sample size and results. No physical verification has been performed in this work.
+
+## Editor compatibility
+
+The XIAO filter uses native support from the shared catalogue. Some choices depend on the value type or dropdown setting. The complete project check still runs before sketch export and upload. The bare-board profile has no handheld display or input hardware.
+
+StartingPose exercises the six startup fields using the same generated code as the studio. The position, speed, heading and visibility values become typed assignments on the existing sprite bodies. Script comments, artwork names, palette preferences and drag state are omitted from the firmware.
+
+The [Phase 2 ARM job](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52600408594) used Arduino-Pico 6.5.0. These figures are checked build outputs in bytes.
+
+| Fixture | Flash payload | Static RAM |
+|---|---:|---:|
+| Blink | 72,704 | 13,332 |
+| SoundLab | 79,616 | 14,396 |
+| StarCatcher | 79,616 | 14,396 |
+| FireflyPass | 80,128 | 14,588 |
+| StartingPose | 78,336 | 14,396 |

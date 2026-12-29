@@ -22,3 +22,11 @@ Use the setup in XIAO.md and run `node hardware/build.mjs` and `node tests/helpe
 - tests/replay.test.mjs compares four games for 960 ticks. tests/firefly.test.mjs compares 1,860 frames and tests 50 additional seeded input schedules.
 - tests/scratch.test.mjs checks migration from v1 event forms, clone inheritance, scopes, list indices and custom call limits.
 - tests/browser.mjs requires real input. A successful round trip alone does not prove every interactive combination or physical timing.
+
+## Editor gates
+
+- tests/toolbox.test.mjs checks level membership, searches, corrupt preferences, native eligibility, bounded annotations, pose validation, restarts, generated C++ and numeric input guidance.
+- The Chrome fixture uses a disposable profile. It taps two sprites, drags the first, changes speed, reloads, clears the overrides, undoes and redoes, and toggles fullscreen. It checks comments after a file export, favourites, recent operations, copy and paste, and toolbox filtering.
+- A second movement build dispatches Chromium touch input to the flyout and workspace. It tests the virtual pad, tidy, reset zoom and project export. Touch emulation does not establish behaviour on a particular tablet.
+- The workflow saves Starter.png and Stage.png alongside the offline build. Use them to review the stage and toolbox at a 1610 × 1050 viewport. The normal interaction viewport is 1366 × 820.
+- The host replay exercises sparse pose metadata. The fifth ARM build compiles the generated pose function and a bouncing sprite. No USB device is needed for the suite.

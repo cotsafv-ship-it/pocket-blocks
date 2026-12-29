@@ -2,6 +2,15 @@
 
 Make a tiny monochrome game in a browser. Draw up to eight characters, snap together Blockly instructions and play with a virtual handheld. Start with a blank project or remix the editable games **Firefly Pass** and **Star Catcher**.
 
+## Choose your toolbox
+
+Start with **Starter** for 35 blocks. Use **Standard** for more motion, variables, lists and messages. Choose **Advanced** for custom blocks, clones and board controls. Existing scripts keep working when a category is hidden. **XIAO only** filters by native block support. The compiler still checks the inputs and the whole program.
+
+- Press **/** to find a block. Click a category to leave search. Select a block on the canvas and click **☆** to keep it in **Favourites**.
+- Use **Tools** to copy or duplicate a script, comment on it, tidy stacks, snap to the grid or reset zoom. Click the script to read its comment. Loose stacks with dashed outlines need an event before they run.
+- Press **Stop** and drag a visible sprite on the handheld. **Starting pose** changes position, direction, speed or visibility after the flag blocks run. **Use script values** clears those changes. **Undo** also works across sprite switches.
+- See the [block matrix](BLOCK_SUPPORT.md), [workshop guide](EDUCATION.md) and [roadmap](ROADMAP.md).
+
 ## Firefly Pass
 
 Choose **New → Firefly Pass → Run**. Tap **Z** or the handheld **A** button to lift Pip. Aim for the middle of the gap. Let Pip dip just below the centre before tapping again. One tap gives one lift. When a gate scrolls off the left side, you earn a point and the next gate speeds up. **Menu** or **Run** restarts after a crash.
@@ -11,6 +20,8 @@ Choose **New → Firefly Pass → Run**. Tap **Z** or the handheld **A** button 
 All 44 blocks are on Pip's canvas. Use **Fit** to locate the stacks and zoom in to edit. [Open the cartridge](examples/firefly.pocket) or use **Projects → Import** in a studio build that includes the tile block.
 
 ### Build it in stages
+
+Choose **Advanced** to see every block used in this game.
 
 1. **Fly.** In a blank project, place Pip at (24, 28). Make variables `flying` and `fall speed`. Under **when A pressed** set them to 1 and −2 respectively. Under **every frame**, put an **if** with the orange `flying` reporter as its condition. Inside it, change `fall speed` by 0.1875 and change y by `fall speed`. Negative y moves up. Test this part before adding obstacles.
 2. **Draw a gate.** Rename the second sprite Canopy and add a third called Reeds. Remove Reeds' automatic placement stack and return to Pip. Under the flag, use **Looks → tile** to extend Canopy to the top and Reeds to the bottom. The whole repeated strip counts for collisions.
@@ -46,6 +57,8 @@ Browser data belongs to the current origin and profile. Clearing site data, swit
 
 ## Variables and sprite scripts
 
+Use **Advanced** to follow all four steps.
+
 1. Choose **Variables → Make a variable** and enter `speed`. Drag **set speed to** under the flag and set its value to 3.
 2. Drag **change x by** under **every frame**. Place **+** in the number slot. Drag the orange **speed** reporter over the first number, then set the second number to 1. The sprite should move four pixels each frame.
 3. Under **My Blocks**, make a block called `jump`. Attach **change y by** to its definition and use **input** for the amount. Put **run jump with** under a button event. Drag **speed** or a nested expression into its input. Reopen the category to see calls for your definitions.
@@ -68,4 +81,4 @@ The build checks strict TypeScript, creates a static site in dist and emits a st
 
 ## Scope
 
-The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. For hardware builds the linked program and UF2 are checked separately. Physical transfer and display timing still require bench testing. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](CONTRIBUTING.md).
+The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. For hardware builds the linked program and UF2 are checked separately. Physical transfer and display timing still require bench testing. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](ROADMAP.md).

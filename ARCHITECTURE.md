@@ -34,7 +34,7 @@ The target is an RP2040 with 264 KiB SRAM, 2 MiB flash, seven inputs, a piezo an
 
 The same validated Game feeds Machine and makeCompiler. Nested instruction arrays add a bounded repeat, an if/else statement, number and Boolean inputs. Existing v1 projects import without migration. Older editors reject unfamiliar operations. Incomplete conditions evaluate to false. The board accepts up to 16 numeric variables and nonrecursive numeric and condition custom blocks. The compiler checks expanded work, emits numbered methods and omits user-defined names. Simulator-only blocks are rejected for board export. Every compiler instance keeps only the current event stacks keyed by instruction content, owner, variable order and procedure signatures, so canvas coordinates do not affect generated statements. Project names never become source.
 
-See [XIAO.md](XIAO.md) for the build and reset model. This is full firmware replacement. It does not install a bytecode interpreter or an atomic game slot. The generated sketch uses fixed game state and ordinary C++ control flow. The hosted checks compile a host replay against Machine, compile both ARM examples, test browser interactions and exercise a mocked upload. Actual board I/O still requires testing.
+See [XIAO.md](XIAO.md) for the build and reset model. This is full firmware replacement. It does not install a bytecode interpreter or an atomic game slot. The generated sketch uses fixed game state and ordinary C++ control flow. The hosted checks compile a host replay against Machine, compile five ARM examples, test browser interactions and exercise a mocked upload. Actual board I/O still requires testing.
 
 ## Phase 1 decisions
 
@@ -43,3 +43,11 @@ One unexpanded pass through 512 statements fits well inside the simulator's 1,50
 history.ts replaces only the selected actor's stack positions and bounds undo to 80 snapshots or two million UTF-16 code units plus one current snapshot. Names, art and scripts move together. IndexedDB only stores validated source, never runtime state or undo history.
 
 Motion resolves before contacts. An event on a participating sprite fires once for each matching instance, including clones. An unrelated observer receives one pair notification. A contact snapshot survives mutations by earlier handlers. Removed clones never receive further events. An unfinished receiver is shared by overlapping broadcasts. A waiting caller joins it unless this would create a wait cycle.
+
+## Phase 2 editor data
+
+palette.ts filters the registry by level, native default, group and search. The visible toolbox has no authority over parsing or execution. Mode, filter, grid, 12 recent operations and favourites use browser preferences. They never enter shared project files. Script copy uses an internal clipboard scoped to the open project.
+
+The optional v1 stack note is a plain-text script comment of at most 512 characters. The optional starts array stores one partial record per edited sprite ID. It can supply x, y, vx, vy, angle and visible. Files without these fields retain their original behaviour. Older editors can drop the optional fields when saving, so use this version for round trips.
+
+stage.ts allows selection and pose edits in Ready. Dragging preserves the grab offset, clamps to the resized bounds and commits once on release. A cancelled gesture reverts the preview. The simulator and generated C++ apply overrides to original sprites after synchronous flag handlers and before the initial clamp. Code that resumes later or changes a value on the next frame still takes effect. Selecting Use script values removes all overrides for that sprite. Clones, runtime movement, board inputs and play progress stay out of the saved source.

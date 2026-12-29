@@ -1,5 +1,12 @@
 # Changes
 
+## Phase 2 · Beginner editor
+
+- Starter, Standard and Advanced views, independent XIAO filter, search, favourites and recent operations.
+- Category icons, contextual help, connection and loose-stack feedback, script comments, internal clipboard, duplicate, tidy, snap and zoom reset.
+- Fullscreen simulator and Ready-mode selection and dragging with a starting pose form, undo and generated startup code.
+- Compatibility checks and expandable build diagnostics. Example hints travel with their cartridge.
+
 ## Phase 1 · Reliability
 
 - Clone-aware snapshot contacts, cancellation, per-instance exits, size-aware screen limits and edge sensing.
