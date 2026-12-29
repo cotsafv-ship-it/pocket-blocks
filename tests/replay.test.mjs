@@ -19,6 +19,11 @@ test("native and simulator state match for 960 ticks", t => {
   const extra=starter(false);
   extra.stacks.push({x:0,y:0,code:[["held","Menu"],["repeat",3,[["add",-2]]],
     ["branch",["pressed","Up"],[["scatter","Pilot","anywhere"]],[["move","Pilot",1,-1]]]]});
+  // Two seeded draws in function arguments must be bound left to right
+  // on both GCC and Clang. Swapping x and y must read the old pair.
+  extra.stacks.push({x:90,y:20,code:[["every",5],
+    ["place","Star",["random",0,120],["random",0,56]],
+    ["goXY",["y"],["x"]],["move","Pilot",1,["x"]]]});
   const tag=JSON.parse(readFileSync(new URL("../examples/tag.pocket",import.meta.url)));
   tag.stacks.push(
     {x:10,y:10,actor:"Sprite3",code:[["define","bump"],["callBool","check",["gt",["argument"],1]]]},

@@ -13,3 +13,9 @@ Next milestone covers document budgets, native diagnostics and project integrity
 41 local tests passed. Browser validation accepts 512 nodes with a 12-level expression bound and the compiler independently enforces expanded work. History snapshots preserve dispatch order, art and declarations across sprite switches. Added warnings, shared upload and import size cap, precise unsupported input locations and deterministic C++ operand ordering.
 
 Next check the full document browser test, ARM build, matrix and documentation. Browser and board verification for this milestone is pending. No physical hardware was used.
+
+## Phase 1 · Release checks and matrix
+
+[CI run 52597958510](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52597958510) passed clean installation, 41 tests, strict build, both Chrome runs, full-document recovery, four ARM builds and loopback UF2 validation. Firefly Pass uses 80,128 bytes of firmware payload and 14,588 bytes of static RAM. No board was flashed. Physical timing and classroom tests remain open.
+
+The matrix drift test and expanded native replay now pass locally (42 tests). CI repeats on this commit. See ROADMAP.md for deferred scope. Start Phase 2 in a separate PR based on feature/engine-reliability. Keep the same baseline games and browser checks.

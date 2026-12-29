@@ -286,7 +286,7 @@ function restore(redo:boolean){
   if(!current)return;
   synchronize();
   if(!previous){
-    if(!redo){selectActor(actor);updateBoard(current);preview(current);}
+    if(!redo){selectActor(actor);updateBoard(current);preview(current);void persist();}
     return;
   }
   const target=history.restore(current,actor,redo);
