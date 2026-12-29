@@ -1,24 +1,36 @@
 # Pocket Blocks
 
-Pocket Blocks is a planned browser editor and programmable handheld for STEM workshops. Students will assemble a console, build their own 2D games and take the console home. They should be able to keep editing and uploading games for free, without an AI subscription.
+Make a tiny monochrome game in a browser. Draw two characters, snap together Blockly instructions and play with a virtual handheld. Phase 1 includes a blank project and **Star Catcher**, an editable game about piloting a ship through a star shower.
 
-## First playable demo
+## Run the studio
 
-1. Describe a game in plain language, such as “Catch falling stars with a basket.”
-2. Generate a playable project and inspect its logic in blocks or text.
-3. Change how fast the stars fall and test the change in the browser simulator.
-4. Save the project locally, reopen it and upload it over USB-C.
-5. Play on the handheld and check that movement, scoring and the edited speed match the simulator.
+Use Node 22.18+ and npm. From the repository root run
 
-The example is a test case. Students should be able to start from a blank project and invent their own rules.
+```sh
+npm install
+npm run dev
+```
 
-## Prototype work
+Open the local URL Vite prints. A laptop with Chrome or Edge is recommended. No account, subscription, device or API key is required.
 
-| Area | First task |
-| --- | --- |
-| Editor | Connect input, movement and collision blocks to a live preview. |
-| Runtime and firmware | Run the same game logic in the simulator and on the board. |
-| Hardware | Test a display, D-pad, action buttons and buzzer before designing the KiCad PCB. |
-| AI integration | Generate editable projects that students can continue working on with AI turned off. |
+- **Play** — Click Run. Move with the arrow keys or the virtual D-pad. Z and X press A and B, which dash left and right in Star Catcher. Catch a star for one point. Miss three and the game ends. Click Run again to restart. Audio starts muted.
+- **Build** — Choose New → Blank project. Open Sprites and choose a Pilot or draw one. In Blocks, drag the blue “move Pilot D-pad speed 2” under “every frame” until it snaps. Press Run and try moving. Click the number to change speed. Editing a running project restarts it.
+- **Experiment** — Add a “when A pressed” event and connect “send Pilot to anywhere”. Press Z to teleport. For a second actor use “put Star at” under the starting event. Drag the canvas to pan, use the fit button to find distant stacks, and press Delete to remove a selected block.
+- **Keep your work** — Rename the project in the header. Save and autosave write to IndexedDB. Reload to resume the last saved project, or use Projects to switch. New → Duplicate makes an independent copy. Use Export for a portable .pocket file. Projects → Import opens it as a new project.
 
-The RP2040 is a candidate. Display type, battery design and final board cost are still open. The manufacturing target is S$10–15 per unit.
+Browser data belongs to the current origin and profile. Clearing site data, switching ports or moving an offline file may interrupt access. Export backups before a workshop ends. Avoid editing one project in multiple tabs.
+
+## Build and check
+
+```sh
+npm test
+npm run build
+npm run test:browser
+node tests/browser.mjs bundle
+```
+
+The build checks strict TypeScript, creates a static site in dist and emits a standalone dist/PocketBlocks.html. Open the standalone file in Chrome for offline use. The browser tests require desktop Chrome installed locally and use an isolated headless profile. The second browser command serves built resources through a test route. Pass a development URL to tests/browser.mjs to target Vite. For a future Pages deployment use the build command above and dist as output.
+
+## Scope
+
+The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. Text, AI, maps, animation, firmware and USB transfer are future work. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](CONTRIBUTING.md).

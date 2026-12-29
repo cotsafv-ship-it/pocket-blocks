@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pocket Blocks • Game Studio</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <svg viewBox="0 0 32 32" width="36" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#6648ee" />
+          <path
+            fill="white"
+            d="M8 7h4v4h8V7h4v4h-2v2h4v4h2v6h-4v-4h-2v5h-4v-3h-4v3h-4v-5H8v4H4v-6h2v-4h4v-2H8z"
+          />
+          <path fill="#6648ee" d="M11 14h3v3h-3zm7 0h3v3h-3z" /></svg
+        >Pocket<span>Blocks</span>
+      </div>
+      <button id="files" title="My projects" data-icon="folder">
+        Projects
+      </button>
+      <button id="new" data-icon="plus">New</button>
+      <div class="name">
+        <input id="name" aria-label="Project name" maxlength="42" /><label
+          for="name"
+          data-icon="pen"
+        ></label>
+      </div>
+      <div class="spacer"></div>
+      <small role="status" id="status"></small>
+      <button id="save" data-icon="save">Save</button>
+      <button id="export" title="Export project" data-icon="export"></button>
+      <button id="theme" title="Toggle colour theme" data-icon="moon"></button>
+      <button id="help" title="Studio guide" data-icon="help"></button>
+    </header>
+    <main>
+      <section class="editor">
+        <nav>
+          <button
+            id="palette"
+            title="Toggle block palette"
+            data-icon="panel"
+            aria-pressed="true"
+          ></button>
+          <button id="blocks" class="active" data-icon="blocks">Blocks</button>
+          <button id="sprites" data-icon="art">Sprites</button>
+          <div class="spacer"></div>
+          <button id="undo" data-icon="undo" title="Undo"></button>
+          <button id="redo" data-icon="redo" title="Redo"></button>
+          <i></i>
+          <button id="run" class="primary" data-icon="play">Run</button>
+          <button id="stop" title="Stop and reset" data-icon="stop"></button>
+          <button
+            id="expand"
+            title="Toggle simulator"
+            data-icon="panel"
+          ></button>
+        </nav>
+        <div id="coding">
+          <div id="workspace"></div>
+          <div class="tools">
+            <button id="minus" title="Zoom out" data-icon="minus"></button
+            ><button id="fit" title="Fit all blocks" data-icon="fit"></button
+            ><button id="plus" title="Zoom in" data-icon="plus"></button>
+          </div>
+          <div id="notice" hidden></div>
+        </div>
+        <div id="art" hidden>
+          <div>
+            <h2>Sprite studio</h2>
+            <p>Choose a sprite, then draw on the grid.</p>
+            <div id="actors">
+              <button id="pilot">Pilot</button><button id="star">Star</button>
+            </div>
+            <canvas
+              id="grid"
+              width="320"
+              height="320"
+              aria-label="8 by 8 pixel drawing grid"
+            ></canvas>
+            <div id="paint">
+              <button id="pencil" data-icon="pen">Pencil</button
+              ><button id="erase">Eraser</button
+              ><button id="clear">Clear</button>
+            </div>
+            <h3>Sprite library</h3>
+            <div id="library"></div>
+          </div>
+        </div>
+      </section>
+      <div id="split" title="Drag to resize"></div>
+      <aside>
+        <div class="row">
+          <h2 data-icon="pad">Simulator</h2>
+          <div class="spacer"></div>
+          <span id="state">Ready</span>
+          <button title="Sound on or off" id="sound" data-icon="muted"></button
+          ><button id="pause" title="Pause or resume" data-icon="pause"></button
+          ><button
+            id="restart"
+            title="Restart game"
+            data-icon="restart"
+          ></button>
+        </div>
+        <div id="device">
+          <div class="glass">
+            <div class="screenTop">
+              <b>POCKET</b> <em>•</em> <b>01</b>
+              <div class="spacer"></div>
+              <span>POWER</span><u></u>
+            </div>
+            <canvas
+              id="screen"
+              width="128"
+              height="64"
+              aria-label="Monochrome game display"
+            ></canvas>
+          </div>
+          <div class="controls">
+            <div class="dpad">
+              <button data-key="Up" title="Up">▲</button
+              ><button data-key="Left" title="Left">◀</button>
+              <div></div>
+              <button data-key="Right" title="Right">▶</button
+              ><button data-key="Down" title="Down">▼</button>
+            </div>
+            <div class="menu">
+              <button title="Menu" data-key="Menu"></button>MENU
+            </div>
+            <div class="ab">
+              <button data-key="B">B</button><button data-key="A">A</button>
+            </div>
+          </div>
+          <div class="vents"></div>
+        </div>
+        <div class="info">
+          <div class="row">
+            <strong>Controls</strong>
+            <div class="spacer"></div>
+            <small>Keyboard</small>
+          </div>
+          <div class="row bindings">
+            <span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd> Move</span
+            ><span><kbd>Z</kbd> A</span><span><kbd>X</kbd> B</span
+            ><span><kbd>↵</kbd> Menu</span>
+          </div>
+          <p id="hint"></p>
+        </div>
+        <div class="stats">
+          <span>OLED <b>128 × 64</b></span
+          ><span id="fps"></span><span id="memory"></span>
+        </div>
+      </aside>
+    </main>
+    <dialog id="dialog">
+      <div class="row">
+        <h2 id="title"></h2>
+        <div class="spacer"></div>
+        <button id="close" data-icon="close" title="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <input id="import" type="file" accept=".json,.pocket" hidden />
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
