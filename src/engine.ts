@@ -1,7 +1,7 @@
 import {
   profile,
   type Button,
-  type Game,
+  type Game, type Predicate,
   type Instruction,
   event,
 } from "./model.ts";
@@ -12,6 +12,8 @@ const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
 export class Machine {
   pilot = body(true);
   star = body(false);
+  led: string = "off";
+  counter = 0;
   score = 0;
   lives = 3;
   over = false;
@@ -63,11 +65,32 @@ export class Machine {
       }
     }
   }
+  private test(p: Predicate | null, keys: Set<Button>) {
+    if (!p) return false;
+    if (p[0] === "pressed") return keys.has(p[1]);
+    if (!p[3]) return false;
+    const v = {counter:this.counter, score:this.score, lives:this.lives,
+      "Pilot x":this.pilot.x, "Pilot y":this.pilot.y}[p[3][1]];
+    return p[1] === "=" ? v === p[2] : p[1] === ">" ? v > p[2] : v < p[2];
+  }
   private execute(i: Instruction, keys: Set<Button>) {
     const target = (name: string) => (name === "Star" ? this.star : this.pilot);
     const delta = (a: Button, b: Button) =>
       Number(keys.has(a)) - Number(keys.has(b));
     switch (i[0]) {
+      case "led": this.led = i[1]; break;
+      case "set": this.counter = i[1]; break;
+      case "add": this.counter = Math.min(999, Math.max(-999, this.counter + i[1])); break;
+      case "branch":
+      case "repeat": {
+        const body = i[0] === "branch" ? (this.test(i[1], keys) ? i[2] : i[3]) : i[2];
+        const n = i[0] === "repeat" ? i[1] : 1;
+        for (let j = 0; j < n; j++) for (const child of body) {
+          this.execute(child, keys);
+          if (this.over) return;
+        }
+        break;
+      }
       case "place":
         Object.assign(target(i[1]), { x: i[2], y: i[3], visible: true });
         break;

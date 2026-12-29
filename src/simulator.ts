@@ -25,6 +25,11 @@ let last = 0,
   frames = 0;
 const interval = 1000 / profile.hz;
 function refresh() {
+  const led = el("rgb");
+  const colour = machine.led === "off" ? "#46516c" : machine.led;
+  led.style.background = colour;
+  led.style.boxShadow = machine.led === "off" ? "none" : "0 0 12px 3px " + colour;
+  led.title = "RGB light · " + machine.led + " · Counter " + machine.counter;
   draw(ctx, machine, game.art);
   ctx.canvas.dataset.pilot = machine.pilot.x + "," + machine.pilot.y;
   ctx.canvas.dataset.score = String(machine.score);
@@ -55,7 +60,9 @@ export function preview(next: Game, run = state === "Running") {
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
     "Packed framebuffer and two bitmaps only. Excludes firmware and game state.";
-  el("hint").textContent = game.stacks.some((s) => s.code[0][0] === "miss")
+  el("hint").textContent = game.stacks.some(s=>s.code.some(i=>i[0]==="led"))
+    ? "Watch the RGB light above the screen. Try changing the colour or the frame interval."
+    : game.stacks.some((s) => s.code[0][0] === "miss")
     ? "Catch the stars before you lose all three lives. Use Z and X to dash."
     : "Snap a movement block under “every frame”, then press Run.";
   restart(run);

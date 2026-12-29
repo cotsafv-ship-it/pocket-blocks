@@ -1,7 +1,8 @@
 import "./style.css";
 import { mount, read, load, center } from "./blocks.ts";
 import { setArt, undoArt } from "./art.ts";
-import { decode, starter, event, type Game, type Project } from "./model.ts";
+import { updateBoard } from "./board.ts";
+import { decode, lightLesson, starter, event, type Game, type Project } from "./model.ts";
 import { preview, pause } from "./simulator.ts";
 import { projects, save } from "./storage.ts";
 import { el, notice } from "./ui.ts";
@@ -35,11 +36,20 @@ function synchronize() {
   const stacks = read(ws),
     signature = JSON.stringify(stacks);
   if (signature === previous) return;
+  try {
+    decode({...current, stacks});
+  } catch (err) {
+    updateBoard({...current, stacks});
+    notice((err as Error).message + " Fix or undo the edit. Preview and save use the last valid code.");
+    previous = "";
+    return;
+  }
   previous = signature;
   current.stacks = stacks;
+  updateBoard(current);
   notice(
     stacks.some((s) => !event(s.code[0][0]))
-      ? "Loose blocks need an orange event above them."
+      ? "Loose blocks need a yellow event above them."
       : "",
   );
   preview(current);
@@ -64,14 +74,16 @@ function open(project: Project) {
   current.stacks = read(ws);
   previous = JSON.stringify(current.stacks);
   setArt(current.art, () => {
+    updateBoard({...current, stacks:read(ws)});
     preview(current);
     void persist();
   });
   notice(
     current.stacks.some((s) => !event(s.code[0][0]))
-      ? "Loose blocks need an orange event above them."
+      ? "Loose blocks need a yellow event above them."
       : "",
   );
+  updateBoard(current);
   preview(current, false);
   void persist();
 }
@@ -98,6 +110,12 @@ el("new").onclick = () => {
   choice("Blank project", "Start with a Pilot and two event blocks.", () =>
     create(starter(false), "Untitled"),
   );
+  choice("Blink", "Alternate the XIAO light between red and blue. No wiring needed.", () => {
+    create(lightLesson(), "Blink");
+    el<HTMLSelectElement>("hardware").value = "bare";
+    updateBoard(current);
+    el("simTab").click();
+  });
   choice("Star Catcher", "Catch falling stars with a tiny spaceship.", () =>
     create(starter(true), "Star Catcher"),
   );
@@ -176,7 +194,7 @@ el("export").onclick = () => {
 el("help").onclick = () => {
   modal("Studio guide");
   content.innerHTML =
-    "<h3>Make your character move</h3><ol><li>Choose New → Blank project.</li><li>Open Sprites and select a character or draw one. Return to Blocks.</li><li>Drag the blue “move Pilot D-pad” block under the orange “every frame” block. Wait for the snap highlight, then release.</li><li>Press Run and use the arrow keys. Change the white speed number and try again.</li></ol><h3>Editing tips</h3><p>Drag the dotted canvas to pan. Select a block and press Delete to remove it. Loose blocks stay saved but do not run. Changes restart a running game.</p><p>Projects save in this browser. Export a copy before switching devices or clearing site data.</p><p>Phase 1 supports the simulator. Hardware upload, AI and text editing are planned.</p>";
+    "<h3>Make your character move</h3><ol><li>Choose New → Blank project.</li><li>Open Sprites and select a character or draw one. Return to Blocks.</li><li>Drag the blue “move Pilot D-pad” block under the yellow “every frame” block. Wait for the snap highlight, then release.</li><li>Press Run and use the arrow keys. Change the white speed number and try again.</li></ol><h3>Editing tips</h3><p>Drag the dotted canvas to pan. Select a block and press Delete to remove it. Loose blocks stay saved but do not run. Changes restart a running game.</p><p>Projects save in this browser. Export a copy before switching devices or clearing site data.</p><p>Open XIAO · C++ to see your events as code. Choose New → Blink to try the built-in RGB light. Run the local studio helper for hardware builds.</p>";
 };
 el("sprites").onclick = () => tab(true);
 el("blocks").onclick = () => tab(false);

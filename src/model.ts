@@ -19,11 +19,16 @@ export const buttons = [
 ] as const;
 export type Button = (typeof buttons)[number];
 export const colors = {
-  Events: "#ed8c16",
-  Motion: "#4276ed",
-  Looks: "#9253da",
-  Game: "#039c80",
-  Sound: "#d64988",
+  Events: "#e8a509",
+  Motion: "#4486ec",
+  Looks: "#9058e9",
+  Game: "#008d78",
+  Sound: "#c955c5",
+  Control: "#f69c12",
+  Sensing: "#37a5ca",
+  Operators: "#43ae51",
+  Variables: "#ed8015",
+  Board: "#137c99",
 };
 type Field = readonly string[] | { min: number; max: number; value: number };
 type Spec = {
@@ -34,6 +39,15 @@ type Spec = {
 const num = (value: number, min = -128, max = 128) => ({ min, max, value });
 const targets = ["Pilot", "Star"] as const;
 export const specs = {
+  led: { group: "Board", label: "set RGB light to %1",
+    fields: [["red","green","blue","yellow","cyan","purple","white","off"]] },
+  repeat: { group: "Control", label: "repeat %1", fields: [num(3, 1, 16)] },
+  branch: { group: "Control", label: "if %1 then", fields: [] },
+  pressed: { group: "Sensing", label: "button %1 down?", fields: [buttons] },
+  compare: { group: "Operators", label: "%1 %2 %3", fields: [["<","=",">"], num(5,-999,999)] },
+  read: { group: "Variables", label: "%1", fields: [["counter","score","lives","Pilot x","Pilot y"]] },
+  set: { group: "Variables", label: "set counter to %1", fields: [num(0,-999,999)] },
+  add: { group: "Variables", label: "change counter by %1", fields: [num(1)] },
   start: { group: "Events", label: "when game starts", fields: [] },
   tick: { group: "Events", label: "every frame", fields: [] },
   held: { group: "Events", label: "while %1 held", fields: [buttons] },
@@ -93,9 +107,36 @@ export const specs = {
 export type Op = keyof typeof specs;
 type Value<T> = T extends readonly string[] ? T[number] : number;
 type Params<T> = { -readonly [K in keyof T]: Value<T[K]> };
-export type Instruction = {
+type Simple = {
   [K in Op]: [K, ...Params<(typeof specs)[K]["fields"]>];
-}[Op];
+};
+export type Predicate = Simple["pressed"] |
+  ["compare", "<"|"="|">", number, Simple["read"] | null];
+export type Instruction =
+  | Simple[Exclude<Op, "branch"|"compare"|"repeat">]
+  | Predicate
+  | ["repeat", number, Instruction[]]
+  | ["branch", Predicate | null, Instruction[], Instruction[]];
+export function output(op: Op) {
+  if (op === "pressed" || op === "compare") return "Boolean";
+  if (op === "read") return "Number";
+  return null;
+}
+export function sockets(op: Op) {
+  if (op === "branch") return ["test","yes","no"];
+  if (op === "compare") return ["number"];
+  if (op === "repeat") return ["body"];
+  return [];
+}
+export const lightLesson = (): Game => ({
+  ...starter(false),
+  stacks: [
+    { x: 36, y: 38, code: [["start"], ["led","red"]] },
+    { x: 36, y: 215, code: [["every", 15], ["add", 1],
+      ["branch", ["compare","=",2,["read","counter"]],
+        [["led","red"],["set",0]], [["led","blue"]]]] },
+  ],
+});
 export type Stack = { x: number; y: number; code: Instruction[] };
 export type Game = {
   version: 1;
@@ -181,7 +222,7 @@ function valid(instruction: unknown): instruction is Instruction {
     return false;
   const args: readonly Field[] = specs[instruction[0] as Op].fields;
   return (
-    instruction.length === args.length + 1 &&
+    instruction.length === args.length + 1 + sockets(instruction[0] as Op).length &&
     args.every((f, i) => {
       const v = instruction[i + 1];
       return "min" in f
@@ -212,6 +253,28 @@ export function decode(input: unknown): Game {
   )
     return fail();
   let count = 0;
+  // A separate expanded-work budget prevents nested repeats from
+  // multiplying a tiny project into a long-running frame.
+  let work = 0;
+  function check(line: unknown, depth: number, weight: number, expected: string | null, hat = false): void {
+    if (depth > 8 || ++count > profile.maxBlocks || (work += weight) > 384)
+      throw Error("Use at most 96 blocks, 8 nested levels and 384 expanded operations.");
+    if (!valid(line)) return fail();
+    const op = line[0];
+    if (!hat && (event(op) || output(op) !== expected)) return fail();
+    function body(list: Instruction[], times = 1) {
+      if (!Array.isArray(list)) return fail();
+      for (const child of list) check(child, depth + 1, weight * times, null);
+    }
+    if (line[0] === "repeat") body(line[2], line[1]);
+    if (line[0] === "branch") {
+      if (line[1] !== null) check(line[1], depth + 1, weight, "Boolean");
+      body(line[2]);
+      body(line[3]);
+    }
+    if (line[0] === "compare" && line[3] !== null)
+      check(line[3], depth + 1, weight, "Number");
+  }
   return {
     profile: id,
     version,
@@ -223,10 +286,11 @@ export function decode(input: unknown): Game {
         ![x, y].every((v) => Number.isFinite(v) && Math.abs(v) <= 100000) ||
         !Array.isArray(code) ||
         !code.length ||
-        (count += code.length) > profile.maxBlocks ||
-        !code.every((line, i) => valid(line) && (i === 0 || !event(line[0])))
+        code.length > profile.maxBlocks
       )
         return fail();
+      code.forEach((line, i) => check(line, 0, 1, null, i === 0));
+      if (output(code[0][0]) && code.length > 1) return fail();
       return { x, y, code };
     }),
   };
