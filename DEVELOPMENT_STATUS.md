@@ -53,3 +53,9 @@ Next implement per-sprite variable artwork, frame timing, custom collision boxes
 ## Phase 3 · Art and animation
 
 54 tests passed locally. Added 1–32 px rectangular art, drawing tools, local bitmap import, bounded named frames and animations, synchronized preview timing, animation actions and reporters, completion events, scaled hitboxes and v2 import checks. The earlier lifecycle commit passed both Chrome runs and all five ARM fixtures in run 52602770282. Added a real editor test for the new workflow. Extended sheets, custom boxes and animation blocks are explicitly simulator-only. Verify browser results and screenshots before review.
+
+## Phase 3 · Review handoff
+
+[Run 52603835469](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52603835469) passed 54 tests, strict build, five ARM checks and desktop Chrome in both delivery modes. It verified sprite creation and duplication, protected history, drawing, hitbox, animation, local declarations, reload, export and import. The reviewed screenshot is in docs/SpriteStudio.png.
+
+This revision adds a playable example, a 55th local test, actual PNG import and animated scoring in Chrome, and a sparse v2 board fixture. Await the PR checks for the final revision. No physical board tests. Continue with Phase 4 in a separate branch on top of #6. Preserve legacy motion and keep simulator-only physics explicit.

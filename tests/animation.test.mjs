@@ -84,3 +84,22 @@ test("32-bit art, clipped selection, fill, line, circle, mirrors and rotation",(
   assert.deepEqual([s.width,s.height,s.box],[8,16,{x:0,y:1,w:6,h:4}]);
   assert.ok(pixel(f.rows,8,7,15));
 });
+
+import {readFileSync} from "node:fs";
+test("Night Bloom can be won through button inputs and restarted",()=>{
+  const game=decode(JSON.parse(readFileSync("examples/bloom.pocket","utf8")));
+  const m=new Machine(game);
+  for(let i=0;i<650&&!m.over;i++){
+    const keys=new Set();
+    if(!m.star.playing){
+      if(m.value(["touching","Star"]))keys.add("A");
+      else{
+        if(Math.abs(m.pilot.x-m.star.x)>1)keys.add(m.pilot.x<m.star.x?"Right":"Left");
+        if(Math.abs(m.pilot.y-m.star.y)>1)keys.add(m.pilot.y<m.star.y?"Down":"Up");
+      }
+    }
+    m.step(keys);
+  }
+  assert.equal(m.score,5);assert.ok(m.over);
+  assert.equal(new Machine(game).score,0);
+});

@@ -251,8 +251,8 @@ export class Machine {
     const {left,right,top,bottom}=extent(p);
     return this.mouse.x>=left&&this.mouse.x<right&&this.mouse.y>=top&&this.mouse.y<bottom;
   }
-  underPointer() {
-    return [...this.sprites,...this.clones].filter(a=>a.visible&&this.onMouse(a)).sort((a,b)=>b.layer-a.layer)[0];
+  underPointer(editing=false) {
+    return [...this.sprites,...(editing?[]:this.clones)].filter(a=>a.visible&&this.onMouse(editing?{...a,box:undefined}:a)).sort((a,b)=>b.layer-a.layer)[0];
   }
   // Packed colour samples for the previous frame, populated by the renderer.
   contacts=new Map<Actor,Set<string>>();

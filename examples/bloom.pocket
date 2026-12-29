@@ -1,0 +1,27 @@
+{
+  "version":2,"profile":"mono128","name":"Night Bloom",
+  "hint":"Move with the D-pad. Press A next to a bud to make it bloom. Grow five flowers. Press Menu to play again.",
+  "ids":["Pilot","Star"],"order":["Star","Pilot"],"names":["Moth","Bud"],
+  "art":[[66,165,219,126,60,126,219,36],[0,24,60,24,8,40,24,8]],
+  "sheets":[
+    {"actor":"Pilot","width":12,"height":8,"initial":"beat","box":{"x":2,"y":1,"w":8,"h":6},"clips":[
+      {"name":"Wingbeat","id":"beat","speed":100,"loop":true,"frames":[
+        {"id":"open","name":"Spread","ticks":5,"rows":[1032,2322,3515,2046,1020,2046,1434,264]},
+        {"id":"fold","name":"Fold","ticks":4,"rows":[264,660,1020,504,240,504,408,144]}
+      ]}
+    ]},
+    {"actor":"Star","width":8,"height":8,"clips":[
+      {"id":"flower","name":"Bloom","speed":100,"loop":false,"frames":[
+        {"id":"bud","name":"Bud","ticks":3,"rows":[0,24,60,24,8,40,24,8]},
+        {"id":"growing","name":"Opening","ticks":5,"rows":[36,60,126,60,8,40,24,8]},
+        {"id":"full","name":"Flower","ticks":10,"rows":[24,126,219,126,24,42,28,8]}
+      ]}
+    ]}
+  ],
+  "stacks":[
+    {"x":35,"y":35,"code":[["start"],["scene","Dusk"],["hud","score only"],["place","Pilot",14,25],["place","Star",70,25]]},
+    {"x":35,"y":390,"code":[["tick"],["steer","D-pad",2]]},
+    {"actor":"Star","x":35,"y":35,"code":[["press","A"],["if",["touching","Pilot"],[["animate","flower"]]]]},
+    {"actor":"Star","x":35,"y":300,"code":[["animationEnd"],["score",1],["tone","chirp"],["wearFrame","bud"],["place","Star",["random",10,110],["random",12,54]],["if",["gte",["read","score"],5],[["end"]]]]}
+  ]
+}

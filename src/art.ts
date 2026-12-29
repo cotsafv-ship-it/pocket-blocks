@@ -92,6 +92,7 @@ function update(){
   input("clipSpeed").value=String(clip().speed);input("frameTicks").value=String(frame().ticks);
   input("loopClip").checked=clip().loop;
   input("startClip").checked=sheet.initial===clip().id;
+  button("flattenArt").hidden=!project.sheets?.some(s=>s.actor===sheet.actor);
   button("removeClip").disabled=sheet.clips.length===1;
   button("removeFrame").disabled=clip().frames.length===1;
   button("prevFrame").disabled=fi===0;button("nextFrame").disabled=fi===clip().frames.length-1;
@@ -231,6 +232,15 @@ grid.onpointerup=e=>{
 };
 grid.onlostpointercapture=grid.onpointercancel=e=>{
   if(stroke?.id===e.pointerId){stroke=undefined;draw();}
+};
+button("flattenArt").onclick=()=>{
+  if(!confirm("Keep just this frame at 8 × 8? Other frames and the custom hitbox will be removed. Undo restores them."))return;
+  const {width,height}=sheet,rows=frame().rows.slice(),old=sheet;
+  change(()=>{
+    sheet=sheetFor({...project,sheets:undefined},old.actor,index);
+    fi=ci=0;selection=undefined;
+    applyPicture(rows,width,height);
+  });
 };
 button("resetBox").onclick=()=>change(()=>{delete sheet.box;});
 button("copyPixels").onclick=()=>{

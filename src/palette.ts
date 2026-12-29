@@ -8,6 +8,10 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  animate:"Start the named animation from its first costume. Try it under the flag.",
+  animationEnd:"Runs once after the last frame. Turn Loop off in Sprites.",
+  frameTo:"Count from 1. Try dropping a variable here to choose a frame.",
+  local:"Only this sprite and its own script can see this value. Each clone gets its own copy.",
   start:"Runs once when you press Run. Put a sprite in its starting spot here.",
   tick:"Runs 30 times a second. Try snapping move D-pad below it.",
   steer:"Hold an arrow key to move. Try speed 2 under every frame.",

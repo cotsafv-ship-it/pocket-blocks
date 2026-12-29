@@ -424,6 +424,13 @@ try {
   await click("playClip");
   await page.waitForFunction(()=>document.querySelector("#playClip").textContent==="Play");
   await screenshot("SpriteStudio");
+  const picture=await $("#animPreview").screenshot();
+  await click("clear");
+  await $("#picture").setInputFiles({name:"art.png",mimeType:"image/png",buffer:picture});
+  await page.waitForFunction(()=>{
+    const ctx=document.querySelector("#animPreview").getContext("2d");
+    return ctx.getImageData(0,0,104,104).data.some((v,i)=>i%4===0&&v===24);
+  });
   page.once("dialog",d=>d.accept("Twin"));
   await click("duplicateSprite");
   assert.equal(await $("#actor").inputValue(),"2");
@@ -451,6 +458,17 @@ try {
   await page.waitForFunction(()=>document.querySelector("#name").value==="Costume test");
   assert.deepEqual((await downloadProject()).sheets,animated.sheets);
   console.log("PASS: sprite lifecycle, local declaration, drawing, animation, hitbox, undo and import");
+  await click("new");
+  await $("#content button").filter({hasText:"Night Bloom"}).click();
+  await click("run");
+  await page.keyboard.down("ArrowRight");
+  await page.waitForFunction(()=>parseInt(document.querySelector("#screen").dataset.pilot)>=64);
+  await page.keyboard.up("ArrowRight");
+  await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
+  await click("stop");
+  assert.equal(await $("#screen").getAttribute("data-score"),"0");
+  console.log("PASS: PNG import and animated collection through the public editor");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

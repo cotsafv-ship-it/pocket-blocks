@@ -53,7 +53,7 @@ el("poseClear").onclick=()=>{if(ready)change(index,null);};
 // grabbed by the pointer fixed under the cursor, even on a tiled sprite.
 export function grab(id:number,m:Machine){
   if(!ready)return false;
-  const a=m.underPointer();
+  const a=m.underPointer(true);
   if(a&&m.sprites.includes(a)&&!drag)
     drag={id,actor:a,x:a.x,y:a.y,dx:m.mouse.x-a.x,dy:m.mouse.y-a.y};
   return true;

@@ -29,3 +29,16 @@ Movement, collection, scores, conditions, reaction timing, loops, animation, gra
 - Switch on XIAO only and check a project in the board tab. A filter hides choices. It preserves any unsupported code already in a student's project.
 
 The mode setting belongs to the browser. On shared machines choose the intended level and clear search before the next group arrives. A screen reader and classroom trials with children remain separate checks.
+
+## Make a character blink
+
+1. Choose Standard, then Sprites. Select Cat and duplicate the first frame.
+2. Choose Eraser. Close its eyes in the second frame. Set Ticks to 3. Set the first frame to 30.
+3. Click Play. Predict what happens if Speed changes from 100 to 200. Test your prediction.
+4. Enable Play on Run or snap Play animation under the flag. Try Onion skin to see the previous frame while drawing.
+5. Clear Loop and connect a sound to When my animation ends. Explain why it plays only once.
+6. Use Hitbox to draw a rectangle around the body. Let the whiskers cross another sprite and compare the result with Full hitbox.
+
+Try New → Night Bloom. Open the Bud scripts. Find where the flower awards a point. Change how long it stays open. Ask whether this affects the time until the point appears.
+
+Variables → For this sprite creates a local name. Put different numbers in two sprites' local variables called speed. Use a global score to share their results.

@@ -24,7 +24,8 @@ Each phase gets its own PRs. A completed feature must have editor access, persis
 
 - [PR 4](https://github.com/cotsafv-ship-it/pocket-blocks/pull/4) covers Phase 1. The release checks passed for the first 42 tests, desktop Chrome, the standalone file, native replays and four ARM examples.
 - [PR 5](https://github.com/cotsafv-ship-it/pocket-blocks/pull/5) stacks Phase 2 on Phase 1. The studio now has three filtered palettes, direct placement, script tools and clearer diagnostics. The 47-test suite and the fifth ARM fixture passed. Chromium built a movement game from blank with both mouse and emulated touch.
-- Next split Phase 3 into sprite lifecycle and reference migration first, then art dimensions and drawing tools, then animation and collision editing. Begin with duplicate, delete, reorder and undo tests for an imported multi-sprite game. Keep the slot aliases during migration. Bench and classroom verification remain open.
+- [PR 6](https://github.com/cotsafv-ship-it/pocket-blocks/pull/6) covers Phase 3. The visual editor, bounded v2 assets, animation scheduler and sprite-local state are available in the simulator. Extended assets have explicit device diagnostics.
+- Next implement opt-in movement, collision filtering, one-way surfaces and fast projectiles in Phase 4. Keep v1 stepping and input replays intact. Bench tests and classroom trials remain open.
 
 ## Remaining audit findings
 

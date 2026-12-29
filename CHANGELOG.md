@@ -1,5 +1,11 @@
 # Changes
 
+## Phase 3 · Sprite studio
+
+- Separate stable sprite IDs from draw order. Added duplicate, protected deletion, layer changes, visual selection and local variables.
+- Added 1–32 pixel artwork, painting and selection tools, monochrome image import, animation and costume timelines, preview and custom hitboxes.
+- Added ten operations, the editable Night Bloom example, a v2 migration, import bounds, hardware diagnostics, browser and engine tests.
+
 ## Phase 2 · Beginner editor
 
 - Starter, Standard and Advanced views, independent XIAO filter, search, favourites and recent operations.

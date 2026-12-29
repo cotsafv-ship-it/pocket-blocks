@@ -11,6 +11,14 @@ Start with **Starter** for 35 blocks. Use **Standard** for more motion, variable
 - Press **Stop** and drag a visible sprite on the handheld. **Starting pose** changes position, direction, speed or visibility after the flag blocks run. **Use script values** clears those changes. **Undo** also works across sprite switches.
 - See the [block matrix](BLOCK_SUPPORT.md), [workshop guide](EDUCATION.md) and [roadmap](ROADMAP.md).
 
+## Sprite studio
+
+Open **New → Night Bloom**. Use the D-pad to move the moth to a bud. Press A or Z to bloom. Collect five flowers, then press Menu to replay. This [editable cartridge](examples/bloom.pocket) demonstrates multiple animations, custom boxes and completion events. It runs in the simulator.
+
+Select **Sprites** to edit any frame, draw the hitbox or duplicate a character. Choose **Standard** or **Advanced** to use the animation blocks and sprite-local variables. One tick is 1/30 second. Start with a six-tick frame. See the [classroom exercise](EDUCATION.md) for a first animation.
+
+![Editing costumes and the collision rectangle](docs/SpriteStudio.png)
+
 ## Firefly Pass
 
 Choose **New → Firefly Pass → Run**. Tap **Z** or the handheld **A** button to lift Pip. Aim for the middle of the gap. Let Pip dip just below the centre before tapping again. One tap gives one lift. When a gate scrolls off the left side, you earn a point and the next gate speeds up. **Menu** or **Run** restarts after a crash.

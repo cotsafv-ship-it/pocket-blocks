@@ -1,3 +1,4 @@
+import bloom from "../examples/bloom.pocket?raw";
 import {editable,insertSprite,layers,removeSprite,shiftLayer} from "./sprites.ts";
 import {focusSprite,onPose} from "./stage.ts";
 import firefly from "../examples/firefly.pocket?raw";
@@ -226,6 +227,9 @@ el("new").onclick = () => {
     el<HTMLSelectElement>("hardware").value="kit";
     updateBoard(current);
     el("simTab").click();
+  });
+  choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
+    create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
   choice("Sound lab", "Multiply a decimal to set a frequency. Play with A and B.", () => {
     create(soundLesson(),"Sound lab");

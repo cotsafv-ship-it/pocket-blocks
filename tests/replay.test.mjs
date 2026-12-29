@@ -17,6 +17,7 @@ test("native and simulator state match for 960 ticks", t => {
   const exe=join(dir,process.platform==="win32"?"replay.exe":"replay");
   const compile=makeCompiler();
   const extra=starter(false);
+  extra.version=2;extra.ids=["Pilot","Star"];extra.order=["Pilot","Star"];
   extra.starts=[{actor:"Pilot",x:43,y:26,vx:1,angle:-45},{actor:"Star",visible:true,y:10,vy:2}];
   extra.stacks.push({x:0,y:0,code:[["held","Menu"],["repeat",3,[["add",-2]]],
     ["branch",["pressed","Up"],[["scatter","Pilot","anywhere"]],[["move","Pilot",1,-1]]]]});
