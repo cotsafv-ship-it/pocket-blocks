@@ -31,6 +31,14 @@ try {
       });
     });
   }
+  await page.addInitScript(()=>{
+    window.played=[];
+    const start=OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start=function(...args){
+      window.played.push(this.frequency.value);
+      return start.apply(this,args);
+    };
+  });
   await page.goto(
     process.argv[2] === "bundle"
       ? "https://studio.test/"
@@ -156,6 +164,9 @@ try {
   await page.locator("#content button").filter({hasText:"Sound lab"}).click();
   await saved();
   await click("run");
+  await page.waitForFunction(()=>window.played.includes(330));
+  await page.keyboard.press("KeyX");
+  await page.waitForFunction(()=>window.played.includes(165));
   await click("chipTab");
   assert.match(await $("#cpp").textContent(), /1\.5f/);
   assert.match(await $("#cpp").textContent(), /play\(vars\[0\]/);

@@ -1,7 +1,7 @@
 import { Machine, type Cue } from "./engine.ts";
 import { draw } from "./render.ts";
 import { el, icon } from "./ui.ts";
-import { profile, type Game, type Button } from "./model.ts";
+import { profile, type Game, type Instruction, type Button } from "./model.ts";
 const ctx = el<HTMLCanvasElement>("screen").getContext("2d")!;
 const held = new Map<string, Button>(),
   taps = new Set<Button>();
@@ -25,6 +25,15 @@ el("askForm").onsubmit=e=>{
   e.preventDefault();
   machine.answer=answer.value;machine.question=null;answer.value="";refresh();
 };
+export function inspectValue(line:Instruction) {
+  if(!machine)return;
+  const toast=el("result");
+  toast.textContent="= "+String(machine.inspect(line));
+  toast.hidden=false;
+  clearTimeout(resultTimer);
+  resultTimer=window.setTimeout(()=>toast.hidden=true,3500);
+}
+let resultTimer=0;
 function sensors() {
   machine.username=el<HTMLInputElement>("nickname").value||"Student";
   machine.loudness=Number(el<HTMLInputElement>("level").value);
@@ -75,7 +84,8 @@ function restart(run: boolean) {
   if (!game) return;
   stopVoices();
   if(run) enableAudio();
-  machine = new Machine(game);
+  machine = new Machine(game,{username:el<HTMLInputElement>("nickname").value||"Student",
+    loudness:Number(el<HTMLInputElement>("level").value)});
   sensors();
   if(run) playCues();
   change(machine.over ? "Game over" : run ? "Running" : "Ready");

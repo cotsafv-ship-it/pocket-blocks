@@ -89,7 +89,7 @@ const theme = B.Theme.defineTheme("pocket", {
 function scale() {
   return innerWidth >= 1390 ? 0.73 : innerWidth >= 1250 ? 0.66 : 0.61;
 }
-export function mount(host: HTMLElement, onEdit: () => void) {
+export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void) {
   const ws = B.inject(host, {
     toolbox:toolbox("Start"),
     theme,
@@ -113,6 +113,11 @@ export function mount(host: HTMLElement, onEdit: () => void) {
   });
   new ResizeObserver(() => B.svgResize(ws)).observe(host);
   ws.addChangeListener((e) => {
+    if(e.type===B.Events.CLICK && "blockId" in e && typeof e.blockId==="string"){
+      const b=ws.getBlockById(e.blockId);
+      if(b && !b.isShadow() && b.outputConnection && b.type.startsWith(prefix))
+        inspect(instruction(b));
+    }
     if (
       !e.isUiEvent &&
       e.type !== B.Events.FINISHED_LOADING &&

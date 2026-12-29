@@ -6,6 +6,7 @@ struct Pocket {
   int score=0, lives=3, scene=0, cue=0, light=0;
   float counter=0, heading=90, volume=100, pitch=0, vars[16]={};
   uint32_t timerStart=0, durationMs=100;
+  float cueVolume=100;
   static constexpr double rad=3.141592653589793/180.0;
   float bound(float v,float lo,float hi) { return v<lo?lo:v>hi?hi:v; }
   float safe(double v) { return !isfinite(v)?0:(v>1e9?1e9:v< -1e9?-1e9:v); }
@@ -35,7 +36,8 @@ struct Pocket {
     if(pilot.y<=0||pilot.y>=56){pilot.vy=-pilot.vy;heading=wrap(180-heading);}
   }
   void play(float hz,float seconds) {
-    cue=volume>0?int(bound(roundf(hz*powf(2,pitch/120)),30,8000)):-1;
+    cueVolume=volume;
+    cue=volume>0?int(bound(roundf(hz*powf(2,pitch/120)),100,8000)):-1;
     durationMs=uint32_t(bound(seconds,0.01f,5)*1000+0.5f);
   }
   bool hud=false, over=false;
@@ -80,7 +82,11 @@ struct Pocket {
 
 #if PB_HANDHELD
   uint8_t pixels[1024]={};
-  bool oled=false;
+  bool oled=false, playing=false;
+  uint32_t stopAt=0;
+  void stopSound() {
+    if(playing) { digitalWrite(3,LOW); playing=false; }
+  }
   const uint8_t pins[7]={26,27,28,29,0,1,2};
   bool send(uint8_t mode,const uint8_t *data,size_t n) {
     uint8_t packet[33];
@@ -150,8 +156,13 @@ struct Pocket {
   void display() {
     digitalWrite(17,!(light&1)); digitalWrite(16,!(light&2)); digitalWrite(25,!(light&4));
 #if PB_HANDHELD
-    if(cue<0) noTone(3);
-    else if(cue>0) tone(3,cue,durationMs);
+    if(cue<0) stopSound();
+    if(cue>0) {
+      analogWriteFreq(cue);
+      analogWriteRange(1000);
+      analogWrite(3,int(bound(cueVolume*5,1,500)));
+      playing=true; stopAt=millis()+durationMs;
+    }
     draw();
 #endif
   }
@@ -166,6 +177,9 @@ struct Pocket {
   }
   uint32_t nextFrame=0, lastReport=0;
   void poll() {
+#if PB_HANDHELD
+    if(playing && int32_t(millis()-stopAt)>=0) stopSound();
+#endif
     uint32_t now=micros();
     if(Serial && uint32_t(now-lastReport)>=350000 && Serial.availableForWrite()>=34) {
       lastReport=now;

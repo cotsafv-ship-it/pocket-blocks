@@ -32,7 +32,8 @@ export class Machine {
   private stopped=false;
   private active?:Job;
   senseColour=false;
-  constructor(game:Game) {
+  constructor(game:Game,inputs?:{username:string;loudness:number}) {
+    if(inputs){this.username=inputs.username;this.loudness=inputs.loudness;}
     for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
     this.dispatch("start");
@@ -57,6 +58,11 @@ export class Machine {
     return name==="random position"?{x:this.roll(121),y:this.roll(57)}:this.target(name);
   }
   get timer() {return finite((this.frame-this.timerStart)/30);}
+  inspect(line:Instruction) {
+    const seed=this.seed;
+    try {return this.value(line);}
+    finally {this.seed=seed;}
+  }
   // Values are evaluated left to right. Only arithmetic is rounded to float32.
   value(v:unknown,c:Context={actor:this.pilot,input:"",depth:0}):number|string|boolean {
     if(!Array.isArray(v))return typeof v==="number"?finite(v):typeof v==="string"?v:false;
@@ -89,6 +95,11 @@ export class Machine {
       case "costumeInfo":return a==="name"?costumes[p.costume]:p.costume+1;
       case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
       case "argument":return c.input;
+      case "argumentBool":return c.input==="true";
+      case "inputNumber":return finite(Number(c.input));
+      case "toNumber":return num(a);
+      case "sameText":return str(a).toLowerCase()===str(b).toLowerCase();
+      case "stageInfo":return a==="volume"?this.volume:a==="backdrop name"?this.scene:scenes.indexOf(this.scene)+1;
       case "list":return text(this.list(a).join(" "));
       case "item":return this.list(b)[item(num(a))]??"";
       case "index":return this.list(b).indexOf(str(a))+1;
@@ -193,9 +204,10 @@ export class Machine {
           if(a==="this script"){this.jobs.delete(this.active);return;}
           for(const j of this.jobs)if(j!==this.active&&j.actor===p)this.jobs.delete(j);
           break;
-        case "call":{
-          const fn=this.handlers.find(s=>s[0][0]==="define"&&s[0][1]===a);
-          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:str(b),depth:ctx.depth+1});
+        case "call":case "callBool":case "callSimple":{
+          const type={call:"define",callBool:"defineBool",callSimple:"defineSimple"}[op];
+          const fn=this.handlers.find(s=>s[0][0]===type&&s[0][1]===a);
+          if(fn&&ctx.depth<8)yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':str(b),depth:ctx.depth+1});
           break;
         }
         case "broadcast":case "sendWait":{
@@ -283,7 +295,7 @@ export class Machine {
         case "resetFx":this.pitch=this.pan=0;break;
         case "silence":this.sound="";this.audio=[{stop:true,hz:0,duration:0,volume:0,pan:0,shape:"sine"}];break;
         case "beep":case "tone":case "soundWait":{
-          const hz=clip(Math.round((op==="beep"?num(a):note[a])*2**(this.pitch/120)),8000,30);
+          const hz=clip(Math.round((op==="beep"?num(a):note[a])*2**(this.pitch/120)),8000,100);
           const duration=op==="beep"?clip(num(b),5,0.01):0.1;
           this.sound=op==="beep"?"beep":a;
           if(this.audio.length<32)this.audio.push({hz,duration,pan:this.pan,volume:this.volume,

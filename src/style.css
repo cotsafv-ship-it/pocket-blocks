@@ -746,3 +746,7 @@ dialog::backdrop {
 .sensorOptions summary {cursor:pointer}
 #screen {touch-action:none}
 @media (max-width:950px) { #coding {--rail:74px} #coding.folded {--rail:0px} }
+
+#result {position:absolute;right:16px;top:14px;padding:10px 16px;color:white;
+ background:#293254;border-radius:12px;pointer-events:none;max-width:65%;overflow-wrap:anywhere;
+ font:600 15px/1.4 Consolas,monospace;box-shadow:0 3px 12px #15224620;}

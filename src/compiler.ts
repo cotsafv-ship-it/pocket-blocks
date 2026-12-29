@@ -16,9 +16,17 @@ function handler([head,...body]:Instruction[],variables:string[]) {
     if(value===null)return "false";
     if(typeof value==="number")return literal(value);
     const [op,a,b,d]=value as Instruction;
+    // C++ does not prescribe operand evaluation order. Bind random draws
+    // in the same order as the simulator before combining two expressions.
     const left=()=>cpp(a),right=()=>cpp(b);
+    const pair=(combine:(l:string,r:string)=>string)=>{
+      const l=left(),r=right();
+      return l.includes("pick(")&&r.includes("pick(")
+        ? "([&](){ auto first = "+l+"; auto second = "+r+"; return "+combine("first","second")+"; }())"
+        : combine(l,r);
+    };
     if(Object.hasOwn(infix,op)){
-      const formula="(float("+left()+") "+infix[op]+" float("+right()+"))";
+      const formula=pair((l,r)=>"(float("+l+") "+infix[op]+" float("+r+"))");
       return ["plus","minus","times"].includes(op)?"safe("+formula+")":formula;
     }
     switch(op){
@@ -44,7 +52,7 @@ function handler([head,...body]:Instruction[],variables:string[]) {
       }
       case "divide":case "min":case "max":case "mod":case "pow":case "random":{
         const fn={divide:"quotient",min:"fmin",max:"fmax",mod:"modulo",pow:"pow",random:"pick"}[op];
-        return "safe("+fn+"(double("+left()+"),double("+right()+")))";
+        return pair((l,r)=>"safe("+fn+"(double("+l+"),double("+r+")))");
       }
       default:throw Error("Unsupported native expression "+op);
     }
