@@ -144,3 +144,30 @@ for(const name of ["rooftop","prism"]){
     assert.throws(()=>makeCompiler()(game),/Simulator only/);
   });
 }
+
+test("an off-screen teleport with inward velocity reports the crossed edges",()=>{
+  const m=run(scene(22,18,80,40,"sensor",[["speedX",1],["speedY",-1]],[
+    stack("Pilot",["tick"],["goXY",-10,70]),
+    stack("Pilot",["miss","Pilot","left","always"],["score",1]),
+    stack("Pilot",["miss","Pilot","bottom","always"],["add",1])]));
+  tick(m);
+  assert.deepEqual([m.pilot.x,m.pilot.y,m.score,m.counter],[0,56,1,1]);
+  assert.ok(m.value(["blocked","left"]));
+  assert.ok(m.value(["blocked","floor"]));
+});
+test("resting support is sampled after a moving platform leaves",()=>{
+  const g=scene(20,30,20,38,"platform",[],[stack("Pilot",["press","A"],["jump",4])]);
+  g.stacks[1].code.push(["drift","Star",8,0]);
+  const m=run(g);
+  assert.ok(m.value(["grounded"]));
+  tick(m);
+  assert.equal(m.value(["touching","Star"]),false);
+  assert.equal(m.value(["grounded"]),false);
+  tick(m,1,"A");assert.equal(m.pilot.vy,0);
+});
+test("a fractional ceiling stays in contact across float32 rounding",()=>{
+  const m=run(scene(20,24,20,10.7,"solid",[["speedY",-8]]));
+  tick(m,2);
+  assert.ok(m.value(["blocked","ceiling"]));
+  assert.ok(m.value(["touching","Star"]));
+});
