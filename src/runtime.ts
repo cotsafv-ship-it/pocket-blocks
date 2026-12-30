@@ -73,7 +73,10 @@ const integerMath=String.raw`
   int32_t component(int32_t angle,int32_t distance){
     static const uint16_t wave[]={${quarterWave.join(",")}};
     int a=(angle%360+360)%360;
-    return int32_t(int64_t(distance)*(a>=180?-1:1)*wave[lowerOf(a%180,180-a%180)]/32768);
+    const int32_t scale=wave[lowerOf(a%180,180-a%180)];
+    const int32_t signedDistance=a>=180?-distance:distance;
+    if(distance==1||distance==-1)return scale>=16384?signedDistance:0;
+    return int32_t(int64_t(signedDistance)*scale/32768);
   }
   void advance(Body &actor,int32_t distance){
     shift(actor,component(actor.heading,distance),-component(actor.heading+90,distance));

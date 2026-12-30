@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { starter, lightLesson, soundLesson } from "../src/model.ts";
+import { classroom, starter, lightLesson, soundLesson } from "../src/model.ts";
 import { makeCompiler } from "../src/compiler.ts";
 import { inspect } from "./check.mjs";
 
@@ -42,7 +42,7 @@ if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1]))
   const firefly=JSON.parse(await readFile(new URL("../examples/firefly.pocket",import.meta.url),"utf8"));
   const pose={...starter(false),version:2,ids:["Pilot","Sprite3"],order:["Sprite3","Pilot"],starts:[{actor:"Pilot",x:12,y:24,angle:45,vx:1,vy:-0.5,visible:true}]};
   pose.stacks[1].code.push(["bounce"]);
-  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["SoundLab",soundLesson(),true],["StarCatcher",starter(true),true],["FireflyPass",firefly,true],["StartingPose",pose,true],["BoardCheck",boardCheck,true],["SaveCheck",saveCheck,true]]) {
+  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["SoundLab",soundLesson(),true],["StarCatcher",classroom(true),true],["FireflyPass",firefly,true],["StartingPose",pose,true],["BoardCheck",boardCheck,true],["SaveCheck",saveCheck,true]]) {
     const {uf2,...usage}=await build(game,handheld);
     console.log(name,usage);
     await writeFile("dist/"+name+".uf2",uf2);
