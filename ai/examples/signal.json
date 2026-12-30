@@ -1,0 +1,120 @@
+{
+  "id": "signal",
+  "request": "Start with a red lamp. Turn it green on A and blue on B.",
+  "description": "Map two press events to different RGB states.",
+  "difficulty": "beginner",
+  "categories": [
+    "Board",
+    "Events"
+  ],
+  "tags": [
+    "rgb",
+    "light",
+    "input"
+  ],
+  "requiredOpcodes": [
+    "led",
+    "press",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "led",
+            "red"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "led",
+            "green"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "led",
+            "blue"
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 0,
+      "buttons": [],
+      "expect": {
+        "led": "red"
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "led": "green"
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "led": "blue"
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

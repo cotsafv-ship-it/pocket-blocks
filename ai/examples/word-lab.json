@@ -1,0 +1,115 @@
+{
+  "id": "word-lab",
+  "request": "Join sun and flower and give me a point if it contains flow.",
+  "description": "Store joined text, count its characters and check a substring.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Control",
+    "Events",
+    "Operators",
+    "Variables"
+  ],
+  "tags": [
+    "text",
+    "strings",
+    "contains"
+  ],
+  "requiredOpcodes": [
+    "assign",
+    "contains",
+    "if",
+    "join",
+    "length",
+    "score",
+    "set",
+    "start",
+    "variable"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "assign",
+            "word",
+            [
+              "join",
+              "sun",
+              "flower"
+            ]
+          ],
+          [
+            "set",
+            [
+              "length",
+              [
+                "variable",
+                "word"
+              ]
+            ]
+          ],
+          [
+            "if",
+            [
+              "contains",
+              [
+                "variable",
+                "word"
+              ],
+              "flow"
+            ],
+            [
+              [
+                "score",
+                1
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 0,
+      "buttons": [],
+      "expect": {
+        "counter": 9,
+        "score": 1
+      }
+    }
+  ],
+  "hardware": "simulator",
+  "languageVersion": "1.0.0"
+}

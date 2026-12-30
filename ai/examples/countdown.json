@@ -1,0 +1,167 @@
+{
+  "id": "countdown",
+  "request": "Make a five-second challenge. Each A press scores two points until the timer runs out.",
+  "description": "A frame interval drives a countdown and the final score freezes at game over.",
+  "difficulty": "advanced",
+  "categories": [
+    "Board",
+    "Control",
+    "Events",
+    "Operators",
+    "Variables"
+  ],
+  "tags": [
+    "game",
+    "timer",
+    "challenge",
+    "score"
+  ],
+  "requiredOpcodes": [
+    "add",
+    "end",
+    "eq",
+    "every",
+    "hud",
+    "if",
+    "led",
+    "press",
+    "read",
+    "score",
+    "set",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ],
+          [
+            "set",
+            5
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "score",
+            2
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "every",
+            30
+          ],
+          [
+            "add",
+            -1
+          ],
+          [
+            "if",
+            [
+              "eq",
+              [
+                "read",
+                "counter"
+              ],
+              0
+            ],
+            [
+              [
+                "led",
+                "red"
+              ],
+              [
+                "end"
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 2
+      }
+    },
+    {
+      "ticks": 29,
+      "buttons": [],
+      "expect": {
+        "counter": 4
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 4
+      }
+    },
+    {
+      "ticks": 119,
+      "buttons": [],
+      "expect": {
+        "counter": 0,
+        "over": true,
+        "led": "red",
+        "score": 4
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

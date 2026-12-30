@@ -1,0 +1,131 @@
+{
+  "id": "alarm",
+  "request": "Play a 440 Hz beep on A and half that frequency on B.",
+  "description": "Use a named pitch and integer division for a second cue.",
+  "difficulty": "beginner",
+  "categories": [
+    "Events",
+    "Operators",
+    "Sound",
+    "Variables"
+  ],
+  "tags": [
+    "audio",
+    "frequency",
+    "buzzer"
+  ],
+  "requiredOpcodes": [
+    "assign",
+    "beep",
+    "divide",
+    "press",
+    "start",
+    "variable"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "assign",
+            "pitch",
+            440
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "beep",
+            [
+              "variable",
+              "pitch"
+            ],
+            1
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "beep",
+            [
+              "divide",
+              [
+                "variable",
+                "pitch"
+              ],
+              2
+            ],
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "hz": 440
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "hz": 220
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

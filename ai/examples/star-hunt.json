@@ -1,0 +1,179 @@
+{
+  "id": "star-hunt",
+  "request": "Build a two-star treasure hunt. Steer right to collect the first star, then chase the second.",
+  "description": "A contact awards a point and relocates the target. The second catch ends the game.",
+  "difficulty": "advanced",
+  "categories": [
+    "Board",
+    "Control",
+    "Events",
+    "Motion",
+    "Operators",
+    "Variables"
+  ],
+  "tags": [
+    "game",
+    "collision",
+    "collect",
+    "win"
+  ],
+  "requiredOpcodes": [
+    "branch",
+    "end",
+    "eq",
+    "hit",
+    "hud",
+    "led",
+    "place",
+    "read",
+    "score",
+    "start",
+    "steer",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ],
+          [
+            "place",
+            "Pilot",
+            0,
+            28
+          ],
+          [
+            "place",
+            "Star",
+            12,
+            28
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "steer",
+            "D-pad",
+            2
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "hit",
+            "Pilot",
+            "Star"
+          ],
+          [
+            "score",
+            1
+          ],
+          [
+            "branch",
+            [
+              "eq",
+              [
+                "read",
+                "score"
+              ],
+              2
+            ],
+            [
+              [
+                "led",
+                "green"
+              ],
+              [
+                "end"
+              ]
+            ],
+            [
+              [
+                "place",
+                "Star",
+                24,
+                28
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 2,
+      "buttons": [
+        "Right"
+      ],
+      "expect": {
+        "score": 0
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "Right"
+      ],
+      "expect": {
+        "score": 1,
+        "starX": 24
+      }
+    },
+    {
+      "ticks": 6,
+      "buttons": [
+        "Right"
+      ],
+      "expect": {
+        "score": 2,
+        "over": true
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

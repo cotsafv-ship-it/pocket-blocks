@@ -1,0 +1,126 @@
+{
+  "id": "diagonal",
+  "request": "Move up-right one step per tick at 45 degrees. B should reverse the steps.",
+  "description": "Regression for one-pixel diagonal motion in whole-number projects.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Control",
+    "Events",
+    "Motion",
+    "Sensing"
+  ],
+  "tags": [
+    "regression",
+    "heading",
+    "reverse",
+    "integer"
+  ],
+  "requiredOpcodes": [
+    "branch",
+    "place",
+    "point",
+    "pressed",
+    "start",
+    "steps",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ],
+          [
+            "point",
+            45
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "branch",
+            [
+              "pressed",
+              "B"
+            ],
+            [
+              [
+                "steps",
+                -1
+              ]
+            ],
+            [
+              [
+                "steps",
+                1
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 3,
+      "buttons": [],
+      "expect": {
+        "x": 63,
+        "y": 25
+      }
+    },
+    {
+      "ticks": 3,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "x": 60,
+        "y": 28
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

@@ -1,0 +1,130 @@
+{
+  "id": "inventory",
+  "request": "Collect a key on A and a gem on B. Count everything in my bag.",
+  "description": "Append text to a project list and report its length.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Events",
+    "Lists",
+    "Variables"
+  ],
+  "tags": [
+    "inventory",
+    "lists",
+    "collection"
+  ],
+  "requiredOpcodes": [
+    "append",
+    "count",
+    "press",
+    "set",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "append",
+            "key",
+            "bag"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "append",
+            "gem",
+            "bag"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "set",
+            [
+              "count",
+              "bag"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "counter": 1
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "counter": 2
+      }
+    },
+    {
+      "ticks": 2,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "counter": 2
+      }
+    }
+  ],
+  "hardware": "simulator",
+  "languageVersion": "1.0.0"
+}

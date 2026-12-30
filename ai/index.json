@@ -1,0 +1,614 @@
+[
+  {
+    "id": "alarm",
+    "path": "examples/alarm.json",
+    "request": "Play a 440 Hz beep on A and half that frequency on B.",
+    "description": "Use a named pitch and integer division for a second cue.",
+    "difficulty": "beginner",
+    "categories": [
+      "Events",
+      "Operators",
+      "Sound",
+      "Variables"
+    ],
+    "tags": [
+      "audio",
+      "frequency",
+      "buzzer"
+    ],
+    "requiredOpcodes": [
+      "assign",
+      "beep",
+      "divide",
+      "press",
+      "start",
+      "variable"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "alarm play a 440 hz beep on a and half that frequency on b. use a named pitch and integer division for a second cue. events operators sound variables audio frequency buzzer assign beep divide press start variable"
+  },
+  {
+    "id": "boost",
+    "path": "examples/boost.json",
+    "request": "Give me a reusable boost that triples its input. A uses 2 and B uses 4.",
+    "description": "Call a sprite command with a numeric argument to change x.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Events",
+      "Motion",
+      "My Blocks",
+      "Operators"
+    ],
+    "tags": [
+      "procedure",
+      "argument",
+      "multiply"
+    ],
+    "requiredOpcodes": [
+      "argument",
+      "call",
+      "changex",
+      "define",
+      "place",
+      "press",
+      "start",
+      "times"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "boost give me a reusable boost that triples its input. a uses 2 and b uses 4. call a sprite command with a numeric argument to change x. events motion my blocks operators procedure argument multiply argument call changex define place press start times"
+  },
+  {
+    "id": "catch",
+    "path": "examples/catch.json",
+    "request": "Make a falling star game with horizontal controls and three lives. Catch stars or lose a life.",
+    "description": "A caught star resets above the lane. Moving away lets three stars escape.",
+    "difficulty": "advanced",
+    "categories": [
+      "Events",
+      "Motion",
+      "Variables"
+    ],
+    "tags": [
+      "game",
+      "survival",
+      "miss",
+      "lives",
+      "catch"
+    ],
+    "requiredOpcodes": [
+      "drift",
+      "hit",
+      "hud",
+      "life",
+      "miss",
+      "place",
+      "score",
+      "start",
+      "steer",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "catch make a falling star game with horizontal controls and three lives. catch stars or lose a life. a caught star resets above the lane. moving away lets three stars escape. events motion variables game survival miss lives catch drift hit hud life miss place score start steer tick"
+  },
+  {
+    "id": "clock",
+    "path": "examples/clock.json",
+    "request": "Count one point every second.",
+    "description": "At 30 frames per second the score changes only on multiples of 30.",
+    "difficulty": "beginner",
+    "categories": [
+      "Events",
+      "Variables"
+    ],
+    "tags": [
+      "time",
+      "score",
+      "interval"
+    ],
+    "requiredOpcodes": [
+      "every",
+      "hud",
+      "score",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "clock count one point every second. at 30 frames per second the score changes only on multiples of 30. events variables time score interval every hud score start"
+  },
+  {
+    "id": "combo",
+    "path": "examples/combo.json",
+    "request": "Light up cyan only while A and B are held together.",
+    "description": "Combine two button reporters in a condition with an else path.",
+    "difficulty": "beginner",
+    "categories": [
+      "Board",
+      "Control",
+      "Events",
+      "Operators",
+      "Sensing"
+    ],
+    "tags": [
+      "boolean",
+      "chord",
+      "logic"
+    ],
+    "requiredOpcodes": [
+      "and",
+      "branch",
+      "led",
+      "pressed",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "combo light up cyan only while a and b are held together. combine two button reporters in a condition with an else path. board control events operators sensing boolean chord logic and branch led pressed tick"
+  },
+  {
+    "id": "countdown",
+    "path": "examples/countdown.json",
+    "request": "Make a five-second challenge. Each A press scores two points until the timer runs out.",
+    "description": "A frame interval drives a countdown and the final score freezes at game over.",
+    "difficulty": "advanced",
+    "categories": [
+      "Board",
+      "Control",
+      "Events",
+      "Operators",
+      "Variables"
+    ],
+    "tags": [
+      "game",
+      "timer",
+      "challenge",
+      "score"
+    ],
+    "requiredOpcodes": [
+      "add",
+      "end",
+      "eq",
+      "every",
+      "hud",
+      "if",
+      "led",
+      "press",
+      "read",
+      "score",
+      "set",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "countdown make a five-second challenge. each a press scores two points until the timer runs out. a frame interval drives a countdown and the final score freezes at game over. board control events operators variables game timer challenge score add end eq every hud if led press read score set start"
+  },
+  {
+    "id": "dash",
+    "path": "examples/dash.json",
+    "request": "Keep my movement controls and add an eight-pixel dash on A.",
+    "description": "Edit the D-pad project. A held button produces one dash.",
+    "difficulty": "beginner",
+    "categories": [
+      "Events",
+      "Motion"
+    ],
+    "tags": [
+      "edit",
+      "dash",
+      "press",
+      "hold"
+    ],
+    "requiredOpcodes": [
+      "move",
+      "place",
+      "press",
+      "start",
+      "steer",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "edit",
+    "search": "dash keep my movement controls and add an eight-pixel dash on a. edit the d-pad project. a held button produces one dash. events motion edit dash press hold move place press start steer tick"
+  },
+  {
+    "id": "diagonal",
+    "path": "examples/diagonal.json",
+    "request": "Move up-right one step per tick at 45 degrees. B should reverse the steps.",
+    "description": "Regression for one-pixel diagonal motion in whole-number projects.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Control",
+      "Events",
+      "Motion",
+      "Sensing"
+    ],
+    "tags": [
+      "regression",
+      "heading",
+      "reverse",
+      "integer"
+    ],
+    "requiredOpcodes": [
+      "branch",
+      "place",
+      "point",
+      "pressed",
+      "start",
+      "steps",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "diagonal move up-right one step per tick at 45 degrees. b should reverse the steps. regression for one-pixel diagonal motion in whole-number projects. control events motion sensing regression heading reverse integer branch place point pressed start steps tick"
+  },
+  {
+    "id": "dpad",
+    "path": "examples/dpad.json",
+    "request": "Move my spaceship two pixels per frame with the D-pad.",
+    "description": "Steer along both axes, then release to stop.",
+    "difficulty": "beginner",
+    "categories": [
+      "Events",
+      "Motion"
+    ],
+    "tags": [
+      "movement",
+      "buttons",
+      "spaceship"
+    ],
+    "requiredOpcodes": [
+      "place",
+      "start",
+      "steer",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "dpad move my spaceship two pixels per frame with the d-pad. steer along both axes, then release to stop. events motion movement buttons spaceship place start steer tick"
+  },
+  {
+    "id": "inventory",
+    "path": "examples/inventory.json",
+    "request": "Collect a key on A and a gem on B. Count everything in my bag.",
+    "description": "Append text to a project list and report its length.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Events",
+      "Lists",
+      "Variables"
+    ],
+    "tags": [
+      "inventory",
+      "lists",
+      "collection"
+    ],
+    "requiredOpcodes": [
+      "append",
+      "count",
+      "press",
+      "set",
+      "tick"
+    ],
+    "hardware": "simulator",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "inventory collect a key on a and a gem on b. count everything in my bag. append text to a project list and report its length. events lists variables inventory lists collection append count press set tick"
+  },
+  {
+    "id": "local-charge",
+    "path": "examples/local-charge.json",
+    "request": "Store a private charge on my second sprite and add two per B press.",
+    "description": "A v2 sprite uses its own local data and reports it through the counter.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Events",
+      "Variables"
+    ],
+    "tags": [
+      "locals",
+      "actor",
+      "v2"
+    ],
+    "requiredOpcodes": [
+      "changeLocal",
+      "local",
+      "press",
+      "set",
+      "setLocal",
+      "start"
+    ],
+    "hardware": "simulator",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "local-charge store a private charge on my second sprite and add two per b press. a v2 sprite uses its own local data and reports it through the counter. events variables locals actor v2 changelocal local press set setlocal start"
+  },
+  {
+    "id": "memory",
+    "path": "examples/memory.json",
+    "request": "Add ten to my score with A, save it with B, and show the saved value in the counter.",
+    "description": "Verify a slot read after a write within a single run.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Board",
+      "Events",
+      "Variables"
+    ],
+    "tags": [
+      "save",
+      "storage",
+      "score"
+    ],
+    "requiredOpcodes": [
+      "hud",
+      "press",
+      "read",
+      "saveSlot",
+      "saved",
+      "score",
+      "set",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "memory add ten to my score with a, save it with b, and show the saved value in the counter. verify a slot read after a write within a single run. board events variables save storage score hud press read saveslot saved score set start"
+  },
+  {
+    "id": "messenger",
+    "path": "examples/messenger.json",
+    "request": "When I press A, send a launch message that changes the scene and rewards me.",
+    "description": "Dispatch a broadcast to a named receiver.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Events",
+      "Looks",
+      "Variables"
+    ],
+    "tags": [
+      "messages",
+      "scene",
+      "events"
+    ],
+    "requiredOpcodes": [
+      "broadcast",
+      "press",
+      "receive",
+      "scene",
+      "score"
+    ],
+    "hardware": "simulator",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "messenger when i press a, send a launch message that changes the scene and rewards me. dispatch a broadcast to a named receiver. events looks variables messages scene events broadcast press receive scene score"
+  },
+  {
+    "id": "pursuit",
+    "path": "examples/pursuit.json",
+    "request": "Make a ship follow a stationary star diagonally at speed one and stop on it.",
+    "description": "Regression for a following enemy that used to freeze on diagonals.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Events",
+      "Motion",
+      "Physics"
+    ],
+    "tags": [
+      "physics",
+      "regression",
+      "chase",
+      "speed"
+    ],
+    "requiredOpcodes": [
+      "follow",
+      "physics",
+      "place",
+      "start",
+      "tick"
+    ],
+    "hardware": "simulator",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "pursuit make a ship follow a stationary star diagonally at speed one and stop on it. regression for a following enemy that used to freeze on diagonals. events motion physics physics regression chase speed follow physics place start tick"
+  },
+  {
+    "id": "sharing",
+    "path": "examples/sharing.json",
+    "request": "Share 17 stars across 5 teams. Put each share in the counter and leftovers in the score.",
+    "description": "Demonstrate whole-number division and remainder.",
+    "difficulty": "beginner",
+    "categories": [
+      "Events",
+      "Operators",
+      "Variables"
+    ],
+    "tags": [
+      "math",
+      "quotient",
+      "remainder"
+    ],
+    "requiredOpcodes": [
+      "divide",
+      "hud",
+      "mod",
+      "score",
+      "set",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "sharing share 17 stars across 5 teams. put each share in the counter and leftovers in the score. demonstrate whole-number division and remainder. events operators variables math quotient remainder divide hud mod score set start"
+  },
+  {
+    "id": "signal",
+    "path": "examples/signal.json",
+    "request": "Start with a red lamp. Turn it green on A and blue on B.",
+    "description": "Map two press events to different RGB states.",
+    "difficulty": "beginner",
+    "categories": [
+      "Board",
+      "Events"
+    ],
+    "tags": [
+      "rgb",
+      "light",
+      "input"
+    ],
+    "requiredOpcodes": [
+      "led",
+      "press",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "signal start with a red lamp. turn it green on a and blue on b. map two press events to different rgb states. board events rgb light input led press start"
+  },
+  {
+    "id": "stairs",
+    "path": "examples/stairs.json",
+    "request": "Make my ship climb four steps, each six pixels across and three pixels up, on A.",
+    "description": "Repeat a pair of position changes in one press.",
+    "difficulty": "beginner",
+    "categories": [
+      "Control",
+      "Events",
+      "Motion"
+    ],
+    "tags": [
+      "repeat",
+      "coordinates",
+      "motion"
+    ],
+    "requiredOpcodes": [
+      "changex",
+      "changey",
+      "place",
+      "press",
+      "repeat",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "stairs make my ship climb four steps, each six pixels across and three pixels up, on a. repeat a pair of position changes in one press. control events motion repeat coordinates motion changex changey place press repeat start"
+  },
+  {
+    "id": "star-hunt",
+    "path": "examples/star-hunt.json",
+    "request": "Build a two-star treasure hunt. Steer right to collect the first star, then chase the second.",
+    "description": "A contact awards a point and relocates the target. The second catch ends the game.",
+    "difficulty": "advanced",
+    "categories": [
+      "Board",
+      "Control",
+      "Events",
+      "Motion",
+      "Operators",
+      "Variables"
+    ],
+    "tags": [
+      "game",
+      "collision",
+      "collect",
+      "win"
+    ],
+    "requiredOpcodes": [
+      "branch",
+      "end",
+      "eq",
+      "hit",
+      "hud",
+      "led",
+      "place",
+      "read",
+      "score",
+      "start",
+      "steer",
+      "tick"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "star-hunt build a two-star treasure hunt. steer right to collect the first star, then chase the second. a contact awards a point and relocates the target. the second catch ends the game. board control events motion operators variables game collision collect win branch end eq hit hud led place read score start steer tick"
+  },
+  {
+    "id": "tap-race",
+    "path": "examples/tap-race.json",
+    "request": "Make a game where I have to tap A three times to win. Holding it should not count.",
+    "description": "A release separates taps. End on three points with a green light.",
+    "difficulty": "advanced",
+    "categories": [
+      "Board",
+      "Control",
+      "Events",
+      "Operators",
+      "Variables"
+    ],
+    "tags": [
+      "game",
+      "win",
+      "tapping",
+      "input"
+    ],
+    "requiredOpcodes": [
+      "end",
+      "gte",
+      "hud",
+      "if",
+      "led",
+      "press",
+      "read",
+      "score",
+      "start"
+    ],
+    "hardware": "xiao",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "tap-race make a game where i have to tap a three times to win. holding it should not count. a release separates taps. end on three points with a green light. board control events operators variables game win tapping input end gte hud if led press read score start"
+  },
+  {
+    "id": "word-lab",
+    "path": "examples/word-lab.json",
+    "request": "Join sun and flower and give me a point if it contains flow.",
+    "description": "Store joined text, count its characters and check a substring.",
+    "difficulty": "intermediate",
+    "categories": [
+      "Control",
+      "Events",
+      "Operators",
+      "Variables"
+    ],
+    "tags": [
+      "text",
+      "strings",
+      "contains"
+    ],
+    "requiredOpcodes": [
+      "assign",
+      "contains",
+      "if",
+      "join",
+      "length",
+      "score",
+      "set",
+      "start",
+      "variable"
+    ],
+    "hardware": "simulator",
+    "languageVersion": "1.0.0",
+    "task": "create",
+    "search": "word-lab join sun and flower and give me a point if it contains flow. store joined text, count its characters and check a substring. control events operators variables text strings contains assign contains if join length score set start variable"
+  }
+]

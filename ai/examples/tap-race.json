@@ -1,0 +1,155 @@
+{
+  "id": "tap-race",
+  "request": "Make a game where I have to tap A three times to win. Holding it should not count.",
+  "description": "A release separates taps. End on three points with a green light.",
+  "difficulty": "advanced",
+  "categories": [
+    "Board",
+    "Control",
+    "Events",
+    "Operators",
+    "Variables"
+  ],
+  "tags": [
+    "game",
+    "win",
+    "tapping",
+    "input"
+  ],
+  "requiredOpcodes": [
+    "end",
+    "gte",
+    "hud",
+    "if",
+    "led",
+    "press",
+    "read",
+    "score",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "score",
+            1
+          ],
+          [
+            "if",
+            [
+              "gte",
+              [
+                "read",
+                "score"
+              ],
+              3
+            ],
+            [
+              [
+                "led",
+                "green"
+              ],
+              [
+                "end"
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 3,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 1,
+        "over": false
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "score": 1
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 2
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "score": 2
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 3,
+        "led": "green",
+        "over": true
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

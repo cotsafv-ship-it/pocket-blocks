@@ -1,0 +1,108 @@
+{
+  "id": "messenger",
+  "request": "When I press A, send a launch message that changes the scene and rewards me.",
+  "description": "Dispatch a broadcast to a named receiver.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Events",
+    "Looks",
+    "Variables"
+  ],
+  "tags": [
+    "messages",
+    "scene",
+    "events"
+  ],
+  "requiredOpcodes": [
+    "broadcast",
+    "press",
+    "receive",
+    "scene",
+    "score"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "broadcast",
+            "launch"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "receive",
+            "launch"
+          ],
+          [
+            "scene",
+            "Orbit"
+          ],
+          [
+            "score",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "scene": "Orbit",
+        "score": 2
+      }
+    },
+    {
+      "ticks": 2,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 2
+      }
+    }
+  ],
+  "hardware": "simulator",
+  "languageVersion": "1.0.0"
+}

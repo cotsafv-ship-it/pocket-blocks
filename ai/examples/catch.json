@@ -1,0 +1,185 @@
+{
+  "id": "catch",
+  "request": "Make a falling star game with horizontal controls and three lives. Catch stars or lose a life.",
+  "description": "A caught star resets above the lane. Moving away lets three stars escape.",
+  "difficulty": "advanced",
+  "categories": [
+    "Events",
+    "Motion",
+    "Variables"
+  ],
+  "tags": [
+    "game",
+    "survival",
+    "miss",
+    "lives",
+    "catch"
+  ],
+  "requiredOpcodes": [
+    "drift",
+    "hit",
+    "hud",
+    "life",
+    "miss",
+    "place",
+    "score",
+    "start",
+    "steer",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            48
+          ],
+          [
+            "place",
+            "Star",
+            60,
+            0
+          ],
+          [
+            "drift",
+            "Star",
+            0,
+            4
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "steer",
+            "← →",
+            4
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "hit",
+            "Pilot",
+            "Star"
+          ],
+          [
+            "score",
+            1
+          ],
+          [
+            "place",
+            "Star",
+            60,
+            0
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 1412,
+        "code": [
+          [
+            "miss",
+            "Star",
+            "bottom",
+            "unless touching"
+          ],
+          [
+            "life",
+            -1
+          ],
+          [
+            "place",
+            "Star",
+            60,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 11,
+      "buttons": [],
+      "expect": {
+        "score": 1,
+        "starY": 0
+      }
+    },
+    {
+      "ticks": 15,
+      "buttons": [
+        "Right"
+      ],
+      "expect": {
+        "score": 1,
+        "lives": 2
+      }
+    },
+    {
+      "ticks": 15,
+      "buttons": [],
+      "expect": {
+        "lives": 1
+      }
+    },
+    {
+      "ticks": 15,
+      "buttons": [],
+      "expect": {
+        "lives": 0,
+        "over": true
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

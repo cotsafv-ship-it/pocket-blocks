@@ -1,0 +1,140 @@
+{
+  "id": "memory",
+  "request": "Add ten to my score with A, save it with B, and show the saved value in the counter.",
+  "description": "Verify a slot read after a write within a single run.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Board",
+    "Events",
+    "Variables"
+  ],
+  "tags": [
+    "save",
+    "storage",
+    "score"
+  ],
+  "requiredOpcodes": [
+    "hud",
+    "press",
+    "read",
+    "saveSlot",
+    "saved",
+    "score",
+    "set",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "score",
+            10
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "saveSlot",
+            "high score",
+            [
+              "read",
+              "score"
+            ]
+          ],
+          [
+            "set",
+            [
+              "saved",
+              "high score"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 10
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "counter": 10
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "score": 20,
+        "counter": 10
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

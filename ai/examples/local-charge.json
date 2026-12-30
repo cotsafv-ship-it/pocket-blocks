@@ -1,0 +1,136 @@
+{
+  "id": "local-charge",
+  "request": "Store a private charge on my second sprite and add two per B press.",
+  "description": "A v2 sprite uses its own local data and reports it through the counter.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Events",
+    "Variables"
+  ],
+  "tags": [
+    "locals",
+    "actor",
+    "v2"
+  ],
+  "requiredOpcodes": [
+    "changeLocal",
+    "local",
+    "press",
+    "set",
+    "setLocal",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 2,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "setLocal",
+            "charge",
+            1
+          ]
+        ],
+        "actor": "Star"
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "changeLocal",
+            "charge",
+            2
+          ],
+          [
+            "set",
+            [
+              "local",
+              "charge"
+            ]
+          ]
+        ],
+        "actor": "Star"
+      }
+    ],
+    "ids": [
+      "Pilot",
+      "Star"
+    ],
+    "order": [
+      "Star",
+      "Pilot"
+    ],
+    "locals": [
+      {
+        "actor": "Star",
+        "names": [
+          "charge"
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "counter": 3
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "counter": 3
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "counter": 5
+      }
+    }
+  ],
+  "hardware": "simulator",
+  "languageVersion": "1.0.0"
+}

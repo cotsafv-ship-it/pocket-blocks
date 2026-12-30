@@ -1,0 +1,117 @@
+{
+  "id": "stairs",
+  "request": "Make my ship climb four steps, each six pixels across and three pixels up, on A.",
+  "description": "Repeat a pair of position changes in one press.",
+  "difficulty": "beginner",
+  "categories": [
+    "Control",
+    "Events",
+    "Motion"
+  ],
+  "tags": [
+    "repeat",
+    "coordinates",
+    "motion"
+  ],
+  "requiredOpcodes": [
+    "changex",
+    "changey",
+    "place",
+    "press",
+    "repeat",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            4,
+            48
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "repeat",
+            4,
+            [
+              [
+                "changex",
+                6
+              ],
+              [
+                "changey",
+                -3
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "x": 28,
+        "y": 36
+      }
+    },
+    {
+      "ticks": 2,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "x": 28,
+        "y": 36
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}
