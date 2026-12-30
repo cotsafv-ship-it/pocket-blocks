@@ -69,3 +69,14 @@ Added simulator-only physics, layers and masks, shared rendered pixel sampling, 
 ## Phase 4 · Playable validation
 
 [Run 52605153627](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605153627) passed 60 tests and both browser and board jobs. Added eight optional script templates, a scrolling jumping challenge and a paddle game. Fixed placement for artwork shorter than eight pixels and swept relative block movement. Startup surfaces now support immediate jumps. All 65 local tests passed, including victory and defeat from button replays. New browser interactions cover adding a behaviour, undo/redo, both cartridges and replay. Check CI before final review.
+
+## Phase 4 review and handoff
+
+[PR 8](https://github.com/cotsafv-ship-it/pocket-blocks/pull/8) reviews the 13 commits between main at `9649b53` and the sprite studio at `3b8699d`, including the Phase 4 merge. It targets the sprite studio branch so the earlier changes remain in their own reviews. Check the current PR bases before continuing.
+
+- [The regression run](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52681481190) kept the original 65 tests green and reproduced ten failures on the unchanged application.
+- [The first fix run](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52681709686) passed all 75 tests. Fixed library costume identity, costume reporters, scaled random placement, clone picking, contact snapshots, stage exits and resting contact precision.
+- [The follow-up run](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52681969610) passed 78 tests without skips, both Chrome delivery modes, all 201 catalogue round trips, five ARM builds and the helper checks. Added nearest-wall resolution, moving-platform coverage with gravity, zero-speed edge handling and protection for rejected edits before opening Sprites.
+- The final geometry change aligns pixel sensing for fractional anchors with rendered columns. See the [PR checks](https://github.com/cotsafv-ship-it/pocket-blocks/pull/8/checks) for the complete 79-test revision. [AGENTS.md](AGENTS.md) contains the workflow, constraints and follow-up instructions.
+
+Next write the Phase 5 clipping and layer fixtures before expanding drawing support. Hardware behavior, frame-time margins and classroom trials still need measurement. No physical device was flashed.
