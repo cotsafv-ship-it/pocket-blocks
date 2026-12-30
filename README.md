@@ -120,3 +120,9 @@ The build checks strict TypeScript, creates a static site in dist and emits a st
 ## Scope
 
 The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per second. The graphics figure counts just the packed framebuffer and sprite bytes. Timing and total RAM use on RP2040 remain unverified. For hardware builds the linked program and UF2 are checked separately. Physical transfer and display timing still require bench testing. See [architecture and cartridge contract](ARCHITECTURE.md) and [team roadmap](ROADMAP.md).
+
+## Optional tutor
+
+Choose a block on the canvas and open **Tools → Tutor**. Start with the explanation and prediction question. For supported commands with a fixed numeric input, preview an experiment and explicitly apply one change. Undo restores the previous script. Guided lessons show hints only.
+
+The optional AI button asks the browser for a model that is already available through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api). Pocket Blocks does not start a model download or send a network request. The model sees a fixed topic, block metadata, a general warning category and approved numeric options. The editor never interprets model text as code. When no model is available, the local tips and editing tools still work.

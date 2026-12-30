@@ -94,3 +94,7 @@ tests/versions.test.mjs checks damaged revisions, retention, old records and met
 The cartridge sweep plays 3,600 input samples for each example file and Star Catcher, twice, including periodic resets. It exercises undo, reimport, deterministic positions and scoring, resource bounds and native eligibility. A sample after game over can be a stopped frame. These are separate from the goal-specific winning and losing replays.
 
 [Board verification run](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714873129) linked Board Check at 79,872 bytes of payload and 14,412 static RAM. Save Check used 79,360 and 14,728 respectively. This does not measure the runtime heap, stack, flash endurance or display frequency.
+
+## Phase 13 · Optional tutor
+
+Tests cover bounds, hint-only guided work, untrusted output, absent models, data minimisation and destroyed sessions. Chrome applies an offline preview and undoes it. The bundled browser run uses a simulated provider for the optional AI path. A real installed model needs a separate check.

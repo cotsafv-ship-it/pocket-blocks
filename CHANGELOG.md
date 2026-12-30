@@ -61,3 +61,7 @@ Board Check and Save Check exercise the device profile. Advanced adds one restri
 ## Phase 12 · Local project library
 
 Projects includes costume thumbnails, search, folders, rename, duplication, reusable templates, recoverable Trash and up to five earlier versions. A v2 IndexedDB upgrade adds history without rewriting v1 cartridges.
+
+## Phase 13 · Optional tutor
+
+Tools → Tutor gives fixed offline hints and optional on-device AI help. Proposals adjust a single numeric literal on eight supported commands with preview, validation and Undo. Guided lessons allow hints only.

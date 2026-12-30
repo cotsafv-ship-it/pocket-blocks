@@ -8,6 +8,7 @@ import {observeGame} from "./simulator.ts";
 import {spec} from "./model.ts";
 import boardCheck from "../examples/boardcheck.pocket?raw";
 import saveCheck from "../examples/savecheck.pocket?raw";
+import {tutorPanel} from "./tutorPanel.ts";
 import maze from "../examples/maze.pocket?raw";
 import {soundEditor} from "./soundEditor.ts";
 import {previewNote} from "./simulator.ts";
@@ -259,6 +260,21 @@ function choice(label: string, details: string, fn: () => void) {
   button.onclick = fn;
   content.append(button);
 }
+el("tutorButton").onclick=()=>{
+  synchronize();
+  const warning=el("notice").textContent||el("runtimeWarning").textContent||"";
+  const snapshot=JSON.stringify(current),stacks=previous?allStacks():current.stacks;
+  let target:Instruction|undefined;
+  if(previous)for(const stack of stacks)if(mine(stack))walk(stack.code,l=>{if(isChosen(l))target=l;});
+  modal("Pocket tutor");
+  tutorPanel({...current,stacks},target,warning,!el("guide").hidden||!previous,next=>{
+    if(JSON.stringify(current)!==snapshot||!previous){
+      el("tutorPreview").textContent="Your project changed. Choose the block again to preview a fresh edit.";
+      return;
+    }
+    commitSprite(decode(next),actor);dialog.close();
+  });
+};
 el("openSound").onclick=()=>{
   synchronize();if(!previous)return;
   const stacks=allStacks();let target:Instruction|undefined;

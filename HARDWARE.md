@@ -68,3 +68,7 @@ D9 input only, with a variant assertion. No generic pin writes. See XIAO.md for 
 ## Phase 12 · Local project library
 
 Templates, folder names, progress, version history and trash stay in the browser. Portable files carry the game and instructions only. A browser storage quota failure aborts the write transaction and retains the previous committed copy.
+
+## Phase 13 · Optional tutor
+
+The tutor only changes project data after explicit confirmation. It cannot compile, flash, select ports or alter device profiles. Core features remain available with no AI.

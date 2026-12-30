@@ -82,3 +82,7 @@ Graphics owns two fixed drawing planes. The renderer composes backdrop, base map
 The interpreter gives action scripts cooperative ticks. Reporter functions execute in bounded private frames. Calls receive three evaluated values. Temporary names never enter the global map. The debug trace stores instruction references for the current frame. Blockly IDs stay outside portable files. A lesson observes a running machine. The editor can close the guide without changing the project.
 
 The IndexedDB v2 database retains games and adds a versions store. Browser project identity, trash, template protection, folder and history are separate from the portable cartridge. Each save writes the game and the previous revision in one transaction. History retains at most five snapshots within a 2 MiB target, keeping at least the immediate previous valid revision. Restore makes a new project. Trash is local and recoverable. A portable export is still needed to move between computers.
+
+## Optional tutor
+
+The interface supplies the current selection to tutor.ts. Candidate edits are calculated and validated locally before asking for a hint. The browser model may select a candidate by number, with no access to executable tools or arbitrary block data. The editor displays the old and new literal and requires a separate Apply action. An unchanged snapshot and a second decode guard the commit. The existing History path handles undo. Guided work disables candidate creation. No account, credentials, cloud endpoint or automatic model installation is involved.

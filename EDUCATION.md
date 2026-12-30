@@ -88,3 +88,7 @@ Play Board Check on the simulator. Check colour changes for each key. Try Save C
 ## Phase 12 · Local project library
 
 In Projects, choose Make template and add a goal. Opening a template creates a new project. Export an editable copy to share. Move creates a folder or moves an item out of one. Choose Trash in the filter to restore deleted projects. Earlier versions opens a recovered copy without altering the original.
+
+## Phase 13 · Optional tutor
+
+Select Move, choose Tools → Tutor and predict what a larger speed will do. Check the preview, apply it, play once and Undo. Use a local hint if AI is unavailable. Treat generated advice as a suggestion to test.

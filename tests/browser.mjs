@@ -200,6 +200,23 @@ try {
   assert.doesNotMatch(await every.textContent(),/D-pad/);
   await click("undo");assert.match(await every.textContent(),/D-pad/);
   console.log("PASS: step, grid, hitboxes, editable movement expansion and undo");
+  await every.locator("text").filter({hasText:/^move$/}).first().click();
+  await action("tutorButton");
+  if(process.argv[2]==="bundle"){
+    await page.evaluate(()=>Object.defineProperty(window,"LanguageModel",{configurable:true,value:{
+      availability:async()=>"available",
+      create:async()=>({prompt:async()=>"2|What changes when the sprite takes a bigger step?",destroy(){}})
+    }}));
+    await click("askTutor");await $("#applyTutor").waitFor();
+    assert.match(await $("#tutorReply").textContent(),/AI hint/);
+    await page.evaluate(()=>delete window.LanguageModel);
+  }else await $("#tryChanges button").last().click();
+  assert.match(await $("#tutorPreview").textContent(),/from 2 to 3/);
+  assert.match(await every.textContent(),/2/);
+  await screenshot("Tutor");
+  await click("applyTutor");await saved();assert.match(await every.textContent(),/3/);
+  await click("undo");assert.match(await every.textContent(),/2/);
+  console.log("PASS: tutor preview, apply and undo, with a simulated provider in bundle mode");
   const speed = every.locator("text").filter({ hasText: /^2$/ }).first();
   await speed.click();
   await $(".blocklyHtmlInput").fill("5");

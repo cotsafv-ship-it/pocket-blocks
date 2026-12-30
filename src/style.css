@@ -780,7 +780,7 @@ dialog::backdrop {
 #organise {position:relative}
 #organise summary {cursor:pointer;list-style:none}
 #organise summary::after {content:" ▾";color:var(--purple)}
-#organise>div {position:absolute;top:42px;right:0;background:var(--paper);border:1px solid var(--border);
+#organise>div {max-height:calc(100dvh - 210px);overflow:auto;position:absolute;top:42px;right:0;background:var(--paper);border:1px solid var(--border);
   border-radius:12px;padding:6px;box-shadow:0 10px 24px #13135721;width:190px}
 #organise button,#organise label {width:100%;justify-content:start;min-height:38px;padding:9px}
 #workspace,#categories {top:var(--bar)}

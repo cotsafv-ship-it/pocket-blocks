@@ -122,3 +122,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 12 · Core release checkpoint
 
 [Run 52715248504](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52715248504) passed all 103 tests, the standalone and bundled browser sessions, native replays, seven ARM builds and helper checks. Chrome exercised folders, version history, trash, recovery, template remix and a v1 IndexedDB migration. See Projects.png in the artifact. The new 104th local test also replays 3,600 samples per example against a freshly imported copy. Studio regressions are green through Phase 12. Proceed with the isolated optional tutor and keep all existing workflows available offline. Physical and classroom trials remain open.
+
+## Phase 13 · Optional tutor
+
+Core studio checks were green through Phase 12 before implementation. 107 local tests passed. Tools → Tutor includes offline hints, optional local model guidance and undoable single-number previews. No requests to an external model or browser credentials. A simulated provider covers the integration. Real model availability, classroom trials, hardware upload, display timing and flash endurance remain unverified. Inspect the PR head checks and retain the offline fallback.
