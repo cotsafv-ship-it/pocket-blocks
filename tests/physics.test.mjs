@@ -144,3 +144,70 @@ for(const name of ["rooftop","prism"]){
     assert.throws(()=>makeCompiler()(game),/Simulator only/);
   });
 }
+
+test("an off-screen teleport with inward velocity reports the crossed edges",()=>{
+  const m=run(scene(22,18,80,40,"sensor",[["speedX",1],["speedY",-1]],[
+    stack("Pilot",["tick"],["goXY",-10,70]),
+    stack("Pilot",["miss","Pilot","left","always"],["score",1]),
+    stack("Pilot",["miss","Pilot","bottom","always"],["add",1])]));
+  tick(m);
+  assert.deepEqual([m.pilot.x,m.pilot.y,m.score,m.counter],[0,56,1,1]);
+  assert.ok(m.value(["blocked","left"]));
+  assert.ok(m.value(["blocked","floor"]));
+});
+test("resting support is sampled after a moving platform leaves",()=>{
+  const g=scene(20,30,20,38,"platform",[],[stack("Pilot",["press","A"],["jump",4])]);
+  g.stacks[1].code.push(["drift","Star",8,0]);
+  const m=run(g);
+  assert.ok(m.value(["grounded"]));
+  tick(m);
+  assert.equal(m.value(["touching","Star"]),false);
+  assert.equal(m.value(["grounded"]),false);
+  tick(m,1,"A");assert.equal(m.pilot.vy,0);
+});
+test("a fractional ceiling stays in contact across float32 rounding",()=>{
+  const m=run(scene(20,24,20,10.7,"solid",[["speedY",-8]]));
+  tick(m,2);
+  assert.ok(m.value(["blocked","ceiling"]));
+  assert.ok(m.value(["touching","Star"]));
+});
+
+test("gravity cannot grant an extra jump after a platform moves out from under you",()=>{
+  const g=scene(20,30,20,38,"platform",[["gravity",0.25]],[stack("Pilot",["press","A"],["jump",4])]);
+  g.stacks[1].code.push(["drift","Star",8,0]);
+  const m=run(g);tick(m);
+  assert.equal(m.value(["grounded"]),false);
+  tick(m,1,"A");assert.equal(m.pilot.vy,0.25);
+});
+test("only the nearest solid face fires a hit, regardless of storage order",()=>{
+  for(const first of [18.75,18.25]){
+    const g=scene(10,15,first,15,"solid",[["speedX",1]]);
+    g.ids.push("Sprite3");g.order.push("Sprite3");g.art.push(g.art[0].slice());g.names.push("Wall");
+    g.stacks.push(stack("Sprite3",["start"],["place","Sprite3",37-first,15],["surface","solid"]),
+      stack("Pilot",["hit","Pilot","Star"],["score",1]),
+      stack("Pilot",["hit","Pilot","Sprite3"],["score",2]));
+    const m=run(g);tick(m);
+    assert.equal(m.pilot.x,10.25);
+    assert.equal(m.score,first===18.25?1:2);
+  }
+});
+test("zero-speed teleports and inward motion respect the chosen edge mode",()=>{
+  for(const mode of ["wrap","bounce","stop"]){
+    const m=run(scene(22,18,80,40,"sensor",[["edgeMode",mode],["speedX",-1]],[
+      stack("Pilot",["tick"],["goXY",140,-2])]));
+    tick(m);
+    assert.deepEqual([m.pilot.x,m.pilot.y],mode==="wrap"?[0,56]:[120,0]);
+    assert.equal(m.pilot.vx,-1);
+  }
+});
+
+test("scaled pixel sensing tests the same columns the renderer paints at the left edge",()=>{
+  const game=scene(0,10,0,10,"sensor",[["sizeTo",50],["goXY",-1.5,10],["pixelTest","pixels"]]);
+  // The rightmost source pixel is drawn at trunc(-1.5) + 2 + 3 = 4.
+  game.art[0]=Array(8).fill(1);
+  for(const [bit,expected] of [[128,false],[8,true]]){
+    game.art[1]=Array(8).fill(bit);
+    const m=run(game);tick(m);
+    assert.equal(m.value(["touching","Star"]),expected);
+  }
+});

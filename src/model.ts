@@ -254,6 +254,13 @@ export const specs = {
 } as const satisfies Record<string,Spec>;
 export type Op=keyof typeof specs;
 export const spec=(op:Op):Spec=>specs[op];
+// Only call for dropdown fields. A library costume can share an actor ID
+// ("Star"). Only the "Star art" entry depends on that actor.
+export function spriteReference(op:Op,value:string){
+  if(op==="costume"&&!value.endsWith(" art"))return;
+  const key=value.replace(/ (art|x|y)$/,"");
+  return spriteIds.find(id=>id===key);
+}
 export const event=(op:Op)=>spec(op)[3]==="hat";
 export function output(op:Op) { return event(op) ? "" : spec(op)[3]; }
 export const numeric=(slot:Slot)=>typeof slot==="number" || (typeof slot==="object" && "min" in slot);
@@ -482,8 +489,8 @@ export function decode(input: unknown): Game {
       const value=raw[index+1];
       if(Array.isArray(slot)) {
         if(!slot.includes(value))fail();
-        const key=String(value).replace(/ (art|x|y)$/,"");
-        if(spriteIds.some(id=>id===key)&&!available.includes(key))throw Error("Missing sprite in “"+label+"”. Choose an existing sprite.");
+        const key=spriteReference(op,value);
+        if(key&&!available.includes(key))throw Error("Missing sprite in “"+label+"”. Choose an existing sprite.");
       } else if(slot==="{}") {
         if(!Array.isArray(value)) return fail();
         for(const child of value) check(child,depth+1,"");

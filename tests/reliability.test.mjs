@@ -107,3 +107,33 @@ test("large repeat chains yield, restart clears mutable state and missing calls 
   m.vars.set("v",4);
   assert.equal(new Machine(g).vars.size,0);
 });
+
+test("a contact handler cannot manufacture another contact during dispatch",()=>{
+  const game=starter(false);
+  game.art.push(game.art[0].slice());game.names.push("Third");
+  game.stacks=[
+    stack([["start"],["place","Star",60,28],["place","Sprite3",0,0]]),
+    stack([["hit","Pilot","Star"],["place","Sprite3",60,28]]),
+    stack([["hit","Pilot","Star"],["if",["touching","Sprite3"],[["score",1]]]])];
+  const m=new Machine(decode(game));frames(m);
+  assert.equal(m.score,0);
+  assert.equal(m.value(["touching","Sprite3"]),true);
+  frames(m);assert.equal(m.score,1);
+});
+test("touching and group reporters retain a contact after a clone deletes itself",()=>{
+  const m=run(stack([["start"],["clone","Star"]]),
+    stack([["cloneStart"],["reveal"],["group","coin"]],"Star"),
+    stack([["hit","Star","Pilot"],["removeClone"]],"Star"),
+    stack([["hit","Pilot","Star"],["if",["touching","Star"],[["score",1]]],
+      ["if",["touchingGroup","coin"],[["add",1]]]]));
+  frames(m);
+  assert.deepEqual([m.score,m.counter,m.clones.length],[1,1,0]);
+  assert.equal(m.value(["touchingGroup","coin"]),false);
+});
+test("click targets the last drawn clone on a tied layer, editing still selects the original",()=>{
+  const m=run(stack([["start"],["clone","myself"]]),stack([["click"],["removeClone"]]));
+  Object.assign(m.mouse,{x:62,y:30,click:true});
+  assert.equal(m.underPointer(true),m.pilot);
+  frames(m);
+  assert.equal(m.clones.length,0);
+});

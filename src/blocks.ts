@@ -3,7 +3,7 @@ import {matching,category,hint,preferences,quick,type Mode} from "./palette.ts";
 import {el,icon,notice} from "./ui.ts";
 import * as B from "blockly/core";
 import * as en from "blockly/msg/en";
-import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteIds,idsOf,walk,type Game,
+import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteReference,idsOf,walk,type Game,
   type Slot,type Op,type Stack,type Instruction} from "./model.ts";
 B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
@@ -41,8 +41,8 @@ function shape(op:Op,slot:Slot,index:number) {
   const name="v"+index;
   if(Array.isArray(slot)) {
     const options=slot.flatMap(v=>{
-      const key=String(v).replace(/ (art|x|y)$/,"");
-      if(spriteIds.some(id=>id===key)){
+      const key=spriteReference(op,v);
+      if(key){
         const index=ids.indexOf(key);
         return index<0?[]:[[labels[index]+v.slice(key.length),v]];
       }

@@ -8,10 +8,10 @@ import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,motion:dynamics(),width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
   clip:sheet.clips.find(c=>c.id===sheet.initial)??sheet.clips[0],frameIndex:0,elapsed:0,playing:!!sheet.initial,finished:false,custom:true,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
-  locals:new Map<string,Value>(),costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
+  locals:new Map<string,Value>(),artIndex:6+index,costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 export type Actor=ReturnType<typeof body>;
 function selectFrame(a:Actor,clip=a.clip,index=0,playing=false){
-  Object.assign(a,{clip,frameIndex:index,elapsed:0,playing,finished:false,custom:true,
+  Object.assign(a,{costume:a.artIndex,clip,frameIndex:index,elapsed:0,playing,finished:false,custom:true,
     width:a.sheet.width,height:a.sheet.height,box:a.sheet.box});
 }
 type Value=number|string|boolean;
@@ -40,7 +40,7 @@ export class Machine {
   private exits=new Map<Actor,Set<string>>();
   private contactsAtStep:Pairs=new Map();
   private previousContacts:Pairs=new Map();
-  private dispatchingContacts=false;
+  private contactGroups?:Map<Actor,string>;
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
   vars=new Map<string,Value>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
@@ -105,6 +105,9 @@ export class Machine {
     return a.custom&&a.sheet.clips.some(c=>c.frames.length>1||c.name!=="Idle"||c.frames[0].name!=="First")
       ?a.clip.frames[a.frameIndex].name:this.wardrobe[a.costume];
   }
+  private costumeNumber(a:Actor){
+    return a.custom&&a.clip.frames.length>1?a.frameIndex+1:a.costume+1;
+  }
   private legacy(a:Actor,n:number){
     const sheet=this.sprites[n-6]?.sheet;
     Object.assign(a,{costume:n,custom:false,playing:false,finished:false,width:sheet?.width??8,height:sheet?.height??8,box:sheet?.box});
@@ -125,8 +128,14 @@ export class Machine {
     return this.lists.get(name)!;
   }
   private target(name:string) {return this.byId.get(name)??this.mouse;}
-  private destination(name:string) {
-    return name==="random position"?{x:this.roll(121),y:this.roll(57)}:this.target(name);
+  private randomPosition(a:Actor,top=false){
+    const {min,minY,maxX,maxY}=spriteLimits(a);
+    const x=min+this.roll(maxX-min+1);
+    const y=top?Math.min(maxY,minY+(this.hud?10:0)):minY+this.roll(maxY-minY+1);
+    return {x,y};
+  }
+  private destination(a:Actor,name:string) {
+    return name==="random position"?this.randomPosition(a):this.target(name);
   }
   get timer() {return finite((this.frame-this.timerStart)/30);}
   inspect(line:Instruction,actorId="Pilot") {
@@ -155,9 +164,10 @@ export class Machine {
       case "vy":return p.vy;
       case "grounded":return p.motion.grounded;
       case "blocked":return a==="left"?p.motion.left:a==="right"?p.motion.right:a==="floor"?p.motion.grounded:p.motion.ceiling;
-      case "countGroup":case "touchingGroup":{
-        const name=str(a),members=[...this.sprites,...this.clones].filter(t=>t.visible&&t.motion.group===name);
-        return op==="countGroup"?members.length:members.some(t=>this.overlap(p,t));
+      case "touchingGroup":return this.touching(p,str(a),true);
+      case "countGroup":{
+        const name=str(a);
+        return [...this.sprites,...this.clones].filter(t=>t.visible&&t.motion.group===name).length;
       }
       case "variable":return this.vars.get(a)??0;
       case "number":return num(a);
@@ -170,7 +180,7 @@ export class Machine {
       case "touching":{
         const box=extent(p);
         return a==="edge"?box.left<=0||box.right>=128||box.top<=0||box.bottom>=64:
-        a==="mouse-pointer"?this.onMouse(p):[...this.sprites,...this.clones].some(t=>t.id===a&&this.overlap(p,t));
+        a==="mouse-pointer"?this.onMouse(p):this.touching(p,a);
       }
       case "colour":return this.touchColours(p,null,str(a));
       case "colours":return this.touchColours(p,str(a),str(b));
@@ -180,8 +190,8 @@ export class Machine {
         "day of week":d.getDay()+1,hour:d.getHours(),minute:d.getMinutes(),second:d.getSeconds()} as Record<string,number>)[a];}
       case "attribute":{const t=this.byId.get(b)!;
         return ({"x position":t.x,"y position":t.y,direction:t.angle,"costume name":this.costumeName(t),
-          "costume number":t.costume+1,size:t.size,volume:this.volume} as Record<string,string|number>)[a];}
-      case "costumeInfo":return a==="name"?this.costumeName(p):p.custom&&p.clip.frames.length>1?p.frameIndex+1:p.costume+1;
+          "costume number":this.costumeNumber(t),size:t.size,volume:this.volume} as Record<string,string|number>)[a];}
+      case "costumeInfo":return a==="name"?this.costumeName(p):this.costumeNumber(p);
       case "frameIndex":return p.frameIndex+1;
       case "animationDone":return p.finished;
       case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
@@ -240,15 +250,27 @@ export class Machine {
   private findItem(name:string,needle:string) {
     return this.list(name).findIndex(v=>compareValues(v,needle)===0);
   }
-  private overlap(p:Actor,t:Actor) {
-    return !!(this.dispatchingContacts&&this.contactsAtStep.get(p)?.has(t))||overlap(p,t,a=>this.image(a));
+  private touching(p:Actor,name:string,group=false){
+    // Read the same snapshot as the contact hats, even after an earlier
+    // handler moves a sprite, changes a group or deletes a clone.
+    if(this.contactGroups){
+      for(const t of this.contactsAtStep.get(p)??[]){
+        if((group?this.contactGroups.get(t):t.id)===name)return true;
+      }
+      return false;
+    }
+    return [...this.sprites,...this.clones].some(t=>
+      (group?t.motion.group:t.id)===name&&overlap(p,t,a=>this.image(a)));
   }
   private onMouse(p:Actor) {
     const {left,right,top,bottom}=extent(p);
     return this.mouse.x>=left&&this.mouse.x<right&&this.mouse.y>=top&&this.mouse.y<bottom;
   }
+  drawOrder(editing=false){
+    return [...this.sprites,...(editing?[]:this.clones)].sort((a,b)=>a.layer-b.layer);
+  }
   underPointer(editing=false) {
-    return [...this.sprites,...(editing?[]:this.clones)].filter(a=>a.visible&&this.onMouse(editing?{...a,box:undefined}:a)).sort((a,b)=>b.layer-a.layer)[0];
+    return this.drawOrder(editing).reverse().find(a=>a.visible&&this.onMouse(editing?{...a,box:undefined}:a));
   }
   // Packed colour samples for the previous frame, populated by the renderer.
   contacts=new Map<Actor,Set<string>>();
@@ -435,7 +457,11 @@ export class Machine {
           p.vx=r?finite(amount*x/r):0;p.vy=r?finite(amount*y/r):0;break;
         }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
-        case "scatter":dest(a).motion.travelX=dest(a).motion.travelY=0;Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
+        case "scatter":{
+          const t=dest(a);
+          t.motion.travelX=t.motion.travelY=0;
+          Object.assign(t,{visible:true,...this.randomPosition(t,b==="top")});break;
+        }
         case "steer":{const speed=clip(num(b),8,1);
           shift(p,a==="↑ ↓"?0:delta("Right","Left")*speed,a==="← →"?0:delta("Down","Up")*speed);break;}
         case "steps":{const distance=num(a);
@@ -443,11 +469,11 @@ export class Machine {
         case "right":case "left":p.angle=finite(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
         case "point":p.angle=finite(angle(num(a)));break;
         case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
-        case "go":{const {x,y}=this.destination(a);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
+        case "go":{const {x,y}=this.destination(p,a);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "goXY":{const x=num(a),y=num(b);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "glide":case "glideXY":{
           const n=frames(a),fromX=p.x,fromY=p.y;
-          const {x,y}=op==="glide"?this.destination(b):{x:num(b),y:num(d)};
+          const {x,y}=op==="glide"?this.destination(p,b):{x:num(b),y:num(d)};
           for(let i=1;i<=n;i++){yield;p.motion.travelX=p.motion.travelY=0;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
           break;
         }
@@ -543,14 +569,15 @@ export class Machine {
     this.contactsAtStep=new Map();
     integrate(actors,this.contactsAtStep,this.exits,a=>this.image(a));
     this.bounds();
+    for(const a of actors)supports(a,actors,this.contactsAtStep);
     for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
       const a=actors[i],b=actors[j];
-      if(this.overlap(a,b)){
+      if(overlap(a,b,t=>this.image(t))){
         this.contactsAtStep.get(a)!.add(b);this.contactsAtStep.get(b)!.add(a);
       }
     }
-    this.dispatchingContacts=true;
-    try{this.dispatch("contacts");}finally{this.dispatchingContacts=false;}
+    this.contactGroups=new Map(actors.map(a=>[a,a.motion.group]));
+    try{this.dispatch("contacts");}finally{this.contactGroups=undefined;}
     this.bounds();
   }
 }

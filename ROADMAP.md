@@ -25,11 +25,12 @@ Each phase gets its own PRs. A completed feature must have editor access, persis
 - [PR 4](https://github.com/cotsafv-ship-it/pocket-blocks/pull/4) covers Phase 1. The release checks passed for the first 42 tests, desktop Chrome, the standalone file, native replays and four ARM examples.
 - [PR 5](https://github.com/cotsafv-ship-it/pocket-blocks/pull/5) stacks Phase 2 on Phase 1. The studio now has three filtered palettes, direct placement, script tools and clearer diagnostics. The 47-test suite and the fifth ARM fixture passed. Chromium built a movement game from blank with both mouse and emulated touch.
 - [PR 6](https://github.com/cotsafv-ship-it/pocket-blocks/pull/6) covers Phase 3. The visual editor, bounded v2 assets, animation scheduler and sprite-local state are available in the simulator. Extended assets have explicit device diagnostics.
-- Next implement opt-in movement, collision filtering, one-way surfaces and fast projectiles in Phase 4. Keep v1 stepping and input replays intact. Bench tests and classroom trials remain open.
+- [PR 7](https://github.com/cotsafv-ship-it/pocket-blocks/pull/7) brought Phase 4 into the sprite studio branch. It includes opt-in physics, collision filtering, platforms, projectiles and the Rooftop and Prism examples.
+- [PR 8](https://github.com/cotsafv-ship-it/pocket-blocks/pull/8) covers sprite identity, collision snapshots, movement bounds and editor recovery. Start Phase 5 with clipped pixel fixtures. Keep the legacy input replays and the physical release checks.
 
 ## Remaining audit findings
 
-- Scope is currently project-wide for variables and lists. Custom blocks use a single argument and return to the caller on completion. Multi-input and reporter functions require an explicit scope design.
-- Click and contact sensing use bounding rectangles. Pixel masks and continuous physics are later work. The runtime limits job concurrency, so heavy projects can miss events after a warning.
+- Variables can be project-wide or sprite-local. Lists are project-wide. Custom blocks support up to one argument. Multiple inputs and reporter functions require an explicit scope design.
+- Picking uses rectangles. Optional pixel tests and swept automatic movement are available in the simulator. Solid response uses rectangles and sequential body updates. Heavy projects can miss events after the active-job warning.
 - The v1 slots Pilot and Star remain as compatibility IDs. New sprite-management work must migrate existing references and avoid making slot order into identity.
 - Default opcode tests and browser round trips leave combinations untested. Expand semantic tests with each phase. A browser result never substitutes for bench tests.

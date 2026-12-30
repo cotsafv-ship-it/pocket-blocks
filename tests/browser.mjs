@@ -392,6 +392,21 @@ try {
     stacks[0].code[1][1]=762;
     assert.deepEqual(program(await downloadProject()),program({stacks}));
   }
+  // With no Star actor, the Star library costume must still be selectable.
+  // Change another field so a bad Blockly dropdown cannot hide in cached JSON.
+  const single={version:2,profile:"mono128",name:"Single actor",art:[data.art[0]],
+    ids:["Pilot"],order:["Pilot"],names:["Player"],
+    stacks:[{x:42,y:40,code:[["start"],["costume","Star"],["set",713]]}]};
+  await click("files");
+  await $("#import").setInputFiles({name:"single.pocket",mimeType:"application/json",
+    buffer:Buffer.from(JSON.stringify(single))});
+  await page.waitForFunction(()=>document.querySelector("#name").value==="Single actor");
+  await top.locator("text").filter({hasText:/^713$/}).first().click();
+  await $(".blocklyHtmlInput").fill("714");
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(()=>document.querySelector("#rgb").title.includes("Counter 714"));
+  assert.deepEqual((await downloadProject()).stacks[0].code,[["start"],["costume","Star"],["set",714]]);
+  console.log("PASS: Star costume round trip without the Star actor");
   // Build a custom two-frame animation and inspect the portable project.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();
@@ -570,6 +585,10 @@ try {
   page.once("dialog",d=>d.accept("one too many"));
   await click("makeData");
   await page.waitForFunction(()=>document.querySelector("#notice").textContent.includes("exceeds 512"));
+  await click("sprites");
+  assert.ok(await $("#coding").isVisible());
+  assert.ok(await $("#art").isHidden());
+  assert.match(await $("#notice").textContent(),/exceeds 512/);
   await click("undo");
   await click("save");
   await saved();

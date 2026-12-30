@@ -105,7 +105,7 @@ export function draw(
     }
   }
   m.contacts.clear();
-  for(const a of [...m.sprites,...m.clones].sort((a,b)=>a.layer-b.layer)){
+  for(const a of m.drawOrder()){
     if(!a.visible)continue;
     const rows=m.image(a), fx=(key:string)=>a.fx.get(key)??0;
     const samples=new Set<string>();

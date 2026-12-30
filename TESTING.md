@@ -34,3 +34,17 @@ Use the setup in XIAO.md and run `node hardware/build.mjs` and `node tests/helpe
 ## Sprite gates
 
 tests/sprites.test.mjs covers migration, sparse IDs, protected references, deep copies, deletion, local state and undo. tests/animation.test.mjs checks timing, completion, 32-bit rows, draw tools, rectilinear collision bounds, bad assets, ID continuity and a complete button-only Night Bloom run. The browser constructs an animation, edits a collision rectangle, imports an image, tests the lifecycle, reloads and checks the saved v2 file. The workflow includes SpriteStudio.png. Physical display and tablet results remain unverified.
+
+## Physics and sprite regression checks
+
+Run `node --test tests/physics.test.mjs tests/reliability.test.mjs tests/sprites.test.mjs` for focused coverage. The small cartridges in these files exercise the following cases.
+
+- Teleport with velocity pointing back onto the screen. Check the edge name, position and next velocity. Test stop, bounce and wrap with both moving and stationary axes.
+- Place two fractional walls within a one-pixel step and swap their order. Only the nearer wall should receive a hit. A fractional ceiling should still register after the coordinate is stored as float32.
+- Move a platform away with and without gravity. A swept hit may still be observed, but the actor must lose support before the next jump.
+- Move a third actor or delete a clone in the first contact handler. Later handlers must see the same contacts and group membership. After dispatch, inspect live positions.
+- Duplicate and remove the Star actor while wearing the built-in Star costume. A separate Star art reference must still block deletion. Compare costume reporters on named frames and clones.
+- Scale an eight-pixel sprite to 50% and position its anchor at x = −1.5. Its last painted column must trigger pixel contact at x = 4 and leave x = 0 clear.
+- Click a clone directly over its source on the same layer. During play the last painted actor receives the click. During placement the original remains editable.
+
+In both Chrome runs, verify the single-actor Star costume after editing and exporting. At 513 nodes, opening Sprites must leave the invalid workspace in view. Undo, save and reload the valid 512-node project. Keep the existing Rooftop and Prism game replays as end-to-end checks.

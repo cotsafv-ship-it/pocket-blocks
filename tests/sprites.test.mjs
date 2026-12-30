@@ -50,3 +50,45 @@ test("local variables copy on clone and stay independent of other actors and glo
   assert.deepEqual([m.counter,m.inspect(["local","speed"]),m.inspect(["local","speed"],"Star"),m.vars.get("speed")],[14,4,9,8]);
   assert.throws(()=>makeCompiler()(game),/Simulator only/);
 });
+
+import {sheetFor} from "../src/assets.ts";
+test("the built-in Star costume survives deleting or duplicating the Star actor",()=>{
+  const g=starter(false);
+  g.stacks[0].code.push(["costume","Star"]);
+  g.stacks.push({x:0,y:0,actor:"Star",code:[["start"],["costume","Star"],["move","Star",1,0]]});
+  const copy=insertSprite(g,"Twin",1);
+  assert.deepEqual(copy.stacks.at(-1).code.slice(1),[["costume","Star"],["move","Sprite3",1,0]]);
+  const cut=removeSprite(copy,1);
+  assert.equal(new Machine(decode(JSON.parse(JSON.stringify(cut)))).value(["costumeInfo","name"]),"Star");
+});
+test("my art restores the actor's costume after a library costume, including on clones",()=>{
+  const g=starter(false);
+  g.stacks[0].code.push(["costume","Cat"],["costume","my art"],["clone","myself"]);
+  g.stacks.push({x:0,y:0,code:[["cloneStart"],["set",["costumeInfo","number"]]]});
+  const m=new Machine(decode(g));
+  assert.equal(m.value(["costumeInfo","name"]),"Sprite 1 art");
+  assert.equal(m.value(["attribute","costume number","Pilot"]),7);
+  assert.equal(m.counter,7);
+});
+test("attribute and costume number agree on an animated frame",()=>{
+  const g=editable(starter(false)),sheet=sheetFor(g,"Pilot",0);
+  const clip=sheet.clips[0];
+  clip.frames.push({...clip.frames[0],id:"second",name:"Second"});
+  g.sheets=[sheet];
+  g.stacks[0].code.push(["wearFrame","second"]);
+  const m=new Machine(decode(g));
+  assert.equal(m.value(["costumeInfo","number"]),2);
+  assert.equal(m.value(["attribute","costume number","Pilot"]),2);
+});
+
+test("random destinations use the entire resized stage without clipping",()=>{
+  for(const block of [["scatter","Pilot","anywhere"],["go","random position"]]){
+    const game=starter(false);
+    game.stacks[0].code.push(["sizeTo",50]);
+    game.stacks[1].code.push(block);
+    const m=new Machine(decode(game));
+    const xs=[],ys=[];
+    for(let i=0;i<1000;i++){m.step(new Set());xs.push(m.pilot.x);ys.push(m.pilot.y);}
+    assert.deepEqual([Math.min(...xs),Math.max(...xs),Math.min(...ys),Math.max(...ys)],[-2,122,-2,58]);
+  }
+});
