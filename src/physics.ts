@@ -42,15 +42,9 @@ export function overlap(a:Actor,b:Actor,image:Image){
 function record(hits:Pairs,a:Actor,b:Actor){
   hits.get(a)!.add(b);hits.get(b)!.add(a);
 }
-function block(a:Actor,axis:"x"|"y",positive:boolean,bounce:number){
-  const m=a.motion;
-  if(axis==="x"){
-    if(positive)m.right=true;else m.left=true;
-    a.vx=bounce?finite(-a.vx*bounce):0;
-  }else{
-    if(positive)m.grounded=true;else m.ceiling=true;
-    a.vy=bounce?finite(-a.vy*bounce):0;
-  }
+function respond(a:Actor,axis:"x"|"y",bounce:number){
+  const key=axis==="x"?"vx":"vy";
+  a[key]=bounce?finite(-a[key]*bounce):0;
 }
 // Sequential, stable actor order. Solid bodies are kinematic, not impulse pairs.
 // A swept axis moves at most one pixel per substep, even at the 32 px/tick cap.
@@ -65,21 +59,28 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
     if(!delta&&a[axis]>=lo&&a[axis]<=hi)return 0;
     const positive=delta>0,old=a[axis],before=extent(a);
     a[axis]=old+delta;
-    let blocked=false;
-    for(const b of actors){
-      if(!delta)break;
+    const next=extent(a);
+    let correction=0,walls:Actor[]|undefined;
+    if(delta)for(const b of actors){
       if(!eligible(a,b))continue;
       const surface=b.motion.surface;
       if(surface==="sensor")continue;
-      const next=extent(a),wall=extent(b);
+      const wall=extent(b);
       const across=axis==="x"?next.top<wall.bottom&&next.bottom>wall.top:next.left<wall.right&&next.right>wall.left;
       if(!across)continue;
       const face=axis==="x"?(positive?wall.left:wall.right):(positive?wall.top:wall.bottom);
       const side=axis==="x"?(positive?"right":"left"):(positive?"bottom":"top");
       if(surface==="platform"&&(axis==="x"||!positive||before.bottom>wall.top+epsilon))continue;
       if(positive?before[side]>face+epsilon||next[side]<face:before[side]<face-epsilon||next[side]>face)continue;
-      a[axis]+=face-next[side];record(hits,a,b);blocked=true;
+      // Several fractional faces may be crossed by one pixel of motion.
+      // Retain ties, but never hit a wall behind the nearest one.
+      const offset=face-next[side];
+      if(!walls||(positive?offset<correction:offset>correction)){
+        correction=offset;
+        walls=[b];
+      }else if(offset===correction)walls.push(b);
     }
+    a[axis]+=correction;
     if(a[axis]<lo||a[axis]>hi){
       // A teleport or resize can leave the body outside while it is
       // travelling inward. The position determines which edge it crossed.
@@ -90,13 +91,17 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
         return delta;
       }
       a[axis]=high?hi:lo;
-      const velocity=axis==="x"?"vx":"vy",v=a[velocity];
-      block(a,axis,high,m.edge==="bounce"?1:0);
-      if(high?v<0:v>0)a[velocity]=v;
+      if(axis==="x")m[high?"right":"left"]=true;
+      else m[high?"grounded":"ceiling"]=true;
+      const v=axis==="x"?a.vx:a.vy;
+      if(high?v>0:v<0)respond(a,axis,m.edge==="bounce"?1:0);
       return 0;
     }
-    if(blocked){
-      block(a,axis,positive,m.rebound);
+    if(walls){
+      // Swept hits are events. Grounding and wall support depend on where
+      // both bodies end the frame, including moving platforms.
+      for(const wall of walls)record(hits,a,wall);
+      respond(a,axis,m.rebound);
       return 0;
     }
     return delta;

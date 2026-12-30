@@ -171,3 +171,32 @@ test("a fractional ceiling stays in contact across float32 rounding",()=>{
   assert.ok(m.value(["blocked","ceiling"]));
   assert.ok(m.value(["touching","Star"]));
 });
+
+test("gravity cannot grant an extra jump after a platform moves out from under you",()=>{
+  const g=scene(20,30,20,38,"platform",[["gravity",0.25]],[stack("Pilot",["press","A"],["jump",4])]);
+  g.stacks[1].code.push(["drift","Star",8,0]);
+  const m=run(g);tick(m);
+  assert.equal(m.value(["grounded"]),false);
+  tick(m,1,"A");assert.equal(m.pilot.vy,0.25);
+});
+test("only the nearest solid face fires a hit, regardless of storage order",()=>{
+  for(const first of [18.75,18.25]){
+    const g=scene(10,15,first,15,"solid",[["speedX",1]]);
+    g.ids.push("Sprite3");g.order.push("Sprite3");g.art.push(g.art[0].slice());g.names.push("Wall");
+    g.stacks.push(stack("Sprite3",["start"],["place","Sprite3",37-first,15],["surface","solid"]),
+      stack("Pilot",["hit","Pilot","Star"],["score",1]),
+      stack("Pilot",["hit","Pilot","Sprite3"],["score",2]));
+    const m=run(g);tick(m);
+    assert.equal(m.pilot.x,10.25);
+    assert.equal(m.score,first===18.25?1:2);
+  }
+});
+test("zero-speed teleports and inward motion respect the chosen edge mode",()=>{
+  for(const mode of ["wrap","bounce","stop"]){
+    const m=run(scene(22,18,80,40,"sensor",[["edgeMode",mode],["speedX",-1]],[
+      stack("Pilot",["tick"],["goXY",140,-2])]));
+    tick(m);
+    assert.deepEqual([m.pilot.x,m.pilot.y],mode==="wrap"?[0,56]:[120,0]);
+    assert.equal(m.pilot.vx,-1);
+  }
+});

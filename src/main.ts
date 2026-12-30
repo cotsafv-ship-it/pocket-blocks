@@ -350,7 +350,12 @@ el("help").onclick = () => {
   content.innerHTML =
     "<h3>Make your character move</h3><ol><li>Choose New → Blank project.</li><li>Open Sprites and select a character or draw one. Return to Blocks.</li><li>Drag the blue “move D-pad” block under the yellow “every frame” block. Wait for the snap highlight, then release.</li><li>Press Run and use the arrow keys. Change the white speed number and try again.</li></ol><h3>Finding your next block</h3><p>Starter has 35 blocks. Use Standard for more choices and Advanced for custom blocks, clones and board features. Press / to search. Select a block in a script and click ☆ to keep it in Favourites. Tools copies whole scripts and adds a short comment.</p><p>Stop the game to drag a sprite on the handheld. Open Starting pose to edit speed, direction and visibility or go back to the values from your flag blocks.</p><h3>Editing tips</h3><p>Drag the dotted canvas to pan. Select a block and press Delete to remove it. Loose blocks stay saved but do not run. Changes restart a running game.</p><p>Projects save in this browser. Export a copy before switching devices or clearing site data.</p><p>Choose a coloured category on the left. Use the selector next to Sprites to switch scripts. Make a variable, then drag its orange name into a white input, a condition, or a custom block argument. Use the text block for words. Click a reporter in the workspace to check its value. Right-click a block to duplicate it. Hover over a block for its target. Click Run to enable sound. Choose New → Sound lab to test decimals and pitch. Open XIAO · C++ to see your events as code. Choose New → Blink to try the built-in RGB light. Run the local studio helper for hardware builds.</p>";
 };
-el("sprites").onclick = () => tab(true);
+el("sprites").onclick = () => {
+  // Artwork commits reload the workspace from the last valid cartridge.
+  // Keep any rejected blocks on screen so they can be fixed or undone.
+  synchronize();
+  if(previous)tab(true);
+};
 el("blocks").onclick = () => tab(false);
 el("fit").onclick = () => center(ws);
 el("minus").onclick = () => ws.zoomCenter(-1);
