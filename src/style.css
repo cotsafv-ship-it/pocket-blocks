@@ -882,3 +882,7 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
   .drawing {grid-template-columns:1fr}
   #paint {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
+#behaviours {border:1px solid var(--border);background:var(--paper);border-radius:12px;padding:0 12px;margin-bottom:12px}
+#behaviours summary {cursor:pointer;font-weight:650;color:var(--purple);padding:10px 0}
+#behaviours small {display:block;margin-bottom:12px}
+#behaviours select {max-width:100%}

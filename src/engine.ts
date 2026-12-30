@@ -1,29 +1,15 @@
+import {dynamics,integrate,overlap,supports,type Pairs} from "./physics.ts";
+import {spriteLimits,extent} from "./geometry.ts";
+export {spriteLimits,extent} from "./geometry.ts";
 import {advance,sheetFor,type Sheet,type Box} from "./assets.ts";
 import {layers} from "./sprites.ts";
 import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
+const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,motion:dynamics(),width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
   clip:sheet.clips.find(c=>c.id===sheet.initial)??sheet.clips[0],frameIndex:0,elapsed:0,playing:!!sheet.initial,finished:false,custom:true,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
   locals:new Map<string,Value>(),costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 export type Actor=ReturnType<typeof body>;
-// Tiled artwork is one solid strip, including its partially visible end tile.
-export function spriteLimits(a:Pick<Actor,"size"|"width"|"height">){
-  const ratio=Math.min(a.size/100,128/a.width,64/a.height);
-  const w=Math.max(1,Math.round(a.width*ratio)),h=Math.max(1,Math.round(a.height*ratio));
-  const min=Math.floor(w/2)-Math.floor(a.width/2),minY=Math.floor(h/2)-Math.floor(a.height/2);
-  return {min,minY,w,h,maxX:128+min-w,maxY:64+minY-h};
-}
-export function extent(a:Actor) {
-  const {min,minY,w,h}=spriteLimits(a);
-  const x=a.x-min,y=a.y-minY,b=a.box;
-  return {
-    left:a.tile==="left"?0:x+(b?Math.floor(b.x*w/a.width):0),
-    right:a.tile==="right"?128:x+(b?Math.ceil((b.x+b.w)*w/a.width):w),
-    top:a.tile==="top"?0:y+(b?Math.floor(b.y*h/a.height):0),
-    bottom:a.tile==="bottom"?64:y+(b?Math.ceil((b.y+b.h)*h/a.height):h)
-  };
-}
 function selectFrame(a:Actor,clip=a.clip,index=0,playing=false){
   Object.assign(a,{clip,frameIndex:index,elapsed:0,playing,finished:false,custom:true,
     width:a.sheet.width,height:a.sheet.height,box:a.sheet.box});
@@ -52,7 +38,9 @@ export class Machine {
   private owners=new Map<Instruction[],Actor>();
   private byId=new Map<string,Actor>();
   private exits=new Map<Actor,Set<string>>();
-  private contactsAtStep=new Map<Actor,Set<Actor>>();
+  private contactsAtStep:Pairs=new Map();
+  private previousContacts:Pairs=new Map();
+  private dispatchingContacts=false;
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
   vars=new Map<string,Value>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
@@ -105,6 +93,8 @@ export class Machine {
       sprite.vx=finite(sprite.vx);sprite.vy=finite(sprite.vy);sprite.angle=finite(sprite.angle);
     }
     this.bounds();
+    const actors=[...this.sprites,...this.clones];
+    for(const a of actors)supports(a,actors);
   }
   image(a:Actor){
     if(a.custom)return a.clip.frames[a.frameIndex].rows;
@@ -161,6 +151,14 @@ export class Machine {
       case "pressed":return this.keys.has(a);
       case "read":return a==="Pilot x"?this.pilot.x:a==="Pilot y"?this.pilot.y:a==="score"?this.score:a==="lives"?this.lives:this.counter;
       case "local":return p.locals.get(a)??0;
+      case "vx":return p.vx;
+      case "vy":return p.vy;
+      case "grounded":return p.motion.grounded;
+      case "blocked":return a==="left"?p.motion.left:a==="right"?p.motion.right:a==="floor"?p.motion.grounded:p.motion.ceiling;
+      case "countGroup":case "touchingGroup":{
+        const name=str(a),members=[...this.sprites,...this.clones].filter(t=>t.visible&&t.motion.group===name);
+        return op==="countGroup"?members.length:members.some(t=>this.overlap(p,t));
+      }
       case "variable":return this.vars.get(a)??0;
       case "number":return num(a);
       case "x":return p.x; case "y":return p.y; case "direction":return p.angle;
@@ -243,9 +241,7 @@ export class Machine {
     return this.list(name).findIndex(v=>compareValues(v,needle)===0);
   }
   private overlap(p:Actor,t:Actor) {
-    if(p===t||!p.visible||!t.visible)return false;
-    const a=extent(p),b=extent(t);
-    return a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+    return !!(this.dispatchingContacts&&this.contactsAtStep.get(p)?.has(t))||overlap(p,t,a=>this.image(a));
   }
   private onMouse(p:Actor) {
     const {left,right,top,bottom}=extent(p);
@@ -270,21 +266,24 @@ export class Machine {
   // on an unrelated sprite observes the pair once, in its own context.
   private contactMatch(head:Instruction,actor:Actor,owner:Actor){
     const [op,first,second,priority]=head;
-    if(op!=="hit"&&op!=="miss")return false;
-    const source=first??(op==="hit"?"Pilot":"Star");
-    const target=second??(op==="hit"?"Star":"bottom");
-    const local=owner.id===source || (op==="hit"&&owner.id===target);
+    if(op!=="hit"&&op!=="miss"&&op!=="enter"&&op!=="leave")return false;
+    const local=owner.id===first||(op!=="miss"&&owner.id===second);
     if(!local&&actor!==owner)return false;
-    for(const [body,hits] of this.contactsAtStep){
-      if(local?body!==actor:body.id!==source)continue;
-      if(op==="miss"){
-        if((priority==="always"||!hits.size)&&this.exits.get(body)?.has(target))return true;
-      }else{
-        const other=body.id===source?target:source;
-        for(const hit of hits)if(hit.id===other)return true;
+    const matched=(pairs:Pairs)=>{
+      for(const [body,hits] of pairs){
+        if(local?body!==actor:body.id!==first)continue;
+        if(op==="miss"){
+          if((priority==="always"||!hits.size)&&this.exits.get(body)?.has(second))return true;
+        }else{
+          const other=body.id===first?second:first;
+          for(const hit of hits)if(hit.id===other)return true;
+        }
       }
-    }
-    return false;
+      return false;
+    };
+    const now=matched(this.contactsAtStep);
+    return op==="enter"?now&&!matched(this.previousContacts):
+      op==="leave"?!now&&matched(this.previousContacts):now;
   }
   private dispatch(phase:string,name="",clone:Actor|undefined=undefined,depth=0) {
     const started:Job[]=[];
@@ -335,6 +334,11 @@ export class Machine {
     const str=(x:unknown)=>text(this.value(x,ctx));
     const frames=(x:unknown)=>clip(Math.round(num(x)*30),108000,1);
     const dest=(name:string)=>name===p.id?p:this.byId.get(name)!;
+    function shift(t:Actor,dx:number,dy:number){
+      const x=finite(t.x+dx),y=finite(t.y+dy);
+      t.motion.travelX+=x-t.x;t.motion.travelY+=y-t.y;
+      t.x=x;t.y=y;
+    }
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     for(const [op,a,b,d] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
@@ -369,9 +373,13 @@ export class Machine {
           if(op==="sendWait")yield* this.join(jobs);
           break;
         }
-        case "clone":if(this.clones.length>=16)this.warnings.add("16 clones are on screen. Delete one before creating another.");else{
+        case "clone":case "shoot":if(this.clones.length>=16)this.warnings.add("16 clones are on screen. Delete one before creating another.");else{
           const src=a==="myself"?p:dest(a);
-          const child={...src,fx:new Map(src.fx),locals:new Map(src.locals)};
+          const child={...src,fx:new Map(src.fx),locals:new Map(src.locals),motion:{...src.motion,travelX:0,travelY:0}};
+          if(op==="shoot"){
+            Object.assign(child,{x:p.x,y:p.y,visible:true,vx:clip(num(b),32,-32),vy:clip(num(d),32,-32)});
+            child.motion.mode="automatic";child.motion.limit=32;
+          }
           this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
         }break;
         case "removeClone":if(this.clones.includes(p)){
@@ -398,32 +406,54 @@ export class Machine {
         case "insert":{const v=str(a),l=this.list(d),i=this.listIndex(this.value(b,ctx),l.length,true);if(i>=0&&i<=l.length&&l.length<128)l.splice(i,0,v);break;}
         case "replace":{const l=this.list(b),i=this.listIndex(this.value(a,ctx),l.length);if(i>=0&&i<l.length)l[i]=str(d);break;}
         case "led":this.led=a;break;
-        case "place":Object.assign(dest(a),{x:clip(num(b),120),y:clip(num(d),56),visible:true});break;
+        case "place":{
+          const t=dest(a),{min,minY,maxX,maxY}=spriteLimits(t);
+          t.motion.travelX=t.motion.travelY=0;
+          Object.assign(t,{x:clip(num(b),maxX,min),y:clip(num(d),maxY,minY),visible:true});break;
+        }
         case "move":{
           const t=dest(a),dx=num(b),dy=num(d);
-          t.x=finite(t.x+dx);t.y=finite(t.y+dy);break;
+          shift(t,dx,dy);break;
+        }
+        case "physics":p.motion.mode=a;break;
+        case "surface":p.motion.surface=a;break;
+        case "accel":p.motion.ax=num(a);p.motion.ay=num(b);break;
+        case "gravity":p.motion.gravity=num(a);break;
+        case "friction":p.motion.friction=clip(num(a),100)/100;break;
+        case "maxSpeed":p.motion.limit=clip(num(a),32);break;
+        case "speedX":p.vx=clip(num(a),32,-32);break;
+        case "speedY":p.vy=clip(num(a),32,-32);break;
+        case "jump":if(p.motion.grounded){p.vy=-clip(num(a),32);p.motion.grounded=false;}break;
+        case "edgeMode":p.motion.edge=a;break;
+        case "rebound":p.motion.rebound=clip(num(a),100)/100;break;
+        case "collisionLayer":p.motion.layer=1<<(clip(Math.round(num(a)),8,1)-1);
+          p.motion.mask=clip(Math.round(num(b)),255);break;
+        case "pixelTest":p.motion.pixels=a==="pixels";break;
+        case "group":p.motion.group=str(a);break;
+        case "follow":{
+          const t=dest(a),x=t.x-p.x,y=t.y-p.y,r=Math.hypot(x,y),amount=Math.min(r,clip(num(b),32));
+          p.vx=r?finite(amount*x/r):0;p.vy=r?finite(amount*y/r):0;break;
         }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
-        case "scatter":Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
+        case "scatter":dest(a).motion.travelX=dest(a).motion.travelY=0;Object.assign(dest(a),{visible:true,x:this.roll(121),y:b==="top"?(this.hud?10:0):this.roll(57)});break;
         case "steer":{const speed=clip(num(b),8,1);
-          if(a!=="↑ ↓")p.x=finite(p.x+delta("Right","Left")*speed);
-          if(a!=="← →")p.y=finite(p.y+delta("Down","Up")*speed);break;}
+          shift(p,a==="↑ ↓"?0:delta("Right","Left")*speed,a==="← →"?0:delta("Down","Up")*speed);break;}
         case "steps":{const distance=num(a);
-          p.x=finite(p.x+Math.sin(p.angle*deg)*distance);p.y=finite(p.y-Math.cos(p.angle*deg)*distance);break;}
+          shift(p,Math.sin(p.angle*deg)*distance,-Math.cos(p.angle*deg)*distance);break;}
         case "right":case "left":p.angle=finite(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
         case "point":p.angle=finite(angle(num(a)));break;
         case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
-        case "go":{const {x,y}=this.destination(a);p.x=x;p.y=y;break;}
-        case "goXY":{const x=num(a),y=num(b);p.x=x;p.y=y;break;}
+        case "go":{const {x,y}=this.destination(a);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
+        case "goXY":{const x=num(a),y=num(b);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "glide":case "glideXY":{
           const n=frames(a),fromX=p.x,fromY=p.y;
           const {x,y}=op==="glide"?this.destination(b):{x:num(b),y:num(d)};
-          for(let i=1;i<=n;i++){yield;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
+          for(let i=1;i<=n;i++){yield;p.motion.travelX=p.motion.travelY=0;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
           break;
         }
         case "rotation":p.rotation=a;break;
-        case "changex":p.x=finite(p.x+num(a));break;case "changey":p.y=finite(p.y+num(a));break;
-        case "setx":p.x=num(a);break;case "sety":p.y=num(a);break;
+        case "changex":shift(p,num(a),0);break;case "changey":shift(p,0,num(a));break;
+        case "setx":p.motion.travelX=0;p.x=num(a);break;case "sety":p.motion.travelY=0;p.y=num(a);break;
         case "bounce":{
           const {min,minY,maxX,maxY}=spriteLimits(p);
           if(p.x<=min||p.x>=maxX){p.vx=-p.vx;p.angle=-p.angle;}
@@ -496,7 +526,9 @@ export class Machine {
     if(this.over||this.stopped)return;
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     const pending=[...this.jobs];
-    for(const a of [...this.sprites,...this.clones]){
+    const atStart=[...this.sprites,...this.clones];
+    for(const a of atStart)a.motion.travelX=a.motion.travelY=0;
+    for(const a of atStart){
       if(!a.playing||!this.sprites.includes(a)&&!this.clones.includes(a))continue;
       const next=advance(a.clip,a.frameIndex,a.elapsed);
       a.frameIndex=next.index;a.elapsed=next.elapsed;
@@ -507,24 +539,18 @@ export class Machine {
     this.previous=new Set(keys);this.previousKeys=new Set(this.keyboard);this.mouse.click=false;
     if(this.over||this.stopped)return;
     const actors=[...this.sprites,...this.clones];
-    this.exits.clear();this.contactsAtStep.clear();
-    for(const a of actors){
-      const {min,minY,maxX,maxY}=spriteLimits(a);
-      a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);
-      const edges=new Set<string>();
-      if(a.visible){
-        if(a.x<min)edges.add("left");
-        if(a.x>maxX)edges.add("right");
-        if(a.y<minY)edges.add("top");
-        if(a.y>maxY)edges.add("bottom");
-        if(edges.size)edges.add("any");
-      }
-      this.exits.set(a,edges);
-    }
+    this.previousContacts=this.contactsAtStep;
+    this.contactsAtStep=new Map();
+    integrate(actors,this.contactsAtStep,this.exits,a=>this.image(a));
     this.bounds();
-    for(const a of actors)
-      this.contactsAtStep.set(a,new Set(actors.filter(b=>this.overlap(a,b))));
-    this.dispatch("contacts");
+    for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
+      const a=actors[i],b=actors[j];
+      if(this.overlap(a,b)){
+        this.contactsAtStep.get(a)!.add(b);this.contactsAtStep.get(b)!.add(a);
+      }
+    }
+    this.dispatchingContacts=true;
+    try{this.dispatch("contacts");}finally{this.dispatchingContacts=false;}
     this.bounds();
   }
 }

@@ -8,6 +8,14 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  physics:"Automatic applies gravity and resolves walls. Manual only uses position changes. Legacy keeps the original velocity rules.",
+  surface:"Solid blocks stop automatic bodies. Platforms only catch them from above.",
+  collisionLayer:"1, 2 and 3 use mask bits 1, 2 and 4. Add bits to select layers. 255 selects all eight.",
+  gravity:"In automatic motion, add this to y speed each tick. Try 0.25.",
+  jump:"Use under when A pressed. Only works while resting on a surface in automatic mode.",
+  pixelTest:"For overlaps, ignore empty pixels in the current costume. Solid response uses rectangles.",
+  shoot:"A visible clone launches here. Add a delete-clone block when it exits.",
+  enter:"Runs on first contact. Use the yellow touches block to repeat every frame instead.",
   animate:"Start the named animation from its first costume. Try it under the flag.",
   animationEnd:"Runs once after the last frame. Turn Loop off in Sprites.",
   frameTo:"Count from 1. Try dropping a variable here to choose a frame.",

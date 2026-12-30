@@ -59,3 +59,13 @@ Next implement per-sprite variable artwork, frame timing, custom collision boxes
 [Run 52603835469](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52603835469) passed 54 tests, strict build, five ARM checks and desktop Chrome in both delivery modes. It verified sprite creation and duplication, protected history, drawing, hitbox, animation, local declarations, reload, export and import. The reviewed screenshot is in docs/SpriteStudio.png.
 
 This revision adds a playable example, a 55th local test, actual PNG import and animated scoring in Chrome, and a sparse v2 board fixture. Await the PR checks for the final revision. No physical board tests. Continue with Phase 4 in a separate branch on top of #6. Preserve legacy motion and keep simulator-only physics explicit.
+
+## Phase 4 · Motion and contacts
+
+PR 6 at 67dfe35 passed [CI](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52604442058) including 55 tests, Chrome, PNG import, Night Bloom, 177 catalogue round trips and five ARM builds. This branch builds on that commit.
+
+Added simulator-only physics, layers and masks, shared rendered pixel sampling, per-instance movement, ground and wall response, group sensors, launch, follow and entry/exit events. Sixty local tests passed. A one-pixel wall regression caught a resting reporter discrepancy and now passes. Next add editable behaviours, validate two original games and verify Chrome and hardware rejection. No physical board testing.
+
+## Phase 4 · Playable validation
+
+[Run 52605153627](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605153627) passed 60 tests and both browser and board jobs. Added eight optional script templates, a scrolling jumping challenge and a paddle game. Fixed placement for artwork shorter than eight pixels and swept relative block movement. Startup surfaces now support immediate jumps. All 65 local tests passed, including victory and defeat from button replays. New browser interactions cover adding a behaviour, undo/redo, both cartridges and replay. Check CI before final review.

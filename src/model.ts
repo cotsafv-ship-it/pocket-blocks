@@ -26,6 +26,7 @@ export type Button = (typeof buttons)[number];
 export const colors = {
   Events: "#e8a509",
   Motion: "#2763bd",
+  Physics: "#116d77",
   Looks: "#7440c6",
   Game: "#007866",
   Sound: "#a7389d",
@@ -49,6 +50,30 @@ export const edges = ["bottom","top","left","right","any"] as const;
 export const scenes=["Plain","Orbit","Hills","Dusk"] as const;
 export const tileModes=["top","bottom","left","right","off"] as const;
 export const specs = {
+  physics: ["Physics","motion %1",[["automatic","manual","legacy"]],"",false],
+  surface: ["Physics","make me %1",[["solid","platform","sensor"]],"",false],
+  accel: ["Physics","acceleration x %1 y %2",[0,0],"",false],
+  gravity: ["Physics","gravity %1",[0.25],"",false],
+  friction: ["Physics","horizontal friction %1 %",[{value:10,min:0,max:100}],"",false],
+  maxSpeed: ["Physics","limit speed per axis %1",[{value:8,min:0,max:32}],"",false],
+  speedX: ["Physics","set x speed to %1",[2],"",false],
+  speedY: ["Physics","set y speed to %1",[-3],"",false],
+  vx: ["Physics","x speed",[],"Number",false],
+  vy: ["Physics","y speed",[],"Number",false],
+  jump: ["Physics","jump if grounded, power %1",[3],"",false],
+  grounded: ["Physics","on ground?",[],"Boolean",false],
+  blocked: ["Physics","blocked at %1 ?",[["left","right","ceiling","floor"]],"Boolean",false],
+  edgeMode: ["Physics","at screen edge %1",[["stop","wrap","bounce"]],"",false],
+  rebound: ["Physics","bounce off solids %1 %",[{value:100,min:0,max:100}],"",false],
+  collisionLayer: ["Physics","collision layer %1 mask %2",[{value:1,min:1,max:8},{value:255,min:0,max:255}],"",false],
+  pixelTest: ["Physics","detect overlap by %1",[["pixels","box"]],"",false],
+  group: ["Physics","join group %1",["team"],"",false],
+  touchingGroup: ["Physics","touching group %1 ?",["team"],"Boolean",false],
+  countGroup: ["Physics","visible in group %1",["team"],"Number",false],
+  follow: ["Physics","follow %1 at speed %2",[targets,1],"",false],
+  shoot: ["Physics","launch %1 at speed x %2 y %3",[targets,4,0],"",false],
+  enter: ["Events","when %1 first touches %2",[spriteIds,targets],"hat",false],
+  leave: ["Events","when %1 stops touching %2",[spriteIds,targets],"hat",false],
   steps: ["Motion","move %1 steps",[10],"",true],
   right: ["Motion","turn ↻ %1 degrees",[15],"",true],
   left: ["Motion","turn ↺ %1 degrees",[15],"",true],
@@ -473,8 +498,11 @@ export function decode(input: unknown): Game {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
-        if(typeof slot==="object" && "min" in slot && (value<slot.min || value>slot.max))
-          throw Error("In “"+label+"”, change "+value+" to a number from "+slot.min+" to "+slot.max+".");
+        if(typeof slot==="object" && "min" in slot){
+          const sheet=op==="place"?sheets?.find(s=>s.actor===raw[1]):undefined;
+          const max=sheet?Math.max(slot.max,index===1?128-sheet.width:64-sheet.height):slot.max;
+          if(value<slot.min||value>max)throw Error("In “"+label+"”, change "+value+" to a number from "+slot.min+" to "+max+".");
+        }
         if((op==="every"||op==="repeat")&&!Number.isInteger(value))
           throw Error("“"+label+"” counts whole steps. Try "+Math.round(value)+".");
       } else if(typeof value!=="string"||value.length>256) fail();

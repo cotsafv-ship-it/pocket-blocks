@@ -469,6 +469,45 @@ try {
   await click("stop");
   assert.equal(await $("#screen").getAttribute("data-score"),"0");
   console.log("PASS: PNG import and animated collection through the public editor");
+  await click("new");
+  await page.getByText("Blank project",{exact:false}).click();
+  await saved();
+  await click("sprites");
+  await $("#behaviours summary").click();
+  await $("#behaviour").selectOption("2");
+  await click("applyBehaviour");
+  assert.ok((await downloadProject()).stacks.some(s=>s.code.some(line=>line[0]==="gravity")));
+  await click("undo");assert.equal((await downloadProject()).stacks.length,2);
+  await click("redo");
+  await click("run");
+  await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.pilot.split(",")[1])===56);
+  await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.pilot.split(",")[1])<55);
+  await click("stop");
+  await category("Physics");
+  assert.ok(await names.filter({hasText:/gravity/}).count());
+  for(const [name,path] of [["Rooftop Relay","rooftop"],["Prism Rally","prism"]]){
+    await click("new");await $("#content button").filter({hasText:name}).click();
+    await saved();
+    const game=await downloadProject();
+    assert.deepEqual(program(game),program(JSON.parse(await readFile("examples/"+path+".pocket","utf8"))));
+    if(path==="rooftop"){
+      await screenshot("Physics");
+      await click("run");await page.keyboard.press("KeyZ");
+      await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.pilot.split(",")[1])<44);
+      await page.waitForFunction(()=>document.querySelector("#state").textContent==="Game over",{},{timeout:6500});
+      await $("[data-key=Menu]").click();
+      await page.waitForFunction(()=>document.querySelector("#state").textContent==="Running");
+    }else{
+      await click("run");await page.keyboard.press("KeyZ");
+      await page.keyboard.down("ArrowRight");
+      await page.waitForFunction(()=>parseInt(document.querySelector("#screen").dataset.pilot)>=104);
+      await page.keyboard.up("ArrowRight");
+      await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
+    }
+    await click("stop");
+  }
+  console.log("PASS: editable flying scripts, one-step undo, rooftop jump and retry, paddle return and exports");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();
