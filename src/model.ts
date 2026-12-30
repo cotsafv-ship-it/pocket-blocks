@@ -32,7 +32,6 @@ export const colors = {
   Worlds: "#1b617a",
   Drawing: "#914387",
   Looks: "#7440c6",
-  Game: "#007866",
   Sound: "#a7389d",
   Control: "#f69c12",
   Sensing: "#007598",
@@ -97,7 +96,7 @@ export const specs = {
   physics: ["Physics","motion %1",[["automatic","manual","legacy"]],"",false],
   surface: ["Physics","make me %1",[["solid","platform","sensor"]],"",false],
   accel: ["Physics","acceleration x %1 y %2",[0,0],"",false],
-  gravity: ["Physics","gravity %1",[0.25],"",false],
+  gravity: ["Physics","gravity %1",[1],"",false],
   friction: ["Physics","horizontal friction %1 %",[{value:10,min:0,max:100}],"",false],
   maxSpeed: ["Physics","limit speed per axis %1",[{value:8,min:0,max:32}],"",false],
   speedX: ["Physics","set x speed to %1",[2],"",false],
@@ -179,7 +178,7 @@ export const specs = {
   tempo: ["Sound","tempo",[],"Number",false],
   soundEnd: ["Events","when sound ends",[],"hat",false],
   tone: ["Sound","start sound %1",[["ping","bloop","chirp","pop","buzz","sweep"]],"",true],
-  beep: ["Sound","play %1 Hz for %2 seconds",[440,0.25],"",true],
+  beep: ["Sound","play %1 Hz for %2 seconds",[440,1],"",true],
   silence: ["Sound","stop all sounds",[],"",true],
   effectBy: ["Sound","change %1 effect by %2",[["pitch","pan"],10],"",true],
   soundFx: ["Sound","set %1 effect to %2",[["pitch","pan"],100],"",true],
@@ -251,7 +250,7 @@ export const specs = {
   length: ["Operators","length of %1",["apple"],"Number",false],
   contains: ["Operators","%1 contains %2 ?",["apple","a"],"Boolean",false],
   mod: ["Operators","%1 mod %2",[10,3],"Number",true],
-  round: ["Operators","round %1",[1.5],"Number",true],
+  round: ["Operators","round %1",[2],"Number",true],
   math: ["Operators","%1 of %2",[["abs","floor","ceiling","sqrt","sin","cos","tan","asin","acos","atan","ln","log","e ^","10 ^","truncate","sign"],9],"Number",true],
   pow: ["Operators","%1 ^ %2",[2,3],"Number",true],
   min: ["Operators","min %1 %2",[1,2],"Number",true],
@@ -259,7 +258,7 @@ export const specs = {
   pi: ["Operators","π",[],"Number",true],
   text: ["Operators","text %1",["hello"],"String",false],
   truth: ["Operators","%1",[["true","false"]],"Boolean",true],
-  number: ["Operators","%1",[0.5],"Number",true],
+  number: ["Operators","%1",[1],"Number",true],
   compare: ["Operators","%3 %1 %2",[["<","=",">"],5,"~"],"Boolean",true],
   local: ["Variables","my %1",["@local"],"Number",false],
   setLocal: ["Variables","set my %1 to %2",["@local",0],"",false],
@@ -309,13 +308,13 @@ export const specs = {
   defineBool: ["My Blocks","define %1 with condition",["@test"],"hat",true],
   callBool: ["My Blocks","run %1 with condition %2",["@test","?"],"",true],
   argumentBool: ["My Blocks","condition",[],"Boolean",true],
-  toNumber: ["Operators","number from %1",["3.14"],"Number",false],
+  toNumber: ["Operators","number from %1",["42"],"Number",false],
   sameText: ["Operators","%1 equals %2",["apple","Apple"],"Boolean",false],
   stageInfo: ["Sensing","%1 of Stage",[["backdrop number","backdrop name","volume"]],"String",false],
-  score: ["Game","change score by %1",[1],"",true],
-  life: ["Game","change lives by %1",[{"value":-1,"min":-9,"max":9}],"",true],
-  hud: ["Game","score and lives %1",[["on","off","score only"]],"",true],
-  end: ["Game","end game",[],"",true],
+  score: ["Variables","change score by %1",[1],"",true],
+  life: ["Variables","change lives by %1",[{"value":-1,"min":-9,"max":9}],"",true],
+  hud: ["Variables","score and lives %1",[["on","off","score only"]],"",true],
+  end: ["Variables","end game",[],"",true],
   saveSlot: ["Board","remember %1 as %2",[saveSlots,0],"",true],
   saved: ["Board","remembered %1",[saveSlots],"Number",true],
   auxButton: ["Board","extra button D9 down?",[],"Boolean",true],
@@ -343,7 +342,22 @@ export function checks(op:Op,slot:Slot):string[]|undefined {
   if(numeric(slot)||slot==="~")return ["Number","String","Flexible"];
   return undefined;
 }
+// Fixed-point coefficients generated on the host, shared with the sketch.
+export const quarterWave=Array.from({length:91},(_,i)=>Math.round(Math.sin(i*Math.PI/180)*32768));
+export const pitchScale=Array.from({length:120},(_,i)=>Math.round(32768*2**(i/120)));
+export function component(angle:number,distance:number){
+  const a=((Math.trunc(angle)%360)+360)%360;
+  return Math.trunc(distance*(a>=180?-1:1)*quarterWave[Math.min(a%180,180-a%180)]/32768);
+}
+export function frequency(hz:number,pitch:number){
+  const p=Math.trunc(pitch)+360;
+  return Math.round(hz*pitchScale[p%120]*2**Math.floor(p/120)/262144);
+}
+export const wholeMath=["abs","sqrt","sign"];
 export const limit=1e9;
+export function wholeNumber(n:number){
+  return Number.isFinite(n)?Math.trunc(Math.max(-limit,Math.min(limit,n)))||0:0;
+}
 export function finite(n:number) {
   return Number.isFinite(n) ? Math.fround(Math.max(-limit,Math.min(limit,n))) : 0;
 }
@@ -398,14 +412,14 @@ export function nativeInfo(game:Game) {
   return [...variables];
 }
 export const soundLesson=():Game=>({
-  ...starter(false),hint:"Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute.",stacks:[
-    {x:34,y:30,code:[["start"],["assign","Hz",["times",220,1.5]],["volumeTo",45],["led","cyan"],["beep",["variable","Hz"],0.25]]},
-    {x:34,y:390,code:[["press","A"],["beep",["variable","Hz"],0.25]]},
-    {x:34,y:580,code:[["press","B"],["beep",["divide",["variable","Hz"],2],0.5]]}
+  ...classroom(false),hint:"Press Run for sound. Use A and B to compare frequencies. Click the speaker to mute.",stacks:[
+    {x:34,y:30,code:[["start"],["assign","Hz",["times",110,3]],["volumeTo",45],["led","cyan"],["beep",["variable","Hz"],1]]},
+    {x:34,y:390,code:[["press","A"],["beep",["variable","Hz"],1]]},
+    {x:34,y:580,code:[["press","B"],["beep",["divide",["variable","Hz"],2],1]]}
   ]
 });
 export const lightLesson = (): Game => ({
-  ...starter(false),
+  ...classroom(false),
   hint:"Watch the RGB light above the screen. Try changing the colour or the frame interval.",
   stacks: [
     { x: 36, y: 38, code: [["start"], ["led","red"]] },
@@ -421,6 +435,7 @@ export type Game = {
   maps?:Atlas;
   starts?:Placement[];
   version: 1|2;
+  whole?: true;
   sheets?:Sheet[];
   ids?:string[];
   order?:string[];
@@ -443,6 +458,9 @@ export const artLibrary = {
   Gem: [60, 126, 219, 255, 126, 60, 24, 0],
   Bug: [66, 36, 126, 219, 255, 90, 165, 66],
 };
+export function classroom(demo:boolean):Game{
+  return {...starter(demo),whole:true};
+}
 export function starter(demo: boolean): Game {
   const stacks: Stack[] = demo
     ? [
@@ -506,7 +524,8 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,maps,ids,order,locals,sheets}=input as Partial<Game>;
+  const {profile:id,version,whole,art,stacks,names,variables,lists,hint,starts,maps,ids,order,locals,sheets}=input as Partial<Game>;
+  if(whole!==undefined&&whole!==true)fail();
   if(id!==profile.id || (version!==1&&version!==2) || !Array.isArray(art) || art.length<(version===1?2:1) || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks)) return fail();
@@ -541,6 +560,7 @@ export function decode(input: unknown): Game {
         if(!(k in item))continue;
         const v=item[k]!;
         const [lo,hi]=k==="x"?[-16,maps?512:128]:k==="y"?[-16,maps?512:64]:k==="angle"?[-180,180]:[-8,8];
+        if(whole&&!Number.isInteger(v))throw Error("Use whole numbers in Starting pose.");
         if(!Number.isFinite(v)||v<lo||v>hi)throw Error("Choose "+k+" between "+lo+" and "+hi+" in Starting pose.");
       }
     }
@@ -551,6 +571,8 @@ export function decode(input: unknown): Game {
     if(++count>profile.maxBlocks)throw Error("This project exceeds 512 blocks. Undo or split it into smaller games.");
     if(!Array.isArray(raw)||typeof raw[0]!=="string"||!Object.hasOwn(specs,raw[0]))throw Error("Unknown block. Check the file or try a newer editor.");
     const op=raw[0] as Op, [,,slots,shape]=spec(op);
+    if(whole&&(op==="pi"||op==="math"&&!wholeMath.includes(raw[1])))
+      throw Error("Choose abs, sign or square root for a whole-number project.");
     const label=spec(op)[1].replace(/%\d/g,"…");
     if(raw.length!==slots.length+1)throw Error("Missing or extra inputs in “"+label+"”. Try exporting again from the original project.");
     if(Array.isArray(kind)){
@@ -578,6 +600,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value==="string" && (["result3","test3","letTemp"].includes(op)||op==="call"||op==="assign"||op==="setLocal"||compares(op))) {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
+        if(whole&&!Number.isInteger(value))throw Error("Use a whole number in “"+label+"”.");
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();
         if(typeof slot==="object" && "min" in slot){
           const sheet=op==="place"?sheets?.find(s=>s.actor===raw[1]):undefined;
@@ -589,7 +612,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(maps?{maps}:{}),...(ids?{ids,order}:{}),...(sheets?.length?{sheets}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(whole?{whole}:{}),...(maps?{maps}:{}),...(ids?{ids,order}:{}),...(sheets?.length?{sheets}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor,note}=stack;

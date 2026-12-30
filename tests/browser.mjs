@@ -143,6 +143,14 @@ try {
   await click("blocks");
   const top = $(".blocklyWorkspace > .blocklyBlockCanvas > .blocklyDraggable");
   const every = top.filter({ hasText: /every.frame/i }).first();
+  assert.equal(await $("#categories [data-group=Start], #categories [data-group=Game]").count(),0);
+  await $("#categories [data-group=Variables]").click();
+  assert.match(await $(".blocklyFlyout").first().textContent(),/score/);
+  await $("#categories [data-group=Operators]").click();
+  assert.match(await $(".blocklyFlyout").first().textContent(),/mod/);
+  await $("#categories [data-group=Sensing]").click();
+  assert.doesNotMatch(await $(".blocklyFlyout").first().textContent(),/mouse/i);
+  await $("#categories [data-group=Motion]").click();
   const source = $(".blocklyFlyout .blocklyDraggable")
     .filter({ hasText: "D-pad" })
     .first();
@@ -168,7 +176,7 @@ try {
   assert.match(await $(".blocklyFlyout").first().textContent(),/every.frame/i);
   await $("#categories [data-group=Recent]").click();
   assert.match(await $(".blocklyFlyout").first().textContent(),/D-pad/);
-  await $("#categories [data-group=Start]").click();
+  await $("#categories [data-group=Motion]").click();
   const action=async(id)=>{await $("#organise summary").click();await click(id);};
   page.once("dialog",d=>d.accept("Move with arrows"));
   await action("noteStack");
@@ -219,7 +227,7 @@ try {
   console.log("PASS: tutor preview, apply and undo, with a simulated provider in bundle mode");
   const speed = every.locator("text").filter({ hasText: /^2$/ }).first();
   await speed.click();
-  await $(".blocklyHtmlInput").fill("5");
+  await $(".blocklyHtmlInput").fill("4.8");
   await page.keyboard.press("Enter");
   await page.waitForTimeout(250);
   assert.match(await every.textContent(), /5/);
@@ -279,7 +287,7 @@ try {
   await $("#boardOnly").uncheck();
   await $("#findBlock").fill("");
   assert.equal(await $(".blocklyWorkspace > .blocklyBlockCanvas").first().textContent(),beforeFilter);
-  for(const category of ["Motion","Looks","Events","Sound","Control","Variables","Lists","My Blocks","Sensing","Board","Game","Operators"]){
+  for(const category of ["Motion","Looks","Events","Sound","Control","Variables","Lists","My Blocks","Sensing","Board","Operators"]){
     await page.locator("#categories button").filter({hasText:category}).click();
     assert.ok(await page.locator(".blocklyFlyout .blocklyDraggable").count()>0);
   }
@@ -292,7 +300,7 @@ try {
   await page.keyboard.press("KeyX");
   await page.waitForFunction(()=>window.played.includes(165));
   await click("chipTab");
-  assert.match(await $("#cpp").textContent(), /1\.5f/);
+  assert.match(await $("#cpp").textContent(), /int64_t\(110\)/);
   assert.match(await $("#cpp").textContent(), /play\(vars\[0\]/);
   await click("stop");
   await click("new");
@@ -430,7 +438,7 @@ try {
     stacks.unshift({x:42,y:40,code:[["start"],["set",761]]});
     await click("files");
     await $("#import").setInputFiles({name:"catalogue.pocket",mimeType:"application/json",
-      buffer:Buffer.from(JSON.stringify({...data,name,stacks}))});
+      buffer:Buffer.from(JSON.stringify({...data,whole:undefined,name,stacks}))});
     await page.waitForFunction(n=>document.querySelector("#name").value===n,name);
     await top.locator("text").filter({hasText:/^761$/}).first().click();
     await $(".blocklyHtmlInput").fill("762");
@@ -693,7 +701,7 @@ try {
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();
   await $("#levelMode").selectOption("Starter");
-  await $("#categories [data-group=Start]").tap();
+  await $("#categories [data-group=Motion]").tap();
   await page.waitForTimeout(300);
   const touch=await page.context().newCDPSession(page);
   const sendTouch=(type,x,y)=>touch.send("Input.dispatchTouchEvent",{

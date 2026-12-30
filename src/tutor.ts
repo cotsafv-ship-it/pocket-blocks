@@ -36,7 +36,8 @@ export function proposals(game:Game,line?:Instruction,guided=false){
   if(!knob)return [];
   const [at,min,max,step,label]=knob,before=line[at];
   if(typeof before!=="number"||before<min||before>max)return [];
-  return [-step,step].flatMap(amount=>{
+  const delta=game.whole?Math.max(1,step):step;
+  return [-delta,delta].flatMap(amount=>{
     const after=Number((before+amount).toFixed(6));
     if(after<min||after>max||after===before)return [];
     const next:Instruction=[...line];next[at]=after;

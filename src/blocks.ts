@@ -1,13 +1,15 @@
 import {sheetFor} from "./assets.ts";
-import {matching,category,hint,preferences,quick,type Mode} from "./palette.ts";
+import {matching,category,hint,preferences,type Mode} from "./palette.ts";
 import {el,icon,notice} from "./ui.ts";
 import * as B from "blockly/core";
 import * as en from "blockly/msg/en";
-import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,spriteReference,idsOf,walk,type Game,
+import {specs,spec,colors,event,output,profile,numeric,nameField,checks,flexible,wholeMath,spriteReference,idsOf,walk,type Game,
   type Slot,type Op,type Stack,type Instruction} from "./model.ts";
 B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
 const prefix="pocket_";
+const opcode=(type:string)=>type.slice(prefix.length).replace(/^legacy_/,"") as Op;
+let whole=true;
 type State=B.serialization.blocks.State;
 const blockIds=new WeakMap<Instruction,string>();
 let mainWorkspace:B.WorkspaceSvg|undefined;
@@ -36,6 +38,7 @@ let ids:string[]=["Pilot","Star"],locals:string[]=[];
 let variables:string[]=[],lists:string[]=[];
 let calls:Instruction[]=[];
 export function configure(game:Game,actor:string) {
+  whole=!!game.whole;
   ids=idsOf(game);labels=game.names??ids;
   const sheet=sheetFor(game,actor,ids.indexOf(actor));
   clips=sheet.clips.map(c=>[c.name,c.id]);
@@ -59,10 +62,12 @@ export function configure(game:Game,actor:string) {
   }
   locals=[...local];variables=[...vars];lists=[...items];
 }
-function shape(op:Op,slot:Slot,index:number) {
+function shape(op:Op,slot:Slot,index:number,legacy:boolean) {
   const name="v"+index;
   if(Array.isArray(slot)) {
     const options=slot.flatMap(v=>{
+      if(v==="mouse-pointer"&&!legacy)return [];
+      if(whole&&op==="math"&&!wholeMath.includes(v))return [];
       const key=spriteReference(op,v);
       if(key){
         const index=ids.indexOf(key);
@@ -82,32 +87,41 @@ function shape(op:Op,slot:Slot,index:number) {
   return {type:"input_value",name,check:checks(op,slot)};
 }
 B.common.defineBlocksWithJsonArray([
+  {type:"pb_integer",message0:"%1",args0:[{type:"field_number",name:"value",value:0,min:-1e9,max:1e9,precision:1}],
+    output:"Number",colour:"#ffffff"},
   {type:"pb_float",message0:"%1",args0:[{type:"field_number",name:"value",value:0,min:-1e9,max:1e9}],
     output:"Number",colour:"#ffffff"},
   {type:"pb_text",message0:"%1",args0:[{type:"field_input",name:"value",text:""}],
     output:"String",colour:"#ffffff"},
 ]);
-for(const op of ops) {
+// Register pointer variants only for restoring old projects. Never offer
+// their target in a new block, even when editing a legacy cartridge.
+function register(op:Op,legacy=false){
+  const type=prefix+(legacy?"legacy_":"")+op;
   // Populate fields when a block is constructed, including after a rename.
-  B.Blocks[prefix+op]={init(this:B.Block){
+  B.Blocks[type]={init(this:B.Block){
     const [group,label,slots]=spec(op);
     const body=slots.indexOf("{}");
-    const args=slots.slice(0,body<0?undefined:body).map((slot,i)=>shape(op,slot,i));
+    const args=slots.slice(0,body<0?undefined:body).map((slot,i)=>shape(op,slot,i,legacy));
     const statement=(i:number)=>[{type:"input_statement",name:"v"+i}];
     this.jsonInit({
-      type:prefix+op,message0:label.replace(/%(?!\d)/g,"%%"),args0:args,
+      type,message0:label.replace(/%(?!\d)/g,"%%"),args0:args,
       ...(body>=0 ? {message1:"%1",args1:statement(body)}:{}),
       ...(op==="branch"?{message2:"else",message3:"%1",args3:statement(body+1)}:{}),
       colour:colors[group], inputsInline:true,
-      tooltip:hint(op),
+      tooltip:whole&&op==="divide"?"Whole-number division. 7 ÷ 2 gives 3. Use mod for the remainder.":hint(op),
       ...(output(op)?{output:flexible(op)?[output(op),"Flexible"]:output(op)}:{...(event(op)?{}:{previousStatement:null}),nextStatement:null}),
       hat:event(op)?"cap":undefined,
     });
   }};
 }
+for(const op of ops){
+  register(op);
+  if(spec(op)[2].some(s=>Array.isArray(s)&&s.includes("mouse-pointer")))register(op,true);
+}
 function literal(slot:Slot,value?:number|string):State {
   const v=typeof slot==="object" && "value" in slot ? slot.value : slot;
-  return {type:numeric(slot)&&typeof value!=="string"?"pb_float":"pb_text",fields:{value:value??v}};
+  return {type:numeric(slot)&&typeof value!=="string"?(whole?"pb_integer":"pb_float"):"pb_text",fields:{value:value??v}};
 }
 function block(op:Op,args:unknown[]=[]):State {
   const inputs:Record<string,{shadow?:State;block?:State}>={},fields:Record<string,unknown>={};
@@ -124,7 +138,8 @@ function block(op:Op,args:unknown[]=[]):State {
       if(child||shadow) inputs[key]={...(child?{block:child}:{}),...(shadow?{shadow}:{})};
     }
   });
-  return {type:prefix+op,fields,inputs};
+  const legacy=spec(op)[2].some((s,i)=>Array.isArray(s)&&args[i]==="mouse-pointer");
+  return {type:prefix+(legacy?"legacy_":"")+op,fields,inputs};
 }
 function chain(code:Instruction[]) {
   let next:State|undefined;
@@ -135,8 +150,8 @@ function chain(code:Instruction[]) {
   }
   return next;
 }
-const groups=["Start","Events","Motion","Looks","Sound","Control","Physics","Drawing","Worlds","Game","Sensing","Variables","Operators","Lists","My Blocks","Board","Favourites","Recent"];
-const icons:Record<string,string>={Start:"play",Events:"flag",Motion:"arrow",Physics:"loop",Drawing:"art",Worlds:"grid",Looks:"art",Sound:"volume",Control:"loop",Game:"pad",
+const groups=["Events","Motion","Looks","Sound","Control","Physics","Drawing","Worlds","Sensing","Variables","Operators","Lists","My Blocks","Board","Favourites","Recent"];
+const icons:Record<string,string>={Events:"flag",Motion:"arrow",Physics:"loop",Drawing:"art",Worlds:"grid",Looks:"art",Sound:"volume",Control:"loop",
   Sensing:"eye",Variables:"pen",Operators:"plus",Lists:"panel","My Blocks":"blocks",Board:"chip",Favourites:"star",Recent:"clock"};
 const storageKey="pocket.toolbox";
 let saved:string|null=null;
@@ -146,10 +161,17 @@ function savePrefs(){
   try{localStorage.setItem(storageKey,JSON.stringify(prefs));}catch{/* Use session choices. */}
 }
 function items(group:string,query=""){
-  const allowed=matching(prefs.mode,prefs.board,query,variables);
+  const allowed=matching(prefs.mode,prefs.board,query,variables).filter(op=>!whole||op!=="pi");
   if(query)return allowed;
-  const list=group==="Start"?quick:group==="Favourites"?prefs.stars:group==="Recent"?prefs.recent:null;
-  return list?list.filter(op=>allowed.includes(op)):allowed.filter(op=>spec(op)[0]===group);
+  const list=group==="Favourites"?prefs.stars:group==="Recent"?prefs.recent:null;
+  if(list)return list.filter(op=>allowed.includes(op));
+  const priority:Partial<Record<string,Op[]>>={
+    Events:["start","tick","press","held"],Motion:["steer","move","place"],
+    Variables:["score","life","hud","end","read"],Sensing:["pressed","touching"],
+  };
+  const order=priority[group]??[];
+  const rank=(op:Op)=>order.includes(op)?order.indexOf(op):order.length;
+  return allowed.filter(op=>spec(op)[0]===group).sort((a,b)=>rank(a)-rank(b));
 }
 function toolbox(group:string,query="") {
   const palette=items(group,query);
@@ -160,7 +182,7 @@ function toolbox(group:string,query="") {
     const named=calls.filter(call=>call[0]===op).map(([type,...args])=>block(type,args));
     return [...named,block(op)];
   });
-  const title=query?"Results · "+rows.length:group==="Start"?"Quick start":category(group,prefs.mode);
+  const title=query?"Results · "+rows.length:category(group,prefs.mode);
   return {kind:"flyoutToolbox",contents:[
     {kind:"label",text:title,webClass:"section",gap:14},
     ...rows.map(state=>({kind:"block",...state,gap:15})),
@@ -221,7 +243,7 @@ function scale() {
 }
 export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instruction)=>void, declare:(kind:"variables"|"lists"|"local",name:string)=>void) {
   const ws = B.inject(host, {
-    toolbox:toolbox("Start"),
+    toolbox:toolbox("Events"),
     plugins:{connectionChecker:"pocket"},
     theme,
     renderer: "zelos",
@@ -256,13 +278,13 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   const showSelection=(b?:B.BlockSvg)=>{
     selected=b;
     star.disabled=!b;
-    const op=b?.type.slice(prefix.length) as Op;
-    const active=prefs.stars.includes(op);
+    const op=b?opcode(b.type):undefined;
+    const active=!!op&&prefs.stars.includes(op);
     star.setAttribute("aria-pressed",String(active));
     star.textContent=active?"★":"☆";
     star.title=b?(active?"Remove favourite":"Favourite this block"):"Select a block to favourite";
     tip.hidden=!b;
-    if(b)tip.textContent=(b.getRootBlock().data?b.getRootBlock().data+" · ":"")+hint(op);
+    if(b&&op)tip.textContent=(b.getRootBlock().data?b.getRootBlock().data+" · ":"")+hint(op);
   };
   const select=(e:PointerEvent)=>{
     const node=e.target instanceof Element?e.target.closest(".blocklyDraggable[data-id]"):null;
@@ -273,7 +295,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   host.addEventListener("pointerdown",select,true);
   star.onclick=()=>{
     if(!selected||selected.isDisposed())return showSelection();
-    const op=selected.type.slice(prefix.length) as Op;
+    const op=opcode(selected.type);
     prefs.stars=prefs.stars.includes(op)?prefs.stars.filter(o=>o!==op):[op,...prefs.stars];
     savePrefs();showSelection(selected);
     if(group==="Favourites")refresh();
@@ -282,7 +304,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     if(e.type===B.Events.BLOCK_CREATE&&"blockId" in e&&typeof e.blockId==="string"){
       const b=ws.getBlockById(e.blockId);
       if(b?.type.startsWith(prefix)&&!b.isShadow()){
-        const op=b.type.slice(prefix.length) as Op;
+        const op=opcode(b.type);
         prefs.recent=[op,...prefs.recent.filter(o=>o!==op)].slice(0,12);
         savePrefs();showSelection(b);
       }
@@ -314,7 +336,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   const create:Record<string,string>={Variables:"Make a variable",Lists:"Make a list","My Blocks":"Make a block"};
   const search=el<HTMLInputElement>("findBlock"),mode=el<HTMLSelectElement>("levelMode"),
     board=el<HTMLInputElement>("boardOnly"),snap=el<HTMLInputElement>("snapGrid");
-  let group="Start";
+  let group="Events";
   mode.value=prefs.mode;board.checked=prefs.board;snap.checked=prefs.snap;
   function refresh(){
     const query=search.value.trim();
@@ -333,13 +355,13 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
       const btn=document.createElement("button");
       btn.dataset.group=g;
       btn.textContent=category(g,prefs.mode);
-      btn.style.setProperty("--swatch",g==="Start"||g==="Favourites"||g==="Recent"?"#6648ee":colors[spec(list[0])[0]]);
+      btn.style.setProperty("--swatch",g==="Favourites"||g==="Recent"?"#6648ee":colors[spec(list[0])[0]]);
       icon(btn,icons[g]);
       btn.title=g==="Recent"||g==="Favourites"?g:list.length+" blocks";
       btn.onclick=()=>{group=g;search.value="";refresh();};
       rail.append(btn);
     }
-    if(!rail.querySelector('[data-group="'+group+'"]'))group="Start";
+    if(!rail.querySelector('[data-group="'+group+'"]'))group="Events";
     refresh();
   }
   el("makeLocal").onclick=()=>{
@@ -418,14 +440,14 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
 }
 
 function instruction(b:B.Block):Instruction {
-  const op=b.type.slice(prefix.length) as Op;
+  const op=opcode(b.type);
   const values=spec(op)[2].map((slot,j)=>{
     const key="v"+j;
     if(Array.isArray(slot)||nameField(slot)) return b.getFieldValue(key);
     const target=b.getInputTargetBlock(key);
     if(slot==="{}") return readChain(target);
     if(!target) return slot==="?"||slot==="~"?null:0;
-    if(target.type==="pb_float"||target.type==="pb_text") return target.getFieldValue("value");
+    if(target.type==="pb_integer"||target.type==="pb_float"||target.type==="pb_text") return target.getFieldValue("value");
     return instruction(target);
   });
   const line:Instruction=[op,...values];blockIds.set(line,b.id);return line;
@@ -437,7 +459,7 @@ function readChain(b:B.Block|null) {
 }
 export function read(ws:B.WorkspaceSvg):Stack[] {
   for(const b of ws.getAllBlocks(false)){
-    b.getSvgRoot().classList.toggle("loose",!b.getParent()&&b.type.startsWith(prefix)&&!event(b.type.slice(prefix.length) as Op));
+    b.getSvgRoot().classList.toggle("loose",!b.getParent()&&b.type.startsWith(prefix)&&!event(opcode(b.type)));
     b.getSvgRoot().classList.toggle("noted",!!b.data);
   }
   return ws.getTopBlocks(true).filter(b=>!b.isShadow()).map(top=>{

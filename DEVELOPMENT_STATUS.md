@@ -132,3 +132,9 @@ Core studio checks were green through Phase 12 before implementation. 107 local 
 [The tutor head](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52716062928) passed 107 tests, standalone and bundled Chrome, the helper and seven ARM builds. A separate audit reproduced three world failures. The edge reporter compared a world-space actor to the screen dimensions, and restoring an off-screen checkpoint forgot the previous camera. All 110 local tests now pass. A new public import and button replay checks camera recovery in both browser modes.
 
 The combined branch is feature/camera-recovery. See ROADMAP.md for the review order, README.md for games and XIAO.md for bench work. No physical tests or real on-device model evaluation have been performed.
+
+## Byteblox classroom release
+
+See [AGENTS.md](AGENTS.md) for the two merge destinations. Netlify publishes feature/local-tutor to https://byteblox.netlify.app and main receives the integrated release. Check the production branch before each release.
+
+New classroom projects store the optional whole flag. They use whole-number inputs, quotient and remainder, bounded integer arithmetic, and an integer C++ runtime. Existing cartridges without this flag retain their numeric semantics. The editor hides pointer operations from new scripts. Starter opens on Events, expands Operators and groups game actions under Variables. See tests/whole.test.mjs for replay coverage. Physical timing and device memory use need hardware verification.
