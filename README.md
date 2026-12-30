@@ -23,7 +23,9 @@ Run restarts every example. Handheld compatibility means compilation, without ph
 
 ## Choose your toolbox
 
-Start with **Starter** for 35 blocks. Use **Standard** for more motion, variables, lists and messages. Choose **Advanced** for custom blocks, clones and board controls. Existing scripts keep working when a category is hidden. **XIAO only** filters by native block support. The compiler still checks the inputs and the whole program.
+Open [Byteblox](https://byteblox.netlify.app) to use the hosted editor. See [AGENTS.md](AGENTS.md) for production and merge destinations.
+
+**Starter** opens on Events. Pick Movement for the D-pad, Variables for score, lives and end game, and Operators for maths and logic. New classroom projects use whole numbers. For example, 7 ÷ 2 gives 3 and 7 mod 2 gives 1. Division drops the fractional part towards zero. Dividing by zero gives 0. Older cartridges retain their original number rules. Use **Standard** for more motion, variables, lists and messages. Choose **Advanced** for custom blocks, clones and board controls. Existing scripts keep working when a category is hidden. **XIAO only** filters by native block support. The compiler still checks the inputs and the whole program.
 
 - Press **/** to find a block. Click a category to leave search. Select a block on the canvas and click **☆** to keep it in **Favourites**.
 - Use **Tools** to copy or duplicate a script, comment on it, tidy stacks, snap to the grid or reset zoom. Click the script to read its comment. Loose stacks with dashed outlines need an event before they run.

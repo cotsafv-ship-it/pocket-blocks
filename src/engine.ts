@@ -5,7 +5,7 @@ import {spriteLimits,extent} from "./geometry.ts";
 export {spriteLimits,extent} from "./geometry.ts";
 import {advance,sheetFor,type Sheet,type Box} from "./assets.ts";
 import {layers} from "./sprites.ts";
-import { saveSlots,profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
+import { saveSlots,wholeNumber,component,frequency,profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,worldW:128,worldH:64,motion:dynamics(),flickerUntil:0,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
@@ -107,8 +107,12 @@ export class Machine {
     current.waiting=undefined;
   }
   senseColour=false;
+  readonly whole:boolean;
+  private readonly scalar:(n:number)=>number;
   constructor(game:Game,inputs?:{username:string;loudness:number;saved?:number[];auxButton?:boolean}) {
     this.world=new World(game.maps);
+    this.whole=!!game.whole;
+    this.scalar=this.whole?wholeNumber:finite;
     const order=layers(game);
     this.sprites=idsOf(game).map((id,i)=>({...body(id,i,sheetFor(game,id,i)),layer:order.indexOf(id)}));
     this.pilot=this.sprites.find(s=>s.id==="Pilot")??this.sprites[0];
@@ -130,7 +134,7 @@ export class Machine {
     for(const {actor,...values} of game.starts??[]){
       const sprite=this.byId.get(actor)!;
       Object.assign(sprite,values);
-      sprite.vx=finite(sprite.vx);sprite.vy=finite(sprite.vy);sprite.angle=finite(sprite.angle);
+      sprite.vx=this.scalar(sprite.vx);sprite.vy=this.scalar(sprite.vy);sprite.angle=this.scalar(sprite.angle);
     }
     this.bounds();
     const actors=[...this.sprites,...this.clones];
@@ -160,7 +164,7 @@ export class Machine {
   private bounds() {
     for(const a of [...this.sprites,...this.clones]) {
       const {min,minY,maxX,maxY}=spriteLimits(a);
-      a.x=clip(finite(a.x),maxX,min); a.y=clip(finite(a.y),maxY,minY);
+      a.x=clip(this.scalar(a.x),maxX,min); a.y=clip(this.scalar(a.y),maxY,minY);
     }
   }
   private key(name:string) {return name==="any"?this.keyboard.size>0:this.keyboard.has(name);}
@@ -178,7 +182,7 @@ export class Machine {
   private destination(a:Actor,name:string) {
     return name==="random position"?this.randomPosition(a):this.target(name);
   }
-  get timer() {return finite((this.frame-this.timerStart)/30);}
+  get timer() {return this.scalar((this.frame-this.timerStart)/30);}
   inspect(line:Instruction,actorId="Pilot") {
     const seed=this.seed,budget=this.functionBudget;this.functionBudget=1500;
     try {return this.value(line,{actor:this.byId.get(actorId)??this.pilot,input:"",depth:0});}
@@ -198,7 +202,7 @@ export class Machine {
     const run=(lines:Instruction[]):Value|undefined=>{
       for(const [op,a,b,d] of lines){
         if(--this.functionBudget<0){this.warnings.add("Too much function work this frame. Try fewer calls.");return fallback;}
-        if(op==="giveBack"&&kind==="number")return finite(Number(read(a)));
+        if(op==="giveBack"&&kind==="number")return this.scalar(Number(read(a)));
         if(op==="giveTruth"&&kind==="condition")return truth(read(a));
         if(op==="letTemp")ctx.temps!.set(a,read(b));
         else if(op==="if"||op==="branch"){
@@ -216,11 +220,15 @@ export class Machine {
     if(result===undefined)this.warnings.add("Add a return to every path in "+name+".");
     return result??fallback;
   }
-  // Values are evaluated left to right. Only arithmetic is rounded to float32.
+  // Apply integer semantics at every reporter, including nested operands.
   value(v:unknown,c:Context={actor:this.pilot,input:"",depth:0}):number|string|boolean {
-    if(!Array.isArray(v))return typeof v==="number"?finite(v):typeof v==="string"?v:false;
+    const result=this.evaluate(v,c);
+    return this.whole&&typeof result==="number"?wholeNumber(result):result;
+  }
+  private evaluate(v:unknown,c:Context):Value {
+    if(!Array.isArray(v))return typeof v==="number"?this.scalar(v):typeof v==="string"?v:false;
     const [op,a,b]=v as Instruction, p=c.actor;
-    const num=(x:unknown)=>finite(Number(this.value(x,c)));
+    const num=(x:unknown)=>this.scalar(Number(this.value(x,c)));
     const str=(x:unknown)=>text(this.value(x,c));
     const item=(index:number)=>Math.round(index)-1;
     if(compares(op)){
@@ -266,7 +274,7 @@ export class Machine {
       case "timer":return this.timer; case "loud":return this.loudness;
       case "key":return this.key(a);
       case "mouse":return this.mouse.down;case "mx":return this.mouse.x;case "my":return this.mouse.y;
-      case "distance":return finite(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
+      case "distance":return this.scalar(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
       case "touching":{
         const box=extent(p);
         return a==="edge"?box.left<=0||box.right>=p.worldW||box.top<=0||box.bottom>=p.worldH:
@@ -287,7 +295,7 @@ export class Machine {
       case "backdrop":return a==="name"?this.scene:scenes.indexOf(this.scene)+1;
       case "argument":return c.input;
       case "argumentBool":return truth(c.input);
-      case "inputNumber":return finite(Number(c.input));
+      case "inputNumber":return this.scalar(Number(c.input));
       case "toNumber":return num(a);
       case "sameText":return str(a).toLowerCase()===str(b).toLowerCase();
       case "stageInfo":return a==="volume"?this.volume:a==="backdrop name"?this.scene:scenes.indexOf(this.scene)+1;
@@ -304,30 +312,30 @@ export class Machine {
       case "or":return truth(this.value(a,c))||truth(this.value(b,c));
       case "not":return !truth(this.value(a,c));
       case "compare":{if(!v[3])return false;const x=num(v[3]),y=num(b);return a==="="?x===y:a===">"?x>y:x<y;}
-      case "pi":return finite(Math.PI);
+      case "pi":return this.scalar(Math.PI);
       case "round":return Math.round(num(a));
       case "math":{
         const x=num(b);
         switch(a) {
           case "abs":return Math.abs(x); case "floor":return Math.floor(x);case "ceiling":return Math.ceil(x);
-          case "sqrt":return finite(Math.sqrt(x));case "sin":return finite(Math.sin(x*deg));case "cos":return finite(Math.cos(x*deg));
-          case "tan":return Math.abs(x%180)===90?0:finite(Math.tan(x*deg));
-          case "asin":return finite(Math.asin(x)/deg);case "acos":return finite(Math.acos(x)/deg);case "atan":return finite(Math.atan(x)/deg);
-          case "ln":return finite(Math.log(x));case "log":return finite(Math.log10(x));
-          case "e ^":return finite(Math.exp(x));case "10 ^":return finite(10**x);
+          case "sqrt":return this.scalar(Math.sqrt(x));case "sin":return this.scalar(Math.sin(x*deg));case "cos":return this.scalar(Math.cos(x*deg));
+          case "tan":return Math.abs(x%180)===90?0:this.scalar(Math.tan(x*deg));
+          case "asin":return this.scalar(Math.asin(x)/deg);case "acos":return this.scalar(Math.acos(x)/deg);case "atan":return this.scalar(Math.atan(x)/deg);
+          case "ln":return this.scalar(Math.log(x));case "log":return this.scalar(Math.log10(x));
+          case "e ^":return this.scalar(Math.exp(x));case "10 ^":return this.scalar(10**x);
           case "truncate":return Math.trunc(x);case "sign":return Math.sign(x);
         }
       }
     }
     const x=num(a),y=num(b);
     switch(op){
-      case "plus":return finite(x+y);case "minus":return finite(x-y);
-      case "times":return finite(x*y);case "divide":return finite(x/y);
-      case "mod":return y?finite(x%y && Math.sign(x)!==Math.sign(y)?x%y+y:x%y):0;
-      case "min":return Math.min(x,y);case "max":return Math.max(x,y);case "pow":return finite(x**y);
+      case "plus":return this.scalar(x+y);case "minus":return this.scalar(x-y);
+      case "times":return this.scalar(x*y);case "divide":return this.scalar(x/y);
+      case "mod":return y?this.scalar(x%y && Math.sign(x)!==Math.sign(y)?x%y+y:x%y):0;
+      case "min":return Math.min(x,y);case "max":return Math.max(x,y);case "pow":return this.whole&&Math.abs(x**y)===Infinity&&x!==0?Math.sign(x**y)*1e9:this.scalar(x**y);
       case "random":{const low=Math.min(x,y),high=Math.max(x,y);
-        return Number.isInteger(x)&&Number.isInteger(y)?finite(low+this.roll(high-low+1)):
-          finite(low+this.roll(16777216)/16777216*(high-low));}
+        return Number.isInteger(x)&&Number.isInteger(y)?this.scalar(low+this.roll(high-low+1)):
+          this.scalar(low+this.roll(16777216)/16777216*(high-low));}
       default:throw Error("Unknown reporter "+op);
     }
   }
@@ -335,7 +343,7 @@ export class Machine {
     const last=length+(insert?1:0);
     if(value==="last")return last-1;
     if(value==="random"||value==="any")return last?this.roll(last):-1;
-    return Math.floor(finite(Number(value)))-1;
+    return Math.floor(this.scalar(Number(value)))-1;
   }
   private findItem(name:string,needle:string) {
     return this.list(name).findIndex(v=>compareValues(v,needle)===0);
@@ -415,7 +423,7 @@ export class Machine {
         let match=op===phase;
         if(phase==="contacts")match=this.contactMatch(code[0],actor,owner);
         if(phase==="step") {
-          match=op==="tick" || op==="every" && this.frame%clip(Math.round(finite(Number(value(a)))),900,1)===0 ||
+          match=op==="tick" || op==="every" && this.frame%clip(Math.round(this.scalar(Number(value(a)))),900,1)===0 ||
             op==="held"&&this.keys.has(a) || op==="press"&&this.keys.has(a)&&!this.previous.has(a) ||
             op==="keyEvent"&&this.key(a)&&!(a==="any"?this.previousKeys.size:this.previousKeys.has(a)) ||
             this.mouse.click && (op==="click"&&clicked===actor || op==="stageClick"&&!clicked);
@@ -447,12 +455,12 @@ export class Machine {
   }
   private *script(code:Instruction[],ctx:Context):Generator<void> {
     const p=ctx.actor;
-    const num=(x:unknown)=>finite(Number(this.value(x,ctx)));
+    const num=(x:unknown)=>this.scalar(Number(this.value(x,ctx)));
     const str=(x:unknown)=>text(this.value(x,ctx));
     const frames=(x:unknown)=>clip(Math.round(num(x)*30),108000,1);
     const dest=(name:string)=>name===p.id?p:this.byId.get(name)!;
-    function shift(t:Actor,dx:number,dy:number){
-      const x=finite(t.x+dx),y=finite(t.y+dy);
+    const shift=(t:Actor,dx:number,dy:number)=>{
+      const x=this.scalar(t.x+dx),y=this.scalar(t.y+dy);
       t.motion.travelX+=x-t.x;t.motion.travelY+=y-t.y;
       t.x=x;t.y=y;
     }
@@ -542,7 +550,7 @@ export class Machine {
           const body=range?f:list?d:op==="forever"?a:b;
           for(let i=0;i<count&&!this.over&&!this.stopped&&this.active&&this.jobs.has(this.active);i++){
             if(op==="until"&&truth(this.value(a,ctx))||op==="whileTrue"&&!truth(this.value(a,ctx)))break;
-            if(range||list)ctx.loop.set(a,list?list[i]:finite(start+i*step));
+            if(range||list)ctx.loop.set(a,list?list[i]:this.scalar(start+i*step));
             if(range&&--this.budget<=0)yield;
             yield* this.script(body,ctx);
             const signal=ctx.signal as Context["signal"];
@@ -590,11 +598,11 @@ export class Machine {
           return;
         }break;
         case "set":this.counter=num(a);break;
-        case "add":this.counter=finite(this.counter+num(a));break;
+        case "add":this.counter=this.scalar(this.counter+num(a));break;
         case "setLocal":p.locals.set(a,this.value(b,ctx));break;
-        case "changeLocal":p.locals.set(a,finite(finite(Number(p.locals.get(a)))+num(b)));break;
+        case "changeLocal":p.locals.set(a,this.scalar(this.scalar(Number(p.locals.get(a)))+num(b)));break;
         case "assign":this.vars.set(a,this.value(b,ctx));break;
-        case "increment":this.vars.set(a,finite(finite(Number(this.vars.get(a)))+num(b)));break;
+        case "increment":this.vars.set(a,this.scalar(this.scalar(Number(this.vars.get(a)))+num(b)));break;
         case "showVar":case "showList":this.monitors.add((op==="showVar"?"v":"l")+a);break;
         case "hideVar":case "hideList":this.monitors.delete((op==="hideVar"?"v":"l")+a);break;
         case "append":if(this.list(b).length<128)this.list(b).push(str(a));break;
@@ -633,7 +641,7 @@ export class Machine {
         case "group":p.motion.group=str(a);break;
         case "follow":{
           const t=dest(a),x=t.x-p.x,y=t.y-p.y,r=Math.hypot(x,y),amount=Math.min(r,clip(num(b),32));
-          p.vx=r?finite(amount*x/r):0;p.vy=r?finite(amount*y/r):0;break;
+          p.vx=r?this.scalar(amount*x/r):0;p.vy=r?this.scalar(amount*y/r):0;break;
         }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
         case "scatter":{
@@ -644,16 +652,18 @@ export class Machine {
         case "steer":{const speed=clip(num(b),8,1);
           shift(p,a==="↑ ↓"?0:delta("Right","Left")*speed,a==="← →"?0:delta("Down","Up")*speed);break;}
         case "steps":{const distance=num(a);
-          shift(p,Math.sin(p.angle*deg)*distance,-Math.cos(p.angle*deg)*distance);break;}
-        case "right":case "left":p.angle=finite(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
-        case "point":p.angle=finite(angle(num(a)));break;
-        case "towards":{const target=this.target(a);p.angle=finite(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
+          if(this.whole)shift(p,component(p.angle,distance),-component(p.angle+90,distance));
+          else shift(p,Math.sin(p.angle*deg)*distance,-Math.cos(p.angle*deg)*distance);
+          break;}
+        case "right":case "left":p.angle=this.scalar(angle(p.angle+(op==="right"?1:-1)*num(a)));break;
+        case "point":p.angle=this.scalar(angle(num(a)));break;
+        case "towards":{const target=this.target(a);p.angle=this.scalar(Math.atan2(target.x-p.x,p.y-target.y)/deg);break;}
         case "go":{const {x,y}=this.destination(p,a);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "goXY":{const x=num(a),y=num(b);p.motion.travelX=p.motion.travelY=0;p.x=x;p.y=y;break;}
         case "glide":case "glideXY":{
           const n=frames(a),fromX=p.x,fromY=p.y;
           const {x,y}=op==="glide"?this.destination(p,b):{x:num(b),y:num(d)};
-          for(let i=1;i<=n;i++){yield;p.motion.travelX=p.motion.travelY=0;p.x=finite(fromX+(x-fromX)*i/n);p.y=finite(fromY+(y-fromY)*i/n);}
+          for(let i=1;i<=n;i++){yield;p.motion.travelX=p.motion.travelY=0;p.x=this.scalar(fromX+(x-fromX)*i/n);p.y=this.scalar(fromY+(y-fromY)*i/n);}
           break;
         }
         case "rotation":p.rotation=a;break;
@@ -726,7 +736,8 @@ export class Machine {
         case "restBeat":for(let n=clip(Math.round(num(a)*1800/this.tempo),3600,1);n>0;n--)yield;break;
         case "silence":this.sequence=undefined;this.quietAt=0;this.sound="";this.audio=[{stop:true,hz:0,duration:0,volume:0,pan:0,shape:"sine"}];break;
         case "beep":case "tone":case "soundWait":{
-          const hz=clip(Math.round((op==="beep"?num(a):note[a])*2**(this.pitch/120)),8000,100);
+          const base=op==="beep"?num(a):note[a];
+          const hz=clip(this.whole?frequency(base,this.pitch):Math.round(base*2**(this.pitch/120)),8000,100);
           const duration=op==="beep"?clip(num(b),5,0.01):0.1;
           this.quietAt=Math.max(this.quietAt,this.frame+Math.ceil(duration*30));
           this.sound=op==="beep"?"beep":a;

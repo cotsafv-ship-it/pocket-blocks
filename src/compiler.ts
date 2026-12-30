@@ -1,5 +1,5 @@
 import { saveSlots,walk,profile, stageFields, idsOf, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
-import { runtime } from "./runtime.ts";
+import { runtime,integerRuntime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
 const hz:Record<string,number>={ping:880,bloop:220,chirp:600,pop:330,buzz:110,sweep:700};
@@ -50,14 +50,16 @@ function procedures(game:Game) {
   for(const {actor="Pilot",code} of game.stacks)count(actor,code,0,1);
   return {id,signature:[...table.keys()],work};
 }
-function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>,ids:string[]) {
+function handler([head,...body]:Instruction[],variables:string[], owner:string, procs:ReturnType<typeof procedures>,ids:string[],whole:boolean) {
+  const scalar=whole?"int32_t":"float";
+  const rounded=(x:string)=>whole?x:"roundf("+x+")";
   const index=(id:string)=>ids.indexOf(id);
   const actor=(id:string)=>index(id)===0?"pilot":index(id)===1?"star":"sprite("+index(id)+")";
   const self=actor(owner);
   let phase="Frame",guard="",serial=0;
   function cpp(value:unknown):string {
     if(value===null)return "false";
-    if(typeof value==="number")return literal(value);
+    if(typeof value==="number")return whole?String(value):literal(value);
     const [op,a,b,d]=value as Instruction;
     // C++ does not prescribe operand evaluation order. Bind random draws
     // in the same order as the simulator before combining two expressions.
@@ -69,7 +71,8 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         : combine(l,r);
     };
     if(Object.hasOwn(infix,op)){
-      const formula=pair((l,r)=>"(float("+l+") "+infix[op]+" float("+r+"))");
+      const cast=whole?"int64_t":"float";
+      const formula=pair((l,r)=>"("+cast+"("+l+") "+infix[op]+" "+cast+"("+r+"))");
       return ["plus","minus","times"].includes(op)?"safe("+formula+")":formula;
     }
     switch(op){
@@ -83,7 +86,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       case "x":case "y":return self+"."+op;
       case "direction":return self+".heading";
       case "volume":return "volume";
-      case "timer":return "((frame - timerStart) / 30.0f)";
+      case "timer":return whole?"int32_t((frame - timerStart) / 30)":"((frame - timerStart) / 30.0f)";
       case "pi":return "3.14159265f";
       case "pressed":return "down("+buttons.indexOf(a)+")";
       case "compare":{
@@ -95,8 +98,9 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       }
       case "and":case "or":return "("+left()+(op==="and"?" && ":" || ")+right()+")";
       case "not":return "(!"+left()+")";
-      case "round":return "safe(floor(double("+left()+") + 0.5))";
+      case "round":return whole?left():"safe(floor(double("+left()+") + 0.5))";
       case "math":{
+        if(whole)return (a==="abs"?"magnitude":a==="sign"?"signOf":"rootOf")+"("+right()+")";
         const x="double("+right()+")";
         if(a==="sign")return "signOf("+x+")";
         if(a==="10 ^")return "safe(pow(10.0,"+x+"))";
@@ -104,6 +108,10 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         return "safe("+functions[a]+"("+x+")"+(["asin","acos","atan"].includes(a)?"/rad":"")+")";
       }
       case "divide":case "min":case "max":case "mod":case "pow":case "random":{
+        if(whole){
+          const fn={divide:"quotient",min:"lowerOf",max:"higherOf",mod:"modulo",pow:"powerOf",random:"pick"}[op];
+          return pair((l,r)=>fn+"("+l+","+r+")");
+        }
         const fn={divide:"quotient",min:"fmin",max:"fmax",mod:"modulo",pow:"pow",random:"pick"}[op];
         return pair((l,r)=>"safe("+fn+"(double("+l+"),double("+r+")))");
       }
@@ -117,7 +125,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       // evaluate the last function argument first.
       const ordered=(l:string,r:string,emit:(x:string,y:string)=>string)=>
         l.includes("pick(")&&r.includes("pick(")
-          ? "{ float lhs = "+l+"; float rhs = "+r+"; "+emit("lhs","rhs")+" }"
+          ? "{ "+scalar+" lhs = "+l+"; "+scalar+" rhs = "+r+"; "+emit("lhs","rhs")+" }"
           : emit(l,r);
       let line:string;
       switch(op){
@@ -126,7 +134,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
             (op==="branch"?" else {\n"+lines(d,space+"  ")+space+"}":"")+"\n";
         case "repeat":{
           const n="n"+serial++;
-          return space+"for (int i=0, "+n+"=int(bound(roundf("+x()+"),1,16)); i<"+n+"; ++i) {\n"+
+          return space+"for (int i=0, "+n+"=int(bound("+rounded(x())+",1,16)); i<"+n+"; ++i) {\n"+
             lines(b,space+"  ")+space+"}\n";
         }
         case "call":case "callSimple":case "callBool":{
@@ -143,7 +151,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         }
         case "scene":line="scene = "+scenes.indexOf(a)+";";break;
         case "nextScene":line="scene = (scene+1)%"+scenes.length+";";break;
-        case "tone":line="play("+hz[a]+", 0.1f);";break;
+        case "tone":line=whole?"playMs("+hz[a]+", 100);":"play("+hz[a]+", 0.1f);";break;
         case "beep":line=ordered(x(),y(),(l,r)=>"play("+l+", "+r+");");break;
         case "silence":line="cue = -1;";break;
         case "effectBy":case "soundFx":line="pitch = bound("+(op==="effectBy"?"pitch + ":"")+y()+",-360,360);";break;
@@ -160,7 +168,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         case "scatter":line="scatter("+actor(a)+", "+(b==="top")+");";break;
         case "steer":{
           const speed="speed"+serial++;
-          line="{ float "+speed+" = bound("+y()+",1,8); steer("+self+", "+(a==="↑ ↓"?0:speed)+", "+(a==="← →"?0:speed)+"); }";break;
+          line="{ "+scalar+" "+speed+" = bound("+y()+",1,8); steer("+self+", "+(a==="↑ ↓"?0:speed)+", "+(a==="← →"?0:speed)+"); }";break;
         }
         case "move":case "place":case "drift":
           line=ordered(y(),z(),(l,r)=>({move:"shift",place:"place",drift:"velocity"})[op]+"("+actor(a)+", "+l+", "+r+");");break;
@@ -168,7 +176,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
         case "left":case "right":case "point":
           line=self+".heading = wrap("+(op==="point"?"":self+(op==="left"?".heading - ":".heading + "))+x()+");";break;
         case "bounce":line="bounce("+self+");";break;
-        case "goXY":line="{ float px = "+x()+"; float py = "+y()+"; "+self+".x = px; "+self+".y = py; }";break;
+        case "goXY":line="{ "+scalar+" px = "+x()+"; "+scalar+" py = "+y()+"; "+self+".x = px; "+self+".y = py; }";break;
         case "setx":case "sety":line=self+"."+op.at(-1)+" = "+x()+";";break;
         case "changex":case "changey":line="shift("+self+","+(op==="changex"?x()+",0":"0,"+x())+");";break;
         default:throw Error("Unsupported native action "+op);
@@ -179,7 +187,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
   switch(head[0]){
     case "define":case "defineSimple":case "defineBool":{
       const n=procs.id(owner,head[0],head[1]);
-      return {phase:"Definition",code:"  void custom"+n+"(float arg) {\n    (void)arg;\n"+lines(body,"    ")+"  }\n"};
+      return {phase:"Definition",code:"  void custom"+n+"("+scalar+" arg) {\n    (void)arg;\n"+lines(body,"    ")+"  }\n"};
     }
     case "start":phase="Start";break;
     case "hit":phase="Contacts";guard="hits["+index(head[1])+"] & "+(1<<index(head[2]));break;
@@ -188,7 +196,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       const priority=head[3]==="unless touching"?"!hits["+id+"] && ":"";
       phase="Contacts";guard=priority+"(exits["+id+"] & "+mask+")";break;
     }
-    case "every":guard="frame % "+(typeof head[1]==="number"?head[1]:"int(bound(roundf("+cpp(head[1])+"),1,900))")+" == 0";break;
+    case "every":guard="frame % "+(typeof head[1]==="number"?head[1]:"int(bound("+rounded(cpp(head[1]))+",1,900))")+" == 0";break;
     case "held":case "press":guard=(head[0]==="held"?"down":"pressed")+"("+buttons.indexOf(head[1])+")";break;
     case "tick":break;
     default:throw Error("Unsupported native event");
@@ -205,8 +213,8 @@ export function makeCompiler() {
     const ids=idsOf(game);
     const next = new Map<string,ReturnType<typeof handler>>();
     const groups = game.stacks.filter(s=>event(s.code[0][0])).map(({code,actor="Pilot"})=>{
-      const key = JSON.stringify([ids,variables,actor,code,procs.signature]);
-      const entry = cache.get(key) ?? handler(code,variables,actor,procs,ids);
+      const key = JSON.stringify([game.whole,ids,variables,actor,code,procs.signature]);
+      const entry = cache.get(key) ?? handler(code,variables,actor,procs,ids,!!game.whole);
       next.set(key,entry);
       return entry;
     });
@@ -233,7 +241,7 @@ export function makeCompiler() {
       (aux?"#define PB_AUX 1\nstatic_assert(D9==4, \"Check the XIAO RP2040 variant before enabling D9\");\n":"")+
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art["+game.art.length+"][8] = {" + art + "};\n" +
-      runtime.replace("PB_COUNT",String(game.art.length))
+      (game.whole?integerRuntime:runtime).replace("PB_COUNT",String(game.art.length))
         .replace("    pilot.visible=true;",ids.includes("Pilot")?"    sprite("+ids.indexOf("Pilot")+").visible=true;":"")
         .replace("      Body &a=sprite(i);\n      if(!a.visible)continue;",game.order?
           "      const uint8_t order[]={"+game.order.map(key=>ids.indexOf(key)).join(",")+"};\n      Body &a=sprite(order[i]);\n      if(!a.visible)continue;":

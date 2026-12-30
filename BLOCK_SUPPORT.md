@@ -3,7 +3,7 @@
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
 The catalogue has 266 entries including legacy import. 93 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 222 · Advanced 265.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 53 · Standard 217 · Advanced 259.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -150,8 +150,8 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | volume | Sound | volume | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | start | Events | when ⚑ clicked | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | keyEvent | Events | when … key pressed | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| click | Events | when this sprite clicked | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| stageClick | Events | when stage clicked | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| click | Events | when this sprite clicked | Load | Yes | No | Default | Round trip | No | Simulator only |
+| stageClick | Events | when stage clicked | Load | Yes | No | Default | Round trip | No | Simulator only |
 | sceneEvent | Events | when backdrop switches to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | above | Events | when … > … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | receive | Events | when I receive … | Standard | Yes | No | Default | Round trip | No | Simulator only |
@@ -182,10 +182,10 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | answer | Sensing | answer | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | key | Sensing | key … pressed? | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | pressed | Sensing | button … down? | Starter | Yes | C++ | Default | Round trip | No | See budgets |
-| mouse | Sensing | mouse down? | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| mx | Sensing | mouse x | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| my | Sensing | mouse y | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| drag | Sensing | set drag mode … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| mouse | Sensing | mouse down? | Load | Yes | No | Default | Round trip | No | Simulator only |
+| mx | Sensing | mouse x | Load | Yes | No | Default | Round trip | No | Simulator only |
+| my | Sensing | mouse y | Load | Yes | No | Default | Round trip | No | Simulator only |
+| drag | Sensing | set drag mode … | Load | Yes | No | Default | Round trip | No | Simulator only |
 | loud | Sensing | loudness | Advanced | Yes | No | Default | Round trip | No | Simulated level |
 | timer | Sensing | timer | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | resetTimer | Sensing | reset timer | Standard | Yes | C++ | Default | Round trip | No | See budgets |
@@ -194,29 +194,29 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | days | Sensing | days since 2000 | Advanced | Yes | No | Default | Round trip | No | Simulator only |
 | user | Sensing | username | Advanced | Yes | No | Default | Round trip | No | Local nickname |
 | plus | Operators | … + … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
-| minus | Operators | … − … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| times | Operators | … × … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| divide | Operators | … ÷ … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
+| minus | Operators | … − … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| times | Operators | … × … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| divide | Operators | … ÷ … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | random | Operators | pick random … to … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | gt | Operators | … > … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
-| lt | Operators | … < … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
+| lt | Operators | … < … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | eq | Operators | … = … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | gte | Operators | … ≥ … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | lte | Operators | … ≤ … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | ne | Operators | … ≠ … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| and | Operators | … and … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| or | Operators | … or … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| not | Operators | not … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| join | Operators | join … … | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| letter | Operators | letter … of … | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| length | Operators | length of … | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| contains | Operators | … contains … ? | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| mod | Operators | … mod … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| round | Operators | round … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| math | Operators | … of … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
+| and | Operators | … and … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| or | Operators | … or … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| not | Operators | not … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| join | Operators | join … … | Starter | Yes | No | Default | Round trip | No | Simulator only |
+| letter | Operators | letter … of … | Starter | Yes | No | Default | Round trip | No | Simulator only |
+| length | Operators | length of … | Starter | Yes | No | Default | Round trip | No | Simulator only |
+| contains | Operators | … contains … ? | Starter | Yes | No | Default | Round trip | No | Simulator only |
+| mod | Operators | … mod … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| round | Operators | round … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| math | Operators | … of … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | pow | Operators | … ^ … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
-| min | Operators | min … … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| max | Operators | max … … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
+| min | Operators | min … … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| max | Operators | max … … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | pi | Operators | π | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
 | text | Operators | text … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | truth | Operators | … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
@@ -230,8 +230,8 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | increment | Variables | change … by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | showVar | Variables | show variable … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | hideVar | Variables | hide variable … | Standard | Yes | No | Default | Round trip | No | Simulator only |
-| read | Variables | … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| set | Variables | set counter to … | Standard | Yes | C++ | Default | Round trip | No | Bounded float |
+| read | Variables | … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| set | Variables | set counter to … | Standard | Yes | C++ | Default | Round trip | No | Bounded number |
 | add | Variables | change counter by … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | list | Lists | … | Standard | Yes | No | Default | Round trip | No | 128 items |
 | append | Lists | add … to … | Standard | Yes | No | Default | Round trip | No | 128 items |
@@ -273,10 +273,10 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | toNumber | Operators | number from … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | sameText | Operators | … equals … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | stageInfo | Sensing | … of Stage | Advanced | Yes | No | Default | Round trip | No | Simulator only |
-| score | Game | change score by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
-| life | Game | change lives by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
-| hud | Game | score and lives … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
-| end | Game | end game | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| score | Variables | change score by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| life | Variables | change lives by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| hud | Variables | score and lives … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| end | Variables | end game | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | saveSlot | Board | remember … as … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
 | saved | Board | remembered … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
 | auxButton | Board | extra button D9 down? | Advanced | Yes | C++ | Default | Round trip | No | See budgets |

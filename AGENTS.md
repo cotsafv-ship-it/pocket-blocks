@@ -6,9 +6,18 @@ These instructions apply throughout Pocket Blocks. Check for more specific instr
 
 Pocket Blocks is an offline-first Blockly editor for students. A validated `.pocket` project drives a browser simulator and, for a supported subset, generated C++ for the Seeed XIAO RP2040. Preserve existing student projects, short actionable diagnostics, and the ability to edit and play offline.
 
+## Byteblox production and merge destinations
+
+- [Byteblox](https://byteblox.netlify.app) is the student-facing site. Check [Netlify deployments](https://app.netlify.com/projects/byteblox/deploys) for production status and logs. GitHub Pages runs separately and cannot confirm what students see on Netlify.
+- [cotsafv-ship-it/pocket-blocks](https://github.com/cotsafv-ship-it/pocket-blocks) is the source repository. **The final merge destination is `main`. Netlify currently publishes `feature/local-tutor`.** Check both branch heads and the production deploy branch before each release. A push to `main` alone will not update Byteblox while these differ.
+- For a requested live release, branch from `feature/local-tutor` and test the feature PR against that branch. Merging it there triggers a public production build. When authorized to release and merge, verify the resulting Netlify deployment, then open and merge a second PR from `feature/local-tutor` into `main`. Use merge commits to preserve ancestry. Keep the production branch in place and preserve concurrent work.
+- If Netlify has switched to `main`, target `main` directly and update this section. Never change production settings or promote a preview during routine review.
+- Build from the repository root with `npm run build` and publish `dist`. Check the production deploy has context `production`, state `ready` and the expected commit SHA. Verify the live toolbox, Run, save and reload. Include the deploy and PR links in the handoff and identify any unverified steps.
+- The site supports editing, simulation and C++ export. Firmware builds and USB upload still require the local helper. Keep API credentials out of the client bundle.
+
 ## Starting work
 
-- Fetch the current branch tips and inspect open PRs, their bases and the actual diff. Work from `main` for independent fixes. When work depends on an unmerged phase, branch from its latest tip, target that branch and explain the dependency. Recheck the base before pushing.
+- Fetch the current branch tips and inspect open PRs, their bases and the actual diff. Use `main` for independent fixes unless following the Byteblox release procedure above. When work depends on an unmerged phase, branch from its latest tip, target that branch and explain the dependency. Recheck the base before pushing.
 - Check the working tree for existing changes. Preserve other contributors' work. Keep patches focused and avoid repo-wide formatting. Follow the surrounding TypeScript style, explicit `.ts` imports and Node-compatible type syntax.
 - Reproduce a bug with the smallest failing cartridge or editor interaction. Keep the regression in the same PR. Test the observable state, including what happens the following tick or after export and reload.
 - Keep credentials, student data, `node_modules/`, `dist/`, device binaries and temporary screenshots out of commits.
@@ -51,7 +60,7 @@ node tests/browser.mjs bundle
 ## Runtime and compatibility rules
 
 - Read v1 without mutating it. Use `editable` for v2 lifecycle changes. Preserve sparse IDs and back-to-front order. Test duplicates, removal of a referenced actor, undo, JSON round trips and the first edit after import. Discuss schema changes before changing the format.
-- The stage is 128 × 64 at 30 ticks per second. Use `finite` for bounded float32 values and preserve left-to-right evaluation and seeded random draws. Keep legacy movement and replay fixtures stable.
+- The stage is 128 × 64 at 30 ticks per second. Use `classroom()` for new student projects. Preserve `whole: true` in storage, history, exports and compiler cache keys. Use `wholeNumber` for integer results and `finite` for legacy float32 projects. Keep nested division truncated towards zero and preserve left-to-right evaluation and seeded random draws. Keep legacy movement and replay fixtures stable.
 - A swept impact can trigger an event even after separation. Evaluate standing support after every actor has moved. During contact dispatch, hats and sprite/group touching reporters use the same snapshot. Outside dispatch they read live geometry. Keep clone deletion and job cancellation consistent.
 - Check limits in source before changing them. The editor allows 512 nodes, 12 nesting levels, eight sprites and 192 custom frames. Import and helper requests are capped at 2 MiB. The simulator budgets 1,500 statements per tick, 64 active jobs and 16 clones.
 - For a new block, add its schema, palette entry, simulator behavior, validation and tests. Implement and replay native code or mark it simulator-only with an actionable reason. Regenerate `BLOCK_SUPPORT.md` using `node tests/support.mjs > BLOCK_SUPPORT.md` in a UTF-8 shell. Review the diff and run the matrix drift test. Update teaching notes for changes students see.

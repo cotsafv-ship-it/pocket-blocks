@@ -1,21 +1,6 @@
-// Fixed-storage runtime embedded in each exported sketch. No project text enters this template.
-export const runtime = String.raw`
-struct Pocket {
-  struct Body { float x=60,y=28,vx=0,vy=0,heading=90; uint8_t tile=4; bool visible=false; };
-  static constexpr int count=PB_COUNT;
-  Body pilot, star, extra[6];
-  Body& sprite(int i) { return i==0?pilot:i==1?star:extra[i-2]; }
-  uint16_t saved[8]={};
-  bool auxButton=false, dirty=false;
-  void remember(int i,float x){
-    uint16_t value=uint16_t(bound(x,0,65535));
-    if(saved[i]!=value){saved[i]=value;dirty=true;}
-  }
-  uint8_t hits[8]={}, exits[8]={};
-  int score=0, lives=3, scene=0, cue=0, light=0;
-  float counter=0, volume=100, pitch=0, vars[16]={};
-  uint32_t timerStart=0, durationMs=100;
-  float cueVolume=100;
+import {quarterWave,pitchScale} from "./model.ts";
+
+const legacyMath=String.raw`
   static constexpr double rad=3.141592653589793/180.0;
   float bound(float v,float lo,float hi) { return v<lo?lo:v>hi?hi:v; }
   float safe(double v) { return !isfinite(v)?0:(v>1e9?1e9:v< -1e9?-1e9:v); }
@@ -40,20 +25,103 @@ struct Pocket {
     actor.x=safe(actor.x+sin(actor.heading*rad)*distance);
     actor.y=safe(actor.y-cos(actor.heading*rad)*distance);
   }
-  void bounce(Body &actor) {
-    if(actor.x<=0||actor.x>=120){actor.vx=-actor.vx;actor.heading=-actor.heading;}
-    if(actor.y<=0||actor.y>=56){actor.vy=-actor.vy;actor.heading=wrap(180-actor.heading);}
-  }
+`;
+const legacySound=String.raw`
   void play(float hz,float seconds) {
     cueVolume=volume;
     cue=volume>0?int(bound(roundf(hz*powf(2,pitch/120)),100,8000)):-1;
     durationMs=uint32_t(bound(seconds,0.01f,5)*1000+0.5f);
   }
-  bool hud=false, scoreOnly=false, over=false;
+`;
+// Integer sketches use bounded 32-bit state and widen products before clamping.
+// Only the host generates the quarter-wave and pitch tables.
+const integerMath=String.raw`
+  int32_t bound(int32_t v,int32_t lo,int32_t hi){return v<lo?lo:v>hi?hi:v;}
+  int32_t safe(int64_t n){
+    return n>1000000000?1000000000:n< -1000000000?-1000000000:int32_t(n);
+  }
+  int32_t quotient(int32_t x,int32_t y){return y?x/y:0;}
+  int32_t modulo(int32_t x,int32_t y){
+    if(!y)return 0;
+    int32_t m=x%y;
+    return m && ((x<0)!=(y<0))?m+y:m;
+  }
+  int32_t lowerOf(int32_t a,int32_t b){return a<b?a:b;}
+  int32_t higherOf(int32_t a,int32_t b){return a>b?a:b;}
+  int32_t pick(int32_t a,int32_t b){return lowerOf(a,b)+roll(1+magnitude(a-b));}
+  int32_t magnitude(int32_t n){return n<0?-n:n;}
+  int32_t signOf(int32_t n){return (n>0)-(n<0);}
+  int32_t rootOf(int32_t x){
+    int32_t lo=0,hi=31623;
+    while(hi-lo>1){
+      int32_t mid=(lo+hi)/2;
+      if(mid*mid<=x)lo=mid;else hi=mid;
+    }
+    return lo;
+  }
+  int32_t powerOf(int32_t x,int32_t n){
+    if(n<0)return x==1?1:x==-1?(n%2?-1:1):0;
+    int32_t result=1;
+    while(n){
+      if(n&1)result=safe(int64_t(result)*x);
+      n>>=1;
+      if(n)x=safe(int64_t(x)*x);
+    }
+    return result;
+  }
+  int32_t wrap(int32_t n){return (n%360+540)%360-180;}
+  int32_t component(int32_t angle,int32_t distance){
+    static const uint16_t wave[]={${quarterWave.join(",")}};
+    int a=(angle%360+360)%360;
+    return int32_t(int64_t(distance)*(a>=180?-1:1)*wave[lowerOf(a%180,180-a%180)]/32768);
+  }
+  void advance(Body &actor,int32_t distance){
+    shift(actor,component(actor.heading,distance),-component(actor.heading+90,distance));
+  }
+`;
+const integerSound=String.raw`
+  void playMs(int32_t hz,int32_t ms){
+    static const uint16_t scale[]={${pitchScale.join(",")}};
+    const int p=pitch+360;
+    int64_t scaled=int64_t(hz)*scale[p%120]*(1<<(p/120));
+    cueVolume=volume;
+    cue=volume>0?bound(safe((scaled+131072)/262144),100,8000):-1;
+    durationMs=ms;
+  }
+  void play(int32_t hz,int32_t seconds){
+    playMs(hz,bound(seconds,0,5)*1000+(seconds<=0?10:0));
+  }
+`;
+
+// Fixed-storage runtime embedded in each exported sketch. No project text enters this template.
+function makeRuntime(whole:boolean){
+  const scalar=whole?"int32_t":"float";
+  return String.raw`
+struct Pocket {
+  struct Body { ${scalar} x=60,y=28,vx=0,vy=0,heading=90; uint8_t tile=4; bool visible=false; };
+  static constexpr int count=PB_COUNT;
+  Body pilot, star, extra[6];
+  Body& sprite(int i) { return i==0?pilot:i==1?star:extra[i-2]; }
+  uint16_t saved[8]={};
+  bool auxButton=false, dirty=false;
+  void remember(int i,${scalar} x){
+    uint16_t value=uint16_t(bound(x,0,65535));
+    if(saved[i]!=value){saved[i]=value;dirty=true;}
+  }
+  uint8_t hits[8]={}, exits[8]={};
+  int score=0, lives=3, scene=0, cue=0, light=0;
+  ${scalar} counter=0, volume=100, pitch=0, vars[16]={};
+  uint32_t timerStart=0, durationMs=100;
+  ${scalar} cueVolume=100;
+${whole?integerMath:legacyMath}  void bounce(Body &actor) {
+    if(actor.x<=0||actor.x>=120){actor.vx=-actor.vx;actor.heading=-actor.heading;}
+    if(actor.y<=0||actor.y>=56){actor.vy=-actor.vy;actor.heading=wrap(180-actor.heading);}
+  }
+${whole?integerSound:legacySound}  bool hud=false, scoreOnly=false, over=false;
   uint32_t frame=0, seed=17;
   uint8_t previous=0, keys=0;
 
-  float clip(float value, float limit) { return value<0 ? 0 : value>limit ? limit : value; }
+  ${scalar} clip(${scalar} value, ${scalar} limit) { return value<0 ? 0 : value>limit ? limit : value; }
   bool down(int bit) { return keys & (1u<<bit); }
   bool pressed(int bit) { return down(bit) && !(previous & (1u<<bit)); }
   void bounds(Body &b) { b.x=clip(b.x,120); b.y=clip(b.y,56); }
@@ -61,10 +129,10 @@ struct Pocket {
   void scatter(Body &b,bool top) {
     b.visible=true; b.x=roll(121); b.y=top ? (hud?10:0) : roll(57);
   }
-  void place(Body &b,float x,float y) { b.visible=true; b.x=clip(x,120); b.y=clip(y,56); }
-  void shift(Body &b,float x,float y) { b.x=safe(b.x+x); b.y=safe(b.y+y); }
-  void velocity(Body &b,float x,float y) { b.vx=bound(x,-8,8); b.vy=bound(y,-8,8); }
-  void steer(Body &actor,float x,float y) { shift(actor,(down(1)-down(0))*x,(down(3)-down(2))*y); }
+  void place(Body &b,${scalar} x,${scalar} y) { b.visible=true; b.x=clip(x,120); b.y=clip(y,56); }
+  void shift(Body &b,${scalar} x,${scalar} y) { b.x=safe(b.x+x); b.y=safe(b.y+y); }
+  void velocity(Body &b,${scalar} x,${scalar} y) { b.vx=bound(x,-8,8); b.vy=bound(y,-8,8); }
+  void steer(Body &actor,${scalar} x,${scalar} y) { shift(actor,(down(1)-down(0))*x,(down(3)-down(2))*y); }
 
   // Direction indices follow tileModes in the cartridge schema.
   bool overlap(const Body &a,const Body &b) {
@@ -331,3 +399,6 @@ Pocket game;
 void setup() { game.begin(); game.nextFrame=micros()+33333; }
 void loop() { game.poll(); }
 `;
+}
+export const runtime=makeRuntime(false);
+export const integerRuntime=makeRuntime(true);

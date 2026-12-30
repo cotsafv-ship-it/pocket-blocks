@@ -2,10 +2,11 @@ import {specs,spec,event,output,type Op} from "./model.ts";
 
 export const modes=["Starter","Standard","Advanced"] as const;
 export type Mode=typeof modes[number];
-export const quick:Op[]=["start","tick","steer","press","move","tone","assign","plus","branch"];
-const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","bounce","x","y","say","scene","hide","reveal",
+const starter=new Set<Op>(["start","tick","steer","press","move","tone","assign","plus","branch",
+  "minus","times","divide","lt","and","or","not","mod","round","math","min","max",
+  "join","letter","length","contains","read","hud","hit","miss","place","drift","scatter","bounce","x","y","say","scene","hide","reveal",
   "silence","repeat","if","touching","pressed","random","gt","eq","variable","changey","increment","score","life","end"]);
-const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
+const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
   saveSlot:"Stores a whole number from 0 to 65535. On XIAO the eight slots are shared across games. Repeated writes are limited.",
@@ -34,7 +35,7 @@ const examples:Partial<Record<Op,string>>={
   physics:"Automatic applies gravity and resolves walls. Manual only uses position changes. Legacy keeps the original velocity rules.",
   surface:"Solid blocks stop automatic bodies. Platforms only catch them from above.",
   collisionLayer:"1, 2 and 3 use mask bits 1, 2 and 4. Add bits to select layers. 255 selects all eight.",
-  gravity:"In automatic motion, add this to y speed each tick. Try 0.25.",
+  gravity:"In automatic motion, add this to y speed each tick. Try 1.",
   jump:"Use under when A pressed. Only works while resting on a surface in automatic mode.",
   pixelTest:"For overlaps, ignore empty pixels in the current costume. Solid response uses rectangles.",
   shoot:"A visible clone launches here. Add a delete-clone block when it exits.",
@@ -52,6 +53,7 @@ const examples:Partial<Record<Op,string>>={
   press:"Runs once per press. Try making A play a sound.",
   variable:"Drag this name into a white input. Try adding 1 to its value.",
   assign:"Give a variable a new value. Try setting points to 0 at the flag.",
+  mod:"Find the remainder. 7 mod 2 gives 1.",
   plus:"Add two values. Drop a variable into either white input.",
   branch:"Put a test in the hole. The first stack runs if true, the second if false.",
   repeat:"Runs the blocks inside a fixed number of times. Try 3 small moves.",
@@ -59,7 +61,8 @@ const examples:Partial<Record<Op,string>>={
   define:"Name a command and use the input block inside it. Call it by name.",
   place:"Put the top left corner at x and y. Try 60 and 28 for the centre.",
 };
-const catalogue:Op[]=(Object.keys(specs) as Op[]).filter(op=>op!=="compare");
+const legacy=new Set<Op>(["compare","click","stageClick","mouse","mx","my","drag"]);
+const catalogue:Op[]=(Object.keys(specs) as Op[]).filter(op=>!legacy.has(op));
 export function matching(mode:Mode,board:boolean,query="",names:string[]=[]){
   const words=query.toLowerCase().trim().split(/\s+/);
   return catalogue.filter(op=>{
@@ -68,7 +71,7 @@ export function matching(mode:Mode,board:boolean,query="",names:string[]=[]){
     if(mode==="Starter"&&!starter.has(op))return false;
     if(mode==="Standard"&&(advanced.has(op)||["My Blocks","Board"].includes(group)))return false;
     if(!query.trim())return true;
-    const terms=[group,label,op,category(group,mode),...slots.filter(Array.isArray).flat(),
+    const terms=[group,label,op,category(group,mode),...slots.filter(Array.isArray).flat().filter(v=>v!=="mouse-pointer"),
       ...(op==="variable"?names:[]),...(op==="start"?["flag"]:[])].join(" ").toLowerCase();
     return words.every(word=>terms.includes(word));
   });

@@ -94,3 +94,9 @@ In Projects, choose Make template and add a goal. Opening a template creates a n
 Select Move, choose Tools → Tutor and predict what a larger speed will do. Check the preview, apply it, play once and Undo. Use a local hint if AI is unavailable. Treat generated advice as a suggestion to test.
 
 In a scrolling level, touching an edge means the edge of the world. Compare **my screen x** to the display width to detect when a sprite scrolls off the display. A checkpoint remembers the camera and the original sprite it followed. Transient clones are removed when restoring a checkpoint.
+
+## Whole numbers in Starter
+
+Create a blank project. Open Events, then put a set-variable block under the flag. In Operators, drop 7 ÷ 2 into the value socket. Ask how many pairs seven counters make. Run the project and check the answer is 3. Change the operator to mod and check that 1 counter remains. Try 8 and 9, and check that pairs × 2 + remainder equals the starting number.
+
+Use the D-pad and A or B for handheld input. Score, lives and end game are in Variables. Pointer controls are preserved for old cartridges only. Text operations still require the simulator. Use the XIAO filter to check which blocks can go on the board.

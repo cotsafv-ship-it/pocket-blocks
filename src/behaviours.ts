@@ -31,16 +31,16 @@ export function addBehaviour(input:Game,index:number,kind:number,target:string){
   const horizontal:Instruction[]=[["speedX",0],["if",["pressed","Left"],[["speedX",-2]]],["if",["pressed","Right"],[["speedX",2]]]];
   switch(kind){
     case 0:
-      start(["gravity",0.25],["maxSpeed",5]);
-      append(id,[["tick"],...horizontal]);append(id,[["press","A"],["jump",3.5]]);break;
+      start(["gravity",game.whole?1:0.25],["maxSpeed",5]);
+      append(id,[["tick"],...horizontal]);append(id,[["press","A"],["jump",game.whole?7:3.5]]);break;
     case 1:
       start();
       append(id,[["tick"],...horizontal,["speedY",0],["if",["pressed","Up"],[["speedY",-2]]],
         ["if",["pressed","Down"],[["speedY",2]]]]);break;
     case 2:
-      start(["gravity",0.2],["maxSpeed",4]);append(id,[["press","A"],["speedY",-3]]);break;
+      start(["gravity",game.whole?1:0.2],["maxSpeed",4]);append(id,[["press","A"],["speedY",-3]]);break;
     case 3:
-      start(["edgeMode","bounce"],["rebound",100],["speedX",2],["speedY",1.5]);break;
+      start(["edgeMode","bounce"],["rebound",100],["speedX",2],["speedY",game.whole?2:1.5]);break;
     case 4:
       start(["edgeMode","bounce"],["rebound",100],["speedX",1],["speedY",0],["group","enemies"]);break;
     case 5:

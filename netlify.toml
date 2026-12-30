@@ -1,0 +1,3 @@
+# Run the cartridge and host C++ checks before handing out a preview URL.
+[context.deploy-preview]
+  command = "npm test && npm run build"

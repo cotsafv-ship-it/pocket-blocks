@@ -14,7 +14,7 @@ export function supportMatrix(){
       miss:"Anchor leaves bounds",tile:"Solid rectangular strip",loud:"Simulated level",
       user:"Local nickname",colour:"Previous rendered frame",colours:"Previous rendered frame",
       tone:"One voice on device",beep:"100 to 8000 Hz",argument:"One input",
-      ask:"Local text entry",set:"Bounded float",stop:"Stops scripts"
+      ask:"Local text entry",set:"Bounded number",stop:"Stops scripts"
     };
     const note=caveats[op]??(group==="Lists"?"128 items":group==="My Blocks"?"Depth 8":
       !native?"Simulator only":"See budgets");
