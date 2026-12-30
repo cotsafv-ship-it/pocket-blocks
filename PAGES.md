@@ -5,7 +5,7 @@ The [Publish Pocket Blocks workflow](https://github.com/cotsafv-ship-it/pocket-b
 ## One-time setup
 
 1. Open [Settings → Pages](https://github.com/cotsafv-ship-it/pocket-blocks/settings/pages). Under **Build and deployment**, choose **GitHub Actions** as the source. Skip the suggested templates. Private repositories require a [plan with Pages support](https://docs.github.com/en/pages/getting-started-with-github-pages/about-github-pages). The published editor will be public on this personal account.
-2. Open the workflow above, choose **Run workflow**, select `main` and run it. Future pushes trigger it automatically.
+2. Open the workflow above, choose **Run workflow**, select `main` and run it. The default is Windows Server 2025. If the hosted runner queue stalls, select Ubuntu 24.04 for a manual run. Future pushes trigger it automatically.
 3. Check that **deploy** and **verify** succeeded. Open the URL in the deployment summary and bookmark it. The default project URL is [cotsafv-ship-it.github.io/pocket-blocks/](https://cotsafv-ship-it.github.io/pocket-blocks/).
 
 If Pages is off, the workflow reports a warning and skips publication. You can still open the run, download the single **PocketBlocks.html** artifact and open it directly. The separate Pocket Blocks checks workflow continues to provide the complete offline bundle and firmware examples.

@@ -4,6 +4,18 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Hosted runner for all three Pages jobs
+        type: choice
+        default: windows-2025
+        options:
+          - windows-2025
+          - ubuntu-24.04
+
+defaults:
+  run:
+    shell: bash
 
 permissions:
   contents: read
@@ -16,7 +28,7 @@ concurrency:
 jobs:
   build:
     if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner || 'windows-2025' }}
     timeout-minutes: 10
     outputs:
       pages: ${{ steps.site.outputs.enabled }}
@@ -37,7 +49,7 @@ jobs:
           cp dist/THIRD-PARTY.txt preview/pocket-blocks/
       - name: Exercise the site under the GitHub Pages project path
         run: |
-          python3 -m http.server 4173 --bind 127.0.0.1 --directory preview &
+          python -m http.server 4173 --bind 127.0.0.1 --directory preview &
           server=$!
           trap 'kill "$server" 2>/dev/null || true' EXIT
           url=http://127.0.0.1:4173/pocket-blocks/
@@ -54,7 +66,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages' | tr -d '\r')
           echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
           if [ "$enabled" != true ]; then
             echo "::warning::The editor passed its checks. Enable GitHub Actions in Settings > Pages and run this workflow again to publish it."
@@ -70,7 +82,7 @@ jobs:
     outputs:
       url: ${{ steps.deployment.outputs.page_url }}
     if: needs.build.outputs.pages == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner || 'windows-2025' }}
     timeout-minutes: 10
     permissions:
       pages: write
@@ -85,7 +97,7 @@ jobs:
 
   verify:
     needs: deploy
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner || 'windows-2025' }}
     timeout-minutes: 8
     steps:
       - uses: actions/checkout@v6
