@@ -1,3 +1,4 @@
+import { profile } from "../src/model.ts";
 // Loopback only. Serve a single bundled HTML file, accept cartridges only,
 // and only copy the freshly built image to a newly mounted RP2040 ROM drive.
 import { createServer } from "node:http";
@@ -76,7 +77,7 @@ createServer(async (req,res)=>{
   try {
     const chunks=[]; let size=0;
     for await (const chunk of req) {
-      if((size+=chunk.length)>100000) throw Error("Project too large");
+      if((size+=chunk.length)>profile.maxFileBytes) throw Error("Project too large");
       chunks.push(chunk);
     }
     const result=await endpoint(req.url,JSON.parse(Buffer.concat(chunks).toString()));

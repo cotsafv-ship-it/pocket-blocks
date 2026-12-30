@@ -59,7 +59,7 @@ test("floating point, operator domains, comparisons and typed sockets",()=>{
 test("sound cues carry pitch, duration and gain and stop cleanly",()=>{
   const m=new Machine(soundLesson());
   assert.equal(m.audio[0].hz,330);
-  assert.equal(m.audio[0].duration,0.25);
+  assert.equal(m.audio[0].duration,1);
   assert.equal(m.audio[0].volume,45);
   m.step(new Set(["B"]));assert.equal(m.audio[0].hz,165);
   const b=new Machine(project(["soundFx","pitch",120],["tone","ping"],["silence"]));

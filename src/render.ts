@@ -1,5 +1,6 @@
-import { artLibrary, profile, type Game } from "./model.ts";
+import { profile, type Game } from "./model.ts";
 import type { Machine } from "./engine.ts";
+import {spriteLimits,sampler} from "./geometry.ts";
 const digits = [
   "75557",
   "26227",
@@ -27,9 +28,12 @@ const sky = "#c2fadd",
 export function draw(
   ctx: CanvasRenderingContext2D,
   m: Machine,
-  art: Game["art"],
+  _art: Game["art"],
 ) {
-  const box = (x: number, y: number, w = 1, h = 1) => ctx.fillRect(x, y, w, h);
+  const g=m.graphics,shake=g.remaining>0&&g.effect==="shake";
+  const ox=shake?(m.frame%2?2:-2):0,oy=shake?m.frame%3-1:0;
+  const set=(on:boolean)=>{ctx.fillStyle=on?ink:sky;};
+  const box = (x: number, y: number, w = 1, h = 1) => ctx.fillRect(x+ox, y+oy, w, h);
   const bits = (
     x: number,
     y: number,
@@ -53,7 +57,7 @@ export function draw(
       ),
     );
   ctx.fillStyle = sky;
-  box(0, 0, profile.width, profile.height);
+  ctx.fillRect(0, 0, profile.width, profile.height);
   ctx.fillStyle = ink;
   if (m.scene === "Orbit") {
     for (let i = 0; i < 32; i++)
@@ -103,33 +107,24 @@ export function draw(
       }
     }
   }
-  const library=[...Object.values(artLibrary),...art];
+  m.world.draw(0,g,bits);
+  g.paint(g.back,box,set);
   m.contacts.clear();
-  for(const a of [...m.sprites,...m.clones].sort((a,b)=>a.layer-b.layer)){
-    if(!a.visible)continue;
-    const rows=library[a.costume], fx=(key:string)=>a.fx.get(key)??0;
+  for(const a of m.drawOrder()){
+    if(!a.visible||a.flickerUntil>m.frame&&m.frame%4<2)continue;
+    const rows=m.image(a), fx=(key:string)=>a.fx.get(key)??0;
     const samples=new Set<string>();
-    const n=Math.max(1,Math.round(a.size*0.08)), copies=1+Math.min(7,Math.round(Math.abs(fx("mosaic"))/10));
-    const pixel=1+Math.min(7,Math.floor(Math.abs(fx("pixelate"))/10));
-    const x0=Math.trunc(a.x)+4-Math.floor(n/2),y0=Math.trunc(a.y)+4-Math.floor(n/2);
-    const left=a.tile==="left"?0:x0, top=a.tile==="top"?0:y0;
-    const right=a.tile==="right"?128:x0+n, bottom=a.tile==="bottom"?64:y0+n;
-    const under=m.senseColour?ctx.getImageData(left,top,right-left,bottom-top).data:null;
+    const {w,h,min,minY}=spriteLimits(a),filled=sampler(a,rows);
+    const x0=Math.trunc(a.x)-min-g.cameraX,y0=Math.trunc(a.y)-minY-g.cameraY;
+    const left=a.tile==="left"?0:Math.max(0,x0), top=a.tile==="top"?0:Math.max(0,y0);
+    const right=a.tile==="right"?128:Math.min(128,x0+w), bottom=a.tile==="bottom"?64:Math.min(64,y0+h);
+    if(right<=left||bottom<=top)continue;
+    const under=m.senseColour?ctx.getImageData(left+ox,top+oy,right-left,bottom-top).data:null;
     ctx.save();
     ctx.fillStyle=fx("colour")||fx("brightness")?"hsl("+(218+fx("colour")*1.8)+" 46% "+Math.max(0,Math.min(100,18+fx("brightness")))+"%)":ink;
     ctx.globalAlpha=1-Math.max(0,Math.min(100,fx("ghost")))/100;
     for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
-      const i=((x-x0)%n+n)%n, j=((y-y0)%n+n)%n;
-      if(x<0||x>=128||y<0||y>=64)continue;
-      let u=((i+0.5)*copies/n%1)-0.5;
-      const v=((j+0.5)*copies/n%1)-0.5;
-      if(a.rotation==="left-right"&&a.angle<0)u=-u;
-      const r=Math.hypot(u,v)*2;
-      const theta=((a.rotation==="all around"?90-a.angle:0)+fx("whirl")*Math.max(0,1-r)**2)*Math.PI/180;
-      const scale=Math.pow(Math.max(0.01,Math.min(1,r)),Math.max(-0.95,fx("fisheye")/100));
-      const col=Math.floor(((u*Math.cos(theta)-v*Math.sin(theta))*scale+0.5)*8/pixel)*pixel;
-      const row=Math.floor(((v*Math.cos(theta)+u*Math.sin(theta))*scale+0.5)*8/pixel)*pixel;
-      if(col<0||col>=8||row<0||row>=8||!(rows[row]&(128>>col)))continue;
+      if(x<0||x>=128||y<0||y>=64||!filled(x+g.cameraX,y+g.cameraY))continue;
       if(under){
         const offset=((y-top)*(right-left)+x-left)*4;
         const hex=Array.from(under.subarray(offset,offset+3),c=>c.toString(16).padStart(2,"0")).join("");
@@ -139,6 +134,14 @@ export function draw(
     }
     if(under)m.contacts.set(a,samples);
     ctx.restore();
+  }
+  m.world.draw(1,g,bits);
+  g.paint(g.front,box,set);
+  for(const p of g.particles)box(Math.round(p.x),Math.round(p.y));
+  if(g.remaining>0&&g.effect!=="shake"){
+    if(g.effect==="flash"){set(false);ctx.fillRect(0,0,128,64);}
+    else ctx.fillRect(0,0,128,Math.ceil(64*(g.effect==="wipe in"?g.remaining:g.duration-g.remaining+1)/g.duration));
+    set(true);
   }
   if (m.hud) {
     if(m.scoreOnly){

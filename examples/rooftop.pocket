@@ -1,0 +1,599 @@
+{
+ "name": "Rooftop Relay",
+ "version": 2,
+ "profile": "mono128",
+ "art": [
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ],
+  [
+   24,
+   126,
+   255,
+   165,
+   255,
+   126,
+   90,
+   195
+  ]
+ ],
+ "ids": [
+  "Pilot",
+  "Star",
+  "Sprite3",
+  "Sprite4",
+  "Sprite5",
+  "Sprite6"
+ ],
+ "order": [
+  "Sprite6",
+  "Sprite5",
+  "Sprite4",
+  "Sprite3",
+  "Star",
+  "Pilot"
+ ],
+ "sheets": [
+  {
+   "actor": "Pilot",
+   "width": 9,
+   "height": 10,
+   "box": {
+    "x": 1,
+    "y": 1,
+    "w": 7,
+    "h": 9
+   },
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Runner",
+       "rows": [
+        76,
+        254,
+        191,
+        187,
+        126,
+        48,
+        124,
+        110,
+        68,
+        102
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Star",
+   "width": 12,
+   "height": 8,
+   "box": {
+    "x": 1,
+    "y": 1,
+    "w": 10,
+    "h": 7
+   },
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Thorns",
+       "rows": [
+        132,
+        462,
+        1486,
+        2015,
+        4095,
+        2997,
+        4095,
+        4095
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Sprite3",
+   "width": 16,
+   "height": 6,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Rooftop",
+       "rows": [
+        65535,
+        32765,
+        17425,
+        8194,
+        0,
+        21845
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Sprite4",
+   "width": 27,
+   "height": 4,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Bridge",
+       "rows": [
+        134217727,
+        111848106,
+        67108862,
+        17895697
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Sprite5",
+   "width": 17,
+   "height": 6,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Cloud",
+       "rows": [
+        448,
+        2032,
+        3100,
+        3078,
+        24579,
+        131071
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "actor": "Sprite6",
+   "width": 7,
+   "height": 10,
+   "clips": [
+    {
+     "id": "clip",
+     "name": "Idle",
+     "loop": true,
+     "speed": 100,
+     "frames": [
+      {
+       "id": "frame",
+       "name": "Kite",
+       "rows": [
+        8,
+        28,
+        62,
+        119,
+        62,
+        28,
+        8,
+        4,
+        8,
+        4
+       ],
+       "ticks": 5
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "hint": "A or Z starts the run and jumps. Clear five thorn patches. Jump early to land on a moving bridge. Menu retries after a crash.",
+ "names": [
+  "Runner",
+  "Thorns",
+  "Rooftop",
+  "Bridge",
+  "Cloud",
+  "Kite"
+ ],
+ "stacks": [
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "hud",
+     "score only"
+    ],
+    [
+     "place",
+     "Pilot",
+     21,
+     48
+    ],
+    [
+     "physics",
+     "automatic"
+    ],
+    [
+     "gravity",
+     0.28
+    ],
+    [
+     "maxSpeed",
+     5
+    ],
+    [
+     "assign",
+     "running",
+     0
+    ]
+   ],
+   "actor": "Pilot"
+  },
+  {
+   "x": 32,
+   "y": 620,
+   "code": [
+    [
+     "press",
+     "A"
+    ],
+    [
+     "assign",
+     "running",
+     1
+    ],
+    [
+     "jump",
+     3.9
+    ]
+   ],
+   "actor": "Pilot"
+  },
+  {
+   "x": 483,
+   "y": 32,
+   "code": [
+    [
+     "enter",
+     "Pilot",
+     "Star"
+    ],
+    [
+     "tone",
+     "buzz"
+    ],
+    [
+     "say",
+     "Ouch! Press Menu to retry."
+    ],
+    [
+     "end"
+    ]
+   ],
+   "actor": "Pilot"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Star",
+     114,
+     50
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 32,
+   "y": 240,
+   "code": [
+    [
+     "tick"
+    ],
+    [
+     "if",
+     [
+      "variable",
+      "running"
+     ],
+     [
+      [
+       "changex",
+       -1.5
+      ]
+     ]
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 32,
+   "y": 520,
+   "code": [
+    [
+     "miss",
+     "Star",
+     "left",
+     "always"
+    ],
+    [
+     "score",
+     1
+    ],
+    [
+     "tone",
+     "ping"
+    ],
+    [
+     "setx",
+     116
+    ],
+    [
+     "if",
+     [
+      "gte",
+      [
+       "read",
+       "score"
+      ],
+      5
+     ],
+     [
+      [
+       "say",
+       "All five cleared! Menu plays again."
+      ],
+      [
+       "end"
+      ]
+     ]
+    ]
+   ],
+   "actor": "Star"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Sprite3",
+     0,
+     58
+    ],
+    [
+     "tile",
+     "Sprite3",
+     "right"
+    ],
+    [
+     "surface",
+     "solid"
+    ]
+   ],
+   "actor": "Sprite3"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Sprite4",
+     72,
+     40
+    ],
+    [
+     "surface",
+     "platform"
+    ]
+   ],
+   "actor": "Sprite4"
+  },
+  {
+   "x": 32,
+   "y": 310,
+   "code": [
+    [
+     "tick"
+    ],
+    [
+     "if",
+     [
+      "variable",
+      "running"
+     ],
+     [
+      [
+       "changex",
+       -1.5
+      ]
+     ]
+    ]
+   ],
+   "actor": "Sprite4"
+  },
+  {
+   "x": 32,
+   "y": 610,
+   "code": [
+    [
+     "miss",
+     "Sprite4",
+     "left",
+     "always"
+    ],
+    [
+     "setx",
+     101
+    ]
+   ],
+   "actor": "Sprite4"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Sprite5",
+     53,
+     15
+    ],
+    [
+     "physics",
+     "automatic"
+    ],
+    [
+     "speedX",
+     -0.25
+    ],
+    [
+     "edgeMode",
+     "wrap"
+    ],
+    [
+     "collisionLayer",
+     2,
+     0
+    ]
+   ],
+   "actor": "Sprite5"
+  },
+  {
+   "x": 32,
+   "y": 32,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "place",
+     "Sprite6",
+     110,
+     5
+    ],
+    [
+     "physics",
+     "automatic"
+    ],
+    [
+     "speedX",
+     -0.5
+    ],
+    [
+     "edgeMode",
+     "wrap"
+    ],
+    [
+     "collisionLayer",
+     2,
+     0
+    ]
+   ],
+   "actor": "Sprite6"
+  }
+ ]
+}

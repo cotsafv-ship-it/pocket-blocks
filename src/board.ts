@@ -1,5 +1,5 @@
 import { makeCompiler } from "./compiler.ts";
-import { decode, type Game } from "./model.ts";
+import { decode, profile as limits, type Game } from "./model.ts";
 import { el } from "./ui.ts";
 
 type Port = {
@@ -24,7 +24,9 @@ el("simTab").onclick=()=>view(false);
 el("chipTab").onclick=()=>view(true);
 el("run").addEventListener("click",()=>view(false));
 
-function status(message:string, error=false) {
+function status(message:string, error=false,details="") {
+  const log=el<HTMLDetailsElement>("diagnostic");
+  log.hidden=!details;log.open=false;el("log").textContent=details.slice(0,16384);
   el("report").textContent=message;
   el("report").dataset.error=String(error);
 }
@@ -36,6 +38,7 @@ function controls() {
   profile.disabled=busy;
 }
 export function updateBoard(input:Game) {
+  el("boardExtras").textContent="";
   revision++;
   ready=false; id=""; game=undefined;
   el("ramUse").textContent=el("flashUse").textContent="—";
@@ -45,16 +48,20 @@ export function updateBoard(input:Game) {
   try {
     game=decode(input);
     const result=compile(game,kit());
+    el("boardExtras").textContent=(result.saving?"Uses eight shared saves in flash. Back up the board before upload. ":"")+
+      (result.aux?"D9 is reserved for an extra button input. ":"")+result.work+" / "+limits.nativeWork+" operations (estimate).";
     sketch=result.sketch;
     el("cpp").textContent=result.events;
     ready=!result.loose && game.stacks.length>0;
     if(!ready) status("Snap all blocks under an event before building.",true);
+    else if(result.work>=limits.nativeWork*0.8)status(result.work+" of "+limits.nativeWork+" board operations. Reduce repeats if you need more room.");
     else status(key ? "Ready to build. Usage is measured after linking."
       : "Sketch export works offline. For builds and USB upload, start npm run studio and open the local URL.");
   } catch(err) {
-    el("cpp").textContent="Board build unavailable. See the message below.";
-    el("cpp").textContent=(err as Error).message;
-    status("Resolve these blocks before building. You can still run simulator-only projects.",true);
+    const reason=(err as Error).message;
+    el("cpp").textContent=reason;
+    const first=reason.split("\n");
+    status((first[0]==="Simulator only"?first[1]:first[0])+" You can keep editing and playing here.",true);
   }
   controls();
 }
@@ -133,7 +140,10 @@ async function run(action:"compile"|"flash"|"binary") {
         : "Previous build copied. Rebuild for your latest edits.");
     }
   } catch(err) {
-    status((err as Error).message || "Connection interrupted. Try the BOOT recovery steps.",true);
+    const failure=action==="compile"?"The board build failed. Check that the local studio and Arduino tools are installed, then build again.":
+      action==="binary"?"The UF2 download failed. Rebuild the project before downloading.":
+      "Upload stopped. Check the selected XIAO and USB cable. See First upload or recovery below.";
+    status(failure,true,(err as Error).message);
   } finally { busy=false; controls(); }
 }
 for(const name of ["compile","binary","flash"] as const)

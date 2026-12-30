@@ -3,7 +3,7 @@ on:
   push:
     branches: [feature/xiao-rp2040, main]
   pull_request:
-    branches: [main]
+    branches: [main, 'feature/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,10 +27,13 @@ jobs:
           name: PocketBlocks
           path: |
             dist/PocketBlocks.html
+            dist/*.png
             examples/*.pocket
             hardware/*.mjs
+            src/assets.ts
             src/compiler.ts
             src/model.ts
+            src/maps.ts
             src/runtime.ts
             package.json
             README.md

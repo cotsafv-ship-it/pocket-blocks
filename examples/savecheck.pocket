@@ -1,0 +1,103 @@
+{
+ "name": "Save Check",
+ "version": 1,
+ "profile": "mono128",
+ "hint": "Press A to add a point to shared slot 5. The optional D9 input turns the LED green. Back up the board first.",
+ "art": [
+  [
+   255,
+   129,
+   165,
+   129,
+   189,
+   153,
+   129,
+   255
+  ],
+  [
+   24,
+   24,
+   126,
+   255,
+   255,
+   126,
+   24,
+   24
+  ]
+ ],
+ "names": [
+  "Marker",
+  "Target"
+ ],
+ "stacks": [
+  {
+   "x": 30,
+   "y": 30,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "score",
+     [
+      "saved",
+      "slot 5"
+     ]
+    ],
+    [
+     "hud",
+     "score only"
+    ]
+   ]
+  },
+  {
+   "x": 30,
+   "y": 310,
+   "code": [
+    [
+     "press",
+     "A"
+    ],
+    [
+     "score",
+     1
+    ],
+    [
+     "saveSlot",
+     "slot 5",
+     [
+      "read",
+      "score"
+     ]
+    ]
+   ]
+  },
+  {
+   "x": 490,
+   "y": 30,
+   "code": [
+    [
+     "tick"
+    ],
+    [
+     "branch",
+     [
+      "auxButton"
+     ],
+     [
+      [
+       "led",
+       "green"
+      ]
+     ],
+     [
+      [
+       "led",
+       "off"
+      ]
+     ]
+    ]
+   ]
+  }
+ ]
+}
