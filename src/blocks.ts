@@ -167,7 +167,7 @@ function items(group:string,query=""){
   if(list)return list.filter(op=>allowed.includes(op));
   const priority:Partial<Record<string,Op[]>>={
     Events:["start","tick","press","held"],Motion:["steer","move","place"],
-    Variables:["score","life","hud","end","read"],Sensing:["pressed","touching"],
+    Variables:["variable","score","life","hud","end","read"],Sensing:["pressed","touching"],
   };
   const order=priority[group]??[];
   const rank=(op:Op)=>order.includes(op)?order.indexOf(op):order.length;

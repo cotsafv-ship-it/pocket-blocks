@@ -347,7 +347,10 @@ export const quarterWave=Array.from({length:91},(_,i)=>Math.round(Math.sin(i*Mat
 export const pitchScale=Array.from({length:120},(_,i)=>Math.round(32768*2**(i/120)));
 export function component(angle:number,distance:number){
   const a=((Math.trunc(angle)%360)+360)%360;
-  return Math.trunc(distance*(a>=180?-1:1)*quarterWave[Math.min(a%180,180-a%180)]/32768);
+  const wave=quarterWave[Math.min(a%180,180-a%180)];
+  // Snap a single step to a grid direction. Truncating both axes can erase it.
+  const magnitude=Math.abs(distance)===1?Number(wave>=16384):Math.trunc(Math.abs(distance)*wave/32768);
+  return magnitude===0?0:(a>=180?-1:1)*Math.sign(distance)*magnitude;
 }
 export function frequency(hz:number,pitch:number){
   const p=Math.trunc(pitch)+360;

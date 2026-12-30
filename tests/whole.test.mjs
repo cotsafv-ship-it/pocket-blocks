@@ -33,6 +33,24 @@ test("whole-number projects retain exact integers and reject decimal inputs",()=
   for(let i=0;i<8;i++)decode(addBehaviour(classroom(false),0,i,"Star"));
   assert.equal(decode(soundLesson()).whole,true);
 });
+test("Following enemy reaches diagonal targets at speed one and stops",()=>{
+  for(const [x,y] of [[65,33],[55,23],[61,24],[56,29],[60,28]]){
+    const g=classroom(false);
+    g.stacks[0].code.push(["place","Star",x,y]);
+    const m=new Machine(addBehaviour(g,0,5,"Star"));
+    for(let i=0;i<10;i++)m.step(new Set());
+    assert.deepEqual([m.pilot.x,m.pilot.y,m.pilot.vx,m.pilot.vy],[x,y,0,0]);
+  }
+});
+function diagonal(){
+  const g=classroom(false);
+  g.stacks[0].code.push(["point",45],["steps",1],["point",135],["steps",-1]);
+  return decode(g);
+}
+test("single forward and backward steps move on the integer grid",()=>{
+  const m=new Machine(diagonal());
+  assert.deepEqual([m.pilot.x,m.pilot.y],[60,26]);
+});
 test("switching projects cannot reuse incompatible cached arithmetic",()=>{
   const game=classroom(false),compile=makeCompiler();
   game.stacks[0].code.push(["set",["divide",7,2]]);
@@ -45,7 +63,10 @@ test("switching projects cannot reuse incompatible cached arithmetic",()=>{
 });
 test("generated integer C++ agrees with the simulator",t=>{
   try{execFileSync("g++",["--version"]);}catch{return t.skip("Host g++ unavailable");}
-  const game=lesson(),m=new Machine(game),{sketch}=makeCompiler()(game,true);
+  for(const game of [lesson(),diagonal()])replay(game);
+});
+function replay(game){
+  const m=new Machine(game),{sketch}=makeCompiler()(game,true);
   const core=sketch.slice(sketch.indexOf("struct Pocket {"),sketch.indexOf("#if PB_HANDHELD"));
   const source=`#include <cstdint>
 #include <cstdio>
@@ -60,6 +81,6 @@ int main(){
   try{
     execFileSync("g++",["-std=c++17","-Wall","-Werror","-x","c++","-","-o",exe],{input:source});
     const actual=execFileSync(exe,{encoding:"utf8"}).trim().split(/\s+/).map(Number);
-    assert.deepEqual(actual,[...m.vars.values(),m.pilot.x,m.pilot.y,m.audio[0].hz,m.audio[0].duration*1000]);
+    assert.deepEqual(actual,[...m.vars.values(),...Array(16-m.vars.size).fill(0),m.pilot.x,m.pilot.y,m.audio[0]?.hz??0,m.audio.length?m.audio[0].duration*1000:100]);
   }finally{rmSync(dir,{recursive:true,force:true});}
-});
+}

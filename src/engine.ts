@@ -641,7 +641,13 @@ export class Machine {
         case "group":p.motion.group=str(a);break;
         case "follow":{
           const t=dest(a),x=t.x-p.x,y=t.y-p.y,r=Math.hypot(x,y),amount=Math.min(r,clip(num(b),32));
-          p.vx=r?this.scalar(amount*x/r):0;p.vy=r?this.scalar(amount*y/r):0;break;
+          // Keep a speed-one chase moving on the integer grid, in either direction.
+          const velocity=(delta:number)=>{
+            if(!r||!amount)return 0;
+            if(this.whole&&amount===1)return 2*Math.abs(delta)>=r?Math.sign(delta):0;
+            return this.scalar(amount*delta/r);
+          };
+          p.vx=velocity(x);p.vy=velocity(y);break;
         }
         case "drift":dest(a).vx=clip(num(b),8,-8);dest(a).vy=clip(num(d),8,-8);break;
         case "scatter":{

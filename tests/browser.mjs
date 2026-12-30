@@ -98,6 +98,8 @@ try {
   const moved=await pilot();
   assert.ok(Math.abs(moved[0]-70)<=1&&Math.abs(moved[1]-36)<=1);
   await $("#pose summary").click();
+  await $("#pose-vx").fill("1.5");
+  assert.equal(await $("#pose-vx").evaluate(input=>input.validity.stepMismatch),process.argv[2]!=="bundle");
   await $("#pose-vx").fill("2");
   await click("poseApply");
   await saved();

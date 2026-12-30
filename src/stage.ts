@@ -34,7 +34,10 @@ function showFields(){
   const {min,minY,maxX,maxY}=spriteLimits(a);
   field("x").min=String(min);field("y").min=String(minY);
   field("x").max=String(maxX);field("y").max=String(maxY);
-  for(const k of stageFields)field(k).value=String(a[k]);
+  for(const k of stageFields){
+    field(k).step=preview?.whole?"1":"any";
+    field(k).value=String(a[k]);
+  }
   field("visible").checked=a.visible;
   el<HTMLButtonElement>("poseClear").disabled=!custom;
 }
