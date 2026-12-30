@@ -58,6 +58,8 @@ el("stepFrame").onclick=()=>{
   machine.step(new Set([...held.values(),...taps]));taps.clear();machine.audio=[];
   if(machine.over)change("Game over");refresh();
 };
+let observe:((m:Machine,playing:boolean)=>void)|undefined;
+export function observeGame(fn?:typeof observe){observe=fn;}
 export function inspectValue(line:Instruction,actor?:string) {
   if(!machine)return;
   watching={line,actor};inspectFrame();
@@ -99,6 +101,7 @@ function refresh() {
   led.style.background = colour;
   led.style.boxShadow = machine.led === "off" ? "none" : "0 0 12px 3px " + colour;
   led.title = "RGB light · " + machine.led + " · Counter " + machine.counter;
+  observe?.(machine,state==="Running"||state==="Game over");
   draw(ctx, machine, game.art);
   inspectFrame();
   ctx.canvas.dataset.pilot = machine.pilot.x + "," + machine.pilot.y;

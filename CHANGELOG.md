@@ -45,3 +45,7 @@ My Blocks adds numeric and Boolean functions with A, B and C, temporary values a
 ## Phase 8 · Visual debugging
 
 Step one frame, run at half or quarter speed, watch the last clicked expression, view sprite and list state, show boxes, velocity and a grid, trace recent events and pause after a selected action. Tools can expand fixed-speed D-pad commands.
+
+## Phase 9 · Learn
+
+Sixteen offline lessons include editable examples, runtime goals, hints, challenges, block lookup, local progress, restart and resume. Two repair activities and a prediction question are included. Lantern Maze uses a north-west carving algorithm.

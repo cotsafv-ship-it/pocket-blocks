@@ -102,3 +102,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 8 · Debugging
 
 [Phase 7 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52713013397) passed both browser sessions and the board job. 94 tests passed locally including 1,536 movement comparisons. Trace, breakpoint and watch controls are browser-only. Next add offline lesson activities.
+
+## Phase 9 · Learn
+
+[Phase 8 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52713440111) passed. 96 tests pass locally, including maze connectivity and play. Progress links to local project copies. Lesson 16 does not infer a physical upload from a simulated LED. Next add a bounded visual sound sequencer.

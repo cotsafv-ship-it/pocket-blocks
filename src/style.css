@@ -905,3 +905,6 @@ dialog:has(.workshop) { width:min(860px,96vw); }
 #debugger div { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:8px 0; }
 #inspection { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:185px; overflow:auto; }
 .executed>.blocklyPath { stroke:#ffcf33!important; stroke-width:4px!important; }
+#guide { background:var(--base); border-left:4px solid #7452c5; border-radius:10px; margin:10px 0; padding:12px; }
+#guide p { margin:6px 0; }
+#guide small { display:block; margin-top:6px; }

@@ -72,3 +72,7 @@ New → Beacon Guard uses a function to choose drone positions. Hold A and steer
 ## Phase 8 · Visual debugging
 
 Open Debug below the device and select Step. Watch position and speed as you move. Select a movement block in your script and open Tools → How does this work? Try expanding it, inspect the result and Undo. A breakpoint pauses at the end of its frame. Reset it after a workspace reload.
+
+## Phase 9 · Learn
+
+Try Learn → Move on purpose, then the repair version. Students can reach the goal with buttons or any other script. In Lantern Maze, B creates another connected layout. Ask why moving only north or west in the generator cannot form a cycle. Use the teacher notes in each activity.

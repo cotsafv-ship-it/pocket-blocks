@@ -22,6 +22,7 @@
         Projects
       </button>
       <button id="new" data-icon="plus">New</button>
+      <button id="learn">Learn</button>
       <div class="name">
         <input id="name" aria-label="Project name" maxlength="42" /><label
           for="name"
@@ -220,6 +221,13 @@
           </div>
           <div class="vents"></div>
         </div>
+        <section id="guide" hidden>
+          <strong id="goal"></strong><p id="guideStep"></p>
+          <button id="findLesson">Show block</button><button id="hintLesson">Hint</button>
+          <button id="skipLesson">Hide</button>
+          <p id="guideHint" hidden></p>
+          <small id="challenge"></small>
+        </section>
         <details id="debugger">
           <summary>Debug · step and inspect</summary>
           <div><button id="stepFrame">Step 1 frame</button>

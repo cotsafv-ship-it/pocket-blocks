@@ -583,6 +583,19 @@ try {
     assert.deepEqual(program(await downloadProject()),program(JSON.parse(await readFile("examples/"+file+".pocket","utf8"))));
   }
   console.log("PASS: scoped name changes, growing trail and function-based clone waves");
+  await click("learn");assert.equal(await $("#content button").count(),16);
+  await $("#content button").filter({hasText:"Move on purpose"}).click();
+  await $("#content button").filter({hasText:"Open example"}).click();
+  await click("hintLesson");await click("findLesson");assert.equal(await $("#findBlock").inputValue(),"steer");
+  await click("run");await page.keyboard.down("ArrowRight");
+  await page.waitForFunction(()=>document.querySelector("#challenge").textContent.includes("Goal reached"));
+  await page.keyboard.up("ArrowRight");await click("stop");await screenshot("Learn");
+  await click("learn");await $("#content button").filter({hasText:"Move on purpose"}).click();
+  await $("#content button").filter({hasText:"Resume lesson"}).click();
+  await page.waitForFunction(()=>!document.querySelector("#dialog").open);
+  assert.match(await $("#challenge").textContent(),/Goal reached/);
+  await click("skipLesson");await $("#findBlock").fill("");
+  console.log("PASS: Learn movement, behaviour goal and local resume");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

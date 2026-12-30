@@ -72,3 +72,7 @@ tests/functions.test.mjs covers nested operators, protected deletion, recursive 
 ## Phase 8 · Visual debugging
 
 tests/debug.test.mjs compares expanded movement with 1,536 simultaneous direction inputs. Chrome steps a frame, shows the overlays, expands a real block and undoes the change.
+
+## Phase 9 · Learn
+
+Tests check all lesson targets, 20 connected maze generations and a complete button-only escape. Chrome covers example creation, hint, search, movement, goal detection and resume.

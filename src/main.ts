@@ -3,6 +3,10 @@ import {names,rename,type Scope} from "./names.ts";
 import {chosen,isChosen} from "./blocks.ts";
 import {expand,explain,replaceLine} from "./debug.ts";
 import {walk,type Instruction} from "./model.ts";
+import {lessons,progress,rememberLesson} from "./lessons.ts";
+import {observeGame} from "./simulator.ts";
+import {spec} from "./model.ts";
+import maze from "../examples/maze.pocket?raw";
 import trail from "../examples/trail.pocket?raw";
 import beacon from "../examples/beacon.pocket?raw";
 import keylight from "../examples/keylight.pocket?raw";
@@ -216,6 +220,7 @@ function tab(art: boolean) {
   if (!art) ws.resize();
 }
 function open(project: Project) {
+  observeGame();el("guide").hidden=true;
   el("workspace").dispatchEvent(new Event("newProject"));
   history=new History();
   current = project;
@@ -302,7 +307,7 @@ el("new").onclick = () => {
   choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
     create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
-  for(const source of [rooftop,prism,pulse,keylight,trail,beacon]){
+  for(const source of [rooftop,prism,pulse,keylight,trail,beacon,maze]){
     const game=JSON.parse(source);
     choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
   }
@@ -470,4 +475,85 @@ el("palette").onclick = () => {
   el("coding").classList.toggle("folded",!show);
   ws.getFlyout()?.setVisible(show);
   ws.resize();
+};
+
+function lessonGame(example:string,broken=false):Game{
+  if(example==="Star Catcher")return starter(true);
+  if(example==="Blink")return lightLesson();
+  const blank=starter(false);
+  if(example==="Walk"){
+    blank.stacks=[{x:20,y:20,code:[["tick"],["steer",broken?"↑ ↓":"D-pad",2]]}];return blank;
+  }
+  if(example==="Counter"){
+    blank.stacks=[{x:20,y:20,code:[["start"],["assign","total",0],["showVar","total"]]},
+      {x:20,y:280,code:[["press","A"],["increment","total",broken?0:2]]}];return blank;
+  }
+  if(example==="Pattern"){
+    blank.stacks=[{x:20,y:20,code:[["start"],["hide"],["rangeLoop","i",12,92,16,
+      [["rectangle","filled",["loopValue","i"],24,6,6]]]]}];return blank;
+  }
+  const source=[bloom,prism,rooftop,pulse,firefly,trail,beacon,keylight,maze].map(s=>JSON.parse(s)).find(g=>g.name===example);
+  return decode(source);
+}
+function guide(index:number){
+  const lesson=lessons[index],state=progress(index);
+  let done=!!state?.done;
+  const initial=JSON.stringify(lessonGame(lesson.example).stacks.map(s=>s.code));
+  el("guide").hidden=false;el("guideHint").hidden=true;
+  el("goal").textContent=(index+1)+" · "+lesson.title;
+  el("guideStep").textContent=lesson.goal;el("guideHint").textContent=lesson.hint;
+  el("hintLesson").onclick=()=>{el("guideHint").hidden=!el("guideHint").hidden;};
+  el("skipLesson").onclick=()=>{observeGame();el("guide").hidden=true;};
+  el("findLesson").onclick=()=>{
+    tab(false);
+    if(el("palette").getAttribute("aria-pressed")==="false")el("palette").click();
+    const mode=el<HTMLSelectElement>("levelMode"),filter=el<HTMLInputElement>("boardOnly");
+    mode.value="Advanced";filter.checked=false;mode.dispatchEvent(new Event("change"));
+    const search=el<HTMLInputElement>("findBlock");
+    search.value=lesson.op;search.dispatchEvent(new Event("input"));
+    notice(spec(lesson.op)[1].replace(/%\d/g,"…")+" · "+lesson.concept);
+  };
+  const show=()=>{
+    el("challenge").textContent=done?"✓ Goal reached. "+lesson.concept+" Try this. "+lesson.challenge:"Press Run, then try the goal.";
+    rememberLesson(index,{project:current.id,done,predicted:state?.predicted});
+  };
+  show();el("simTab").click();
+  observeGame((m,playing)=>{
+    if(done||!playing||!lesson.check(m))return;
+    if(index===14&&JSON.stringify(current.stacks.map(s=>s.code))===initial)return;
+    done=true;show();
+  });
+}
+el("learn").onclick=()=>{
+  synchronize();if(!previous)return;
+  modal("Learn · choose a challenge");
+  for(const [index,l] of lessons.entries()){
+    const state=progress(index);
+    choice((state?.done?"✓ ":"")+(index+1)+" · "+l.title,l.goal,()=>{
+      modal(l.title);
+      const begin=(broken=false)=>{
+        create(lessonGame(l.example,broken),l.example+(broken?" repair":" lesson"));
+        rememberLesson(index,{project:current.id,done:false});guide(index);
+      };
+      if(state)choice("Resume lesson","Continue your saved copy.",async()=>{
+        const p=(await projects()).find(p=>p.id===state.project);
+        if(!dialog.open||el("title").textContent!==l.title)return;
+        if(!p)return notice("The lesson copy is missing. Start a new example.");
+        open({...p,...decode(p)});guide(index);
+      });
+      choice(state?"Restart lesson":"Open example",l.example+" · A new editable copy. "+l.concept,()=>begin());
+      if(index===0||index===2)choice("Fix the broken game",index?"The counter is stuck at zero.":"Only vertical movement works.",()=>begin(true));
+      const teacher=document.createElement("details");
+      const heading=document.createElement("summary");heading.textContent="Teacher notes";
+      teacher.append(heading,"Ask for a prediction before Run. "+l.concept+" Pair challenge — "+l.challenge);
+      if(index===2){
+        const q=document.createElement("p");q.textContent="Predict the total after three taps of A.";
+        const input=document.createElement("input");input.type="number";input.setAttribute("aria-label","Prediction");
+        const reply=document.createElement("p");
+        input.oninput=()=>{reply.textContent=input.valueAsNumber===6?"Yes. Each tap adds two.":"Try adding two three times.";};
+        content.append(q,input,reply);
+      }
+      content.append(teacher);
+    });
+  }
 };
