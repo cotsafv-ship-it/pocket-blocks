@@ -56,3 +56,11 @@ The board-only profile uses no header GPIO. Graphics and button code can still s
 - A 128 × 64 RGB565 display would take 16 KiB per framebuffer and require a suitable driver and faster bus. The current OLED stays one bit per pixel.
 
 [Board specifications](https://wiki.seeedstudio.com/XIAO-RP2040/) · [Pin reference](https://wiki.seeedstudio.com/XIAO-RP2040-with-MicroPython/) · [RP2040 datasheet, section 2.8.4](https://datasheets.raspberrypi.com/rp2040/rp2040-datasheet.pdf) · [USB reset](https://arduino-pico.readthedocs.io/en/latest/serial.html)
+
+## Classroom checks
+
+Start with **New → Board Check** on the handheld profile. A moving marker and a fixed target test the display. Press all seven buttons individually and look for seven LED colours. A and B request different tones. Menu recentres the marker. Record the behaviour on the actual device. Serial emits maximum step-plus-display microseconds and a count of intervals above 33,333 µs since restart. The figures exclude waiting, serial work and storage commits. They are insufficient to establish OLED refresh rate.
+
+**Save Check** is a separate optional build. Only projects reading D9 enable its pull-up input. The [XIAO variant](https://github.com/earlephilhower/arduino-pico/blob/master/variants/seeed_xiao_rp2040/pins_arduino.h) maps D9 to GPIO 4. A compile-time assertion checks the mapping. There is no free-form pin picker. The simulator checkbox is under Simulator inputs.
+
+Eight unsigned 16-bit slots are shared across games on the board. Browser saves are local to each project ID and excluded from exports. The [Arduino-Pico EEPROM implementation](https://arduino-pico.readthedocs.io/en/latest/eeprom.html) emulates storage using a flash sector and a RAM buffer. The extra 4 KiB allocation occurs only in save-enabled firmware. Unknown nonblank data or a damaged tagged record disables writes. Edits queue for at least two seconds, skip unchanged data and permit at most four commits per power cycle, at least a minute apart. Newer values remain in memory after the limit. Power loss during a write can invalidate the record. Keep a backup and never rely on it as sole storage. Flash wear, transfer recovery and power interruption need bench validation.

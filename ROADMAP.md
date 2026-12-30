@@ -58,3 +58,7 @@ Sixteen offline lessons include editable examples, runtime goals, hints, challen
 ## Phase 10 · Sound studio
 
 Tools → Sound studio adds a 12-row note editor with preview, tempo, 1–16 half-beat steps, rests and looping. A sequence is an editable command. Click it and reopen Sound studio to update it. The grid, notes and beat scheduling are simulator-only. Existing native tone and frequency commands use one buzzer voice. Volume is not calibrated on a physical board.
+
+## Phase 11 · Board checks and saves
+
+Board Check and Save Check exercise the device profile. Advanced adds one restricted input and eight save slots. The compiler reports work, pin and flash usage warnings. Serial prints step and display timing. D9 input only, with a variant assertion. No generic pin writes. See XIAO.md for timing scope and EEPROM limits. The simulator uses project-specific keys. Hardware shares all eight slots. No physical board or write endurance tests.

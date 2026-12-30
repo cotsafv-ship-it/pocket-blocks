@@ -5,6 +5,12 @@ struct Pocket {
   static constexpr int count=PB_COUNT;
   Body pilot, star, extra[6];
   Body& sprite(int i) { return i==0?pilot:i==1?star:extra[i-2]; }
+  uint16_t saved[8]={};
+  bool auxButton=false, dirty=false;
+  void remember(int i,float x){
+    uint16_t value=uint16_t(bound(x,0,65535));
+    if(saved[i]!=value){saved[i]=value;dirty=true;}
+  }
   uint8_t hits[8]={}, exits[8]={};
   int score=0, lives=3, scene=0, cue=0, light=0;
   float counter=0, volume=100, pitch=0, vars[16]={};
@@ -208,8 +214,58 @@ struct Pocket {
     draw();
 #endif
   }
+#if PB_SAVES
+  // Use a tagged record in the emulated EEPROM only if the region is blank
+  // or already contains our record. Never initialise unknown storage.
+  bool writable=false;
+  uint32_t changedAt=0;
+  bool queued=false;
+  void openSlots(){
+    EEPROM.begin(4096);
+    for(int i=24;i<4096;i++)if(EEPROM.read(i)!=255)return;
+    bool blank=true;
+    for(int i=0;i<24;i++)if(EEPROM.read(i)!=255)blank=false;
+    if(!blank){
+      const uint8_t tag[4]={80,66,83,1};
+      for(int i=0;i<4;i++)if(EEPROM.read(i)!=tag[i])return;
+      uint32_t sum=0;
+      for(int i=0;i<16;i++)sum+=(i+1)*EEPROM.read(4+i);
+      for(int i=0;i<4;i++)if(EEPROM.read(20+i)!=uint8_t(sum>>(8*i)))return;
+      for(int i=0;i<8;i++)saved[i]=EEPROM.read(4+2*i)|(uint16_t(EEPROM.read(5+2*i))<<8);
+    }
+    writable=true;
+  }
+  void flushSlots(){
+    static uint8_t writes=0;
+    static uint32_t lastWrite=0;
+    if(!dirty||!writable||writes>=4)return;
+    uint32_t now=millis();
+    if(!queued){queued=true;changedAt=now;return;}
+    if(uint32_t(now-changedAt)<2000||(writes&&uint32_t(now-lastWrite)<60000))return;
+    uint8_t bytes[24]={80,66,83,1};
+    uint32_t sum=0;
+    for(int i=0;i<16;i++){
+      bytes[i+4]=uint8_t(saved[i/2]>>((i%2)*8));
+      sum+=(i+1)*bytes[i+4];
+    }
+    for(int i=0;i<4;i++)bytes[i+20]=uint8_t(sum>>(8*i));
+    bool different=false;
+    for(int i=0;i<24;i++)if(EEPROM.read(i)!=bytes[i]){different=true;EEPROM.write(i,bytes[i]);}
+    if(different){
+      writes++;lastWrite=now;
+      if(!EEPROM.commit()){writable=false;return;}
+    }
+    dirty=queued=false;
+  }
+#endif
   void begin() {
     Serial.begin(115200);
+#if PB_SAVES
+    openSlots();
+#endif
+#if PB_AUX
+    pinMode(D9,INPUT_PULLUP);auxButton=!digitalRead(D9);
+#endif
     for(int p : {17,16,25}) { pinMode(p,OUTPUT); digitalWrite(p,HIGH); }
 #if PB_HANDHELD
     for(auto p:pins) pinMode(p,INPUT_PULLUP);
@@ -218,7 +274,11 @@ struct Pocket {
     beginGame(); display();
   }
   uint32_t nextFrame=0, lastReport=0;
+  uint32_t worstFrame=0,lateFrames=0;
   void poll() {
+#if PB_SAVES
+    flushSlots();
+#endif
 #if PB_HANDHELD
     if(playing && int32_t(millis()-stopAt)>=0) stopSound();
 #endif
@@ -226,12 +286,23 @@ struct Pocket {
     if(Serial && uint32_t(now-lastReport)>=350000 && Serial.availableForWrite()>=34) {
       lastReport=now;
       Serial.println("PocketBlocks/XIAO-RP2040/1");
+      if(Serial.availableForWrite()>=56){
+        Serial.print("max_us=");Serial.print(worstFrame);
+        Serial.print(" over_budget=");Serial.println(lateFrames);
+      }
     }
 #if PB_HANDHELD
     if(over && !digitalRead(pins[6])) {
       stopSound();
       const bool ready=oled;
+#if PB_SAVES
+      const bool canWrite=writable,pending=dirty;
+      uint16_t slots[8];memcpy(slots,saved,sizeof saved);
+#endif
       *this=Pocket{};
+#if PB_SAVES
+      writable=canWrite;dirty=pending;memcpy(saved,slots,sizeof saved);
+#endif
       oled=ready;
       beginGame(); display();
       nextFrame=micros()+33333;
@@ -245,7 +316,14 @@ struct Pocket {
 #if PB_HANDHELD
     for(int i=0;i<7;i++) if(!digitalRead(pins[i])) sample|=1u<<i;
 #endif
+#if PB_AUX
+    auxButton=!digitalRead(D9);
+#endif
+    const uint32_t started=micros();
     step(sample); display();
+    const uint32_t duration=micros()-started;
+    if(duration>worstFrame)worstFrame=duration;
+    if(duration>33333)lateFrames++;
   }
 };
 static_assert(sizeof(Pocket)<=2048,"Game state exceeds 2 KiB");

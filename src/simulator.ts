@@ -69,18 +69,31 @@ export function inspectValue(line:Instruction,actor?:string) {
   clearTimeout(resultTimer);
   resultTimer=window.setTimeout(()=>toast.hidden=true,3500);
 }
-let resultTimer=0;
+let resultTimer=0,allowSaves=false;
+function saveKey(){return "pocket.saves."+("id" in game?game.id:"preview");}
+function loadSlots(){
+  try{
+    const values=JSON.parse(localStorage.getItem(saveKey())??"null");
+    if(Array.isArray(values)&&values.length===8&&values.every(n=>Number.isInteger(n)&&n>=0&&n<=65535))return values;
+  }catch{/* No storage permission. */}
+}
 function sensors() {
+  machine.auxButton=checked("auxButton");
   machine.username=el<HTMLInputElement>("nickname").value||"Student";
   machine.loudness=Number(el<HTMLInputElement>("level").value);
 }
-el("level").oninput=el("nickname").oninput=()=>{if(machine)sensors();};
+el("auxButton").onchange=el("level").oninput=el("nickname").oninput=()=>{if(machine)sensors();};
 let last = 0,
   elapsed = 0,
   sample = 0,
   frames = 0;
 const interval = 1000 / profile.hz;
 function refresh() {
+  if(machine.dirty&&allowSaves&&(state==="Running"||state==="Game over")){
+    try{localStorage.setItem(saveKey(),JSON.stringify([...machine.saved]));}
+    catch{machine.warnings.add("This browser could not keep saved numbers after restart.");}
+    machine.dirty=false;
+  }
   const ask=el("askForm"), readout=el("readout"), watch=el("watch");
   const hidden=ask.hidden;
   ask.hidden=machine.question===null;
@@ -108,7 +121,7 @@ function refresh() {
   ctx.canvas.dataset.score = String(machine.score);
 }
 function change(next: string) {
-  state = next;
+  state = next;if(next==="Running")allowSaves=true;
   stageState(machine,state==="Ready");
   el("state").textContent = state;
   el("state").dataset.state = state;
@@ -122,11 +135,12 @@ function change(next: string) {
   el("fps").textContent = "0 FPS";
 }
 function restart(run: boolean) {
+  allowSaves=run;
   if (!game) return;
   stopVoices();
   if(run) enableAudio();
   dragging=undefined;answer.value="";el("result").hidden=true;
-  machine = new Machine(game,{username:el<HTMLInputElement>("nickname").value||"Student",
+  machine = new Machine(game,{saved:loadSlots(),auxButton:checked("auxButton"),username:el<HTMLInputElement>("nickname").value||"Student",
     loudness:Number(el<HTMLInputElement>("level").value)});
   sensors();
   if(run) playCues();

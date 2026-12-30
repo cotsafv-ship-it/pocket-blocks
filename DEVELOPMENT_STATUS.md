@@ -110,3 +110,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 10 · Sound studio
 
 98 tests passed locally. A new pitch fixture caught a reversed clamp on 440 Hz playback, now corrected. The browser suite checks creation and undo. Phase 9 checks are tracked in [run 52713938258](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52713938258). Next extend the hardware workflow.
+
+## Phase 11 · Device tools
+
+[Phase 10 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714249699) passed. 101 local tests passed with a compiled mock-store regression. The board job now includes Board Check and Save Check. Await the ARM result and measure real hardware before deployment. No firmware was uploaded. Next implement offline project recovery.

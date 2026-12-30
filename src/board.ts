@@ -38,6 +38,7 @@ function controls() {
   profile.disabled=busy;
 }
 export function updateBoard(input:Game) {
+  el("boardExtras").textContent="";
   revision++;
   ready=false; id=""; game=undefined;
   el("ramUse").textContent=el("flashUse").textContent="—";
@@ -47,6 +48,8 @@ export function updateBoard(input:Game) {
   try {
     game=decode(input);
     const result=compile(game,kit());
+    el("boardExtras").textContent=(result.saving?"Uses eight shared saves in flash. Back up the board before upload. ":"")+
+      (result.aux?"D9 is reserved for an extra button input. ":"")+result.work+" / "+limits.nativeWork+" operations (estimate).";
     sketch=result.sketch;
     el("cpp").textContent=result.events;
     ready=!result.loose && game.stacks.length>0;

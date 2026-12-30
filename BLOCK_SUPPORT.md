@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 263 entries including legacy import. 90 have a native default.
+The catalogue has 266 entries including legacy import. 93 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 222 · Advanced 262.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 222 · Advanced 265.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -277,4 +277,7 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | life | Game | change lives by … | Starter | Yes | C++ | Default | Round trip | No | See budgets |
 | hud | Game | score and lives … | Standard | Yes | C++ | Default | Round trip | No | See budgets |
 | end | Game | end game | Starter | Yes | C++ | Default | Round trip | No | See budgets |
+| saveSlot | Board | remember … as … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
+| saved | Board | remembered … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
+| auxButton | Board | extra button D9 down? | Advanced | Yes | C++ | Default | Round trip | No | See budgets |
 | led | Board | set RGB light to … | Advanced | Yes | C++ | Default | Round trip | No | See budgets |

@@ -277,6 +277,7 @@
           <p id="hint"></p>
           <details class="sensorOptions"><summary>Simulator inputs</summary>
             <label>Username <input id="nickname" maxlength="32" placeholder="Student"></label>
+            <label><input type="checkbox" id="auxButton"> Extra button D9</label>
             <label>Simulated loudness <input id="level" type="range" min="0" max="100" value="0"></label>
           </details>
         </div>
@@ -292,7 +293,7 @@
             <option value="bare">Board only · RGB light</option>
             <option value="kit">Handheld · OLED, keys &amp; piezo</option>
           </select>
-          <p id="profileHint"></p>
+          <p id="profileHint"></p><p id="boardExtras"></p>
           <div class="row">
             <strong>Live C++</strong><div class="spacer"></div>
             <button id="ino" data-icon="export">Sketch</button>

@@ -24,6 +24,7 @@ export const buttons = [
   "Menu",
 ] as const;
 export type Button = (typeof buttons)[number];
+export const saveSlots=["high score","level","setting","slot 1","slot 2","slot 3","slot 4","slot 5"] as const;
 export const colors = {
   Events: "#e8a509",
   Motion: "#2763bd",
@@ -315,6 +316,9 @@ export const specs = {
   life: ["Game","change lives by %1",[{"value":-1,"min":-9,"max":9}],"",true],
   hud: ["Game","score and lives %1",[["on","off","score only"]],"",true],
   end: ["Game","end game",[],"",true],
+  saveSlot: ["Board","remember %1 as %2",[saveSlots,0],"",true],
+  saved: ["Board","remembered %1",[saveSlots],"Number",true],
+  auxButton: ["Board","extra button D9 down?",[],"Boolean",true],
   led: ["Board","set RGB light to %1",[["red","green","blue","yellow","cyan","purple","white","off"]],"",true],
 } as const satisfies Record<string,Spec>;
 export type Op=keyof typeof specs;

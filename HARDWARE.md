@@ -60,3 +60,7 @@ Lessons run locally. The final goal verifies the virtual LED, with manual guidan
 ## Phase 10 · Sound studio
 
 The grid, notes and beat scheduling are simulator-only. Existing native tone and frequency commands use one buzzer voice. Volume is not calibrated on a physical board.
+
+## Phase 11 · Board checks and saves
+
+D9 input only, with a variant assertion. No generic pin writes. See XIAO.md for timing scope and EEPROM limits. The simulator uses project-specific keys. Hardware shares all eight slots. No physical board or write endurance tests.

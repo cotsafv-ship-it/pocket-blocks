@@ -6,6 +6,8 @@ import {walk,type Instruction} from "./model.ts";
 import {lessons,progress,rememberLesson} from "./lessons.ts";
 import {observeGame} from "./simulator.ts";
 import {spec} from "./model.ts";
+import boardCheck from "../examples/boardcheck.pocket?raw";
+import saveCheck from "../examples/savecheck.pocket?raw";
 import maze from "../examples/maze.pocket?raw";
 import {soundEditor} from "./soundEditor.ts";
 import {previewNote} from "./simulator.ts";
@@ -323,6 +325,13 @@ el("new").onclick = () => {
   for(const source of [rooftop,prism,pulse,keylight,trail,beacon,maze]){
     const game=JSON.parse(source);
     choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
+  }
+  for(const source of [boardCheck,saveCheck]){
+    const check=JSON.parse(source);
+    choice(check.name,check.hint,()=>{
+      el<HTMLSelectElement>("hardware").value="kit";
+      create(decode(check),check.name);el("simTab").click();
+    });
   }
   choice("Sound lab", "Multiply a decimal to set a frequency. Play with A and B.", () => {
     create(soundLesson(),"Sound lab");

@@ -602,6 +602,13 @@ try {
   assert.ok((await downloadProject()).stacks.some(s=>s.code[1]?.[0]==="sequence"&&s.code[1][1]==="AA......"&&s.code[1][2]===100));
   await click("undo");await saved();assert.ok(!(await downloadProject()).stacks.some(s=>s.code[1]?.[0]==="sequence"));
   console.log("PASS: note grid, sound preview, sequence export and undo");
+  await click("new");await $("#content button").filter({hasText:"Save Check"}).click();
+  await click("run");await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
+  await click("stop");assert.equal(await $("#screen").getAttribute("data-score"),"1");
+  await click("chipTab");assert.match(await $("#boardExtras").textContent(),/D9/);
+  await click("simTab");
+  console.log("PASS: save slot round trip, native board profile and extension warning");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

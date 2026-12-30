@@ -1,0 +1,189 @@
+{
+ "name": "Board Check",
+ "version": 1,
+ "profile": "mono128",
+ "hint": "Move with arrows. A and B play different sounds. Each of the seven buttons changes the light. Menu moves the marker home.",
+ "art": [
+  [
+   255,
+   129,
+   165,
+   129,
+   189,
+   153,
+   129,
+   255
+  ],
+  [
+   24,
+   24,
+   126,
+   255,
+   255,
+   126,
+   24,
+   24
+  ]
+ ],
+ "names": [
+  "Marker",
+  "Target"
+ ],
+ "stacks": [
+  {
+   "x": 22,
+   "y": 20,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "scene",
+     "Hills"
+    ],
+    [
+     "place",
+     "Pilot",
+     58,
+     22
+    ],
+    [
+     "place",
+     "Star",
+     23,
+     24
+    ],
+    [
+     "led",
+     "white"
+    ]
+   ]
+  },
+  {
+   "x": 22,
+   "y": 390,
+   "code": [
+    [
+     "tick"
+    ],
+    [
+     "steer",
+     "D-pad",
+     2
+    ]
+   ]
+  },
+  {
+   "x": 450,
+   "y": 20,
+   "code": [
+    [
+     "press",
+     "Left"
+    ],
+    [
+     "led",
+     "red"
+    ]
+   ]
+  },
+  {
+   "x": 450,
+   "y": 230,
+   "code": [
+    [
+     "press",
+     "Right"
+    ],
+    [
+     "led",
+     "green"
+    ]
+   ]
+  },
+  {
+   "x": 450,
+   "y": 440,
+   "code": [
+    [
+     "press",
+     "Up"
+    ],
+    [
+     "led",
+     "blue"
+    ]
+   ]
+  },
+  {
+   "x": 450,
+   "y": 650,
+   "code": [
+    [
+     "press",
+     "Down"
+    ],
+    [
+     "led",
+     "yellow"
+    ]
+   ]
+  },
+  {
+   "x": 848,
+   "y": 20,
+   "code": [
+    [
+     "press",
+     "A"
+    ],
+    [
+     "led",
+     "cyan"
+    ],
+    [
+     "tone",
+     "ping"
+    ]
+   ]
+  },
+  {
+   "x": 848,
+   "y": 230,
+   "code": [
+    [
+     "press",
+     "B"
+    ],
+    [
+     "led",
+     "purple"
+    ],
+    [
+     "tone",
+     "bloop"
+    ]
+   ]
+  },
+  {
+   "x": 848,
+   "y": 440,
+   "code": [
+    [
+     "press",
+     "Menu"
+    ],
+    [
+     "led",
+     "white"
+    ],
+    [
+     "place",
+     "Pilot",
+     58,
+     22
+    ]
+   ]
+  }
+ ]
+}

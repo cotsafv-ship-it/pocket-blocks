@@ -5,7 +5,7 @@ import {spriteLimits,extent} from "./geometry.ts";
 export {spriteLimits,extent} from "./geometry.ts";
 import {advance,sheetFor,type Sheet,type Box} from "./assets.ts";
 import {layers} from "./sprites.ts";
-import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
+import { saveSlots,profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
 const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,worldW:128,worldH:64,motion:dynamics(),flickerUntil:0,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
@@ -49,6 +49,9 @@ export class Machine {
   private previousContacts:Pairs=new Map();
   private contactGroups?:Map<Actor,string>;
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
+  saved=new Uint16Array(8);
+  dirty=false;
+  auxButton=false;
   tempo=120;
   private sequence?:{steps:string;loop:boolean;index:number;time:number};
   private quietAt=0;
@@ -104,7 +107,7 @@ export class Machine {
     current.waiting=undefined;
   }
   senseColour=false;
-  constructor(game:Game,inputs?:{username:string;loudness:number}) {
+  constructor(game:Game,inputs?:{username:string;loudness:number;saved?:number[];auxButton?:boolean}) {
     this.world=new World(game.maps);
     const order=layers(game);
     this.sprites=idsOf(game).map((id,i)=>({...body(id,i,sheetFor(game,id,i)),layer:order.indexOf(id)}));
@@ -113,6 +116,8 @@ export class Machine {
     for(const sprite of this.sprites)this.byId.set(sprite.id,sprite);
     this.wardrobe=[...Object.keys(artLibrary),...this.sprites.map((s,i)=>(game.names?.[i]??s.id)+" art")];
     for(const stack of game.stacks)this.owners.set(stack.code,this.byId.get(stack.actor??"Pilot")!);
+    if(inputs?.saved)this.saved.set(inputs.saved.slice(0,8));
+    this.auxButton=!!inputs?.auxButton;
     if(inputs){this.username=inputs.username;this.loudness=inputs.loudness;}
     for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
@@ -237,6 +242,8 @@ export class Machine {
       case "levelNo":return this.world.scene;
       case "scenePaused":return this.world.paused;
       case "sceneValue":return this.world.values.get(a)??0;
+      case "saved":return this.saved[saveSlots.indexOf(a)];
+      case "auxButton":return this.auxButton;
       case "pixelAt":return this.graphics.read(this.graphics.x(num(a)),this.graphics.y(num(b)));
       case "truth":return a==="true";
       case "text":return str(a);
@@ -705,6 +712,11 @@ export class Machine {
           this[prop]=clip((op==="effectBy"?this[prop]:0)+num(b),max,-max);break;
         }
         case "resetFx":this.pitch=this.pan=0;break;
+        case "saveSlot":{
+          const i=saveSlots.indexOf(a),v=clip(Math.trunc(num(b)),65535);
+          if(this.saved[i]!==v){this.saved[i]=v;this.dirty=true;}
+          break;
+        }
         case "tempoTo":this.tempo=clip(num(a),300,30);break;
         case "sequence":
           this.tempo=clip(num(b),300,30);

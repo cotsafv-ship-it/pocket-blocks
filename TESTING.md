@@ -80,3 +80,7 @@ Tests check all lesson targets, 20 connected maze generations and a complete but
 ## Phase 10 · Sound studio
 
 Audio tests check 440 Hz, non-blocking playback, fractional beat timing, cancellation, rest length and completion. Browser checks cover cells, preview, undo and export. Verify audio quality separately on speakers.
+
+## Phase 11 · Board checks and saves
+
+tests/saves.test.mjs compiles the generated persistence logic against a host store, checks corruption, occupied storage, commit throttling and reboot. The board pipeline builds seven UF2 files. Follow XIAO.md separately for physical tests.

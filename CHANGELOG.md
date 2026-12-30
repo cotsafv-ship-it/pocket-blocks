@@ -53,3 +53,7 @@ Sixteen offline lessons include editable examples, runtime goals, hints, challen
 ## Phase 10 · Sound studio
 
 Tools → Sound studio adds a 12-row note editor with preview, tempo, 1–16 half-beat steps, rests and looping. A sequence is an editable command. Click it and reopen Sound studio to update it.
+
+## Phase 11 · Board checks and saves
+
+Board Check and Save Check exercise the device profile. Advanced adds one restricted input and eight save slots. The compiler reports work, pin and flash usage warnings. Serial prints step and display timing.

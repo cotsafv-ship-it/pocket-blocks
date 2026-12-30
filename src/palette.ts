@@ -8,6 +8,9 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  saveSlot:"Stores a whole number from 0 to 65535. On XIAO the eight slots are shared across games. Repeated writes are limited.",
+  saved:"Read a saved number, or zero if the slot has not been set.",
+  auxButton:"Advanced XIAO profile. D9 is an optional pull-up button input. Use Simulator inputs to try it.",
   sequence:"Each step lasts half a beat. Use Tools → Sound studio to edit notes and rests. A through L are the twelve pitches starting at C4.",
   noteBeat:"60 is middle C. This note starts immediately. Use rest to let it finish.",
   soundEnd:"Runs when the last note or effect ends. Stop all sounds cancels it.",

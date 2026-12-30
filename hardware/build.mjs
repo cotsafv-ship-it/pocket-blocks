@@ -37,10 +37,12 @@ export async function build(game, handheld) {
 
 if (process.argv[1] && import.meta.url===pathToFileURL(resolve(process.argv[1])).href) {
   await mkdir("dist",{recursive:true});
+  const boardCheck=JSON.parse(await readFile(new URL("../examples/boardcheck.pocket",import.meta.url),"utf8"));
+  const saveCheck=JSON.parse(await readFile(new URL("../examples/savecheck.pocket",import.meta.url),"utf8"));
   const firefly=JSON.parse(await readFile(new URL("../examples/firefly.pocket",import.meta.url),"utf8"));
   const pose={...starter(false),version:2,ids:["Pilot","Sprite3"],order:["Sprite3","Pilot"],starts:[{actor:"Pilot",x:12,y:24,angle:45,vx:1,vy:-0.5,visible:true}]};
   pose.stacks[1].code.push(["bounce"]);
-  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["SoundLab",soundLesson(),true],["StarCatcher",starter(true),true],["FireflyPass",firefly,true],["StartingPose",pose,true]]) {
+  for (const [name,game,handheld] of [["Blink",lightLesson(),false],["SoundLab",soundLesson(),true],["StarCatcher",starter(true),true],["FireflyPass",firefly,true],["StartingPose",pose,true],["BoardCheck",boardCheck,true],["SaveCheck",saveCheck,true]]) {
     const {uf2,...usage}=await build(game,handheld);
     console.log(name,usage);
     await writeFile("dist/"+name+".uf2",uf2);

@@ -1,4 +1,4 @@
-import { profile, stageFields, idsOf, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
+import { saveSlots,walk,profile, stageFields, idsOf, edges, tileModes, scenes, buttons, spec, type Game, decode, event, finite, nativeInfo, type Instruction } from "./model.ts";
 import { runtime } from "./runtime.ts";
 
 const rgb:Record<string,number>={off:0,red:1,green:2,yellow:3,blue:4,purple:5,cyan:6,white:7};
@@ -73,6 +73,8 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
       return ["plus","minus","times"].includes(op)?"safe("+formula+")":formula;
     }
     switch(op){
+      case "auxButton":return "auxButton";
+      case "saved":return "saved["+saveSlots.indexOf(a)+"]";
       case "number":return left();
       case "truth":return a==="true"?"true":"false";
       case "argument":case "inputNumber":case "argumentBool":return head[0].startsWith("define")?"arg":"0";
@@ -131,6 +133,7 @@ function handler([head,...body]:Instruction[],variables:string[], owner:string, 
           const input=op==="callSimple"?"0":op==="callBool"?"bool("+y()+")":y();
           line="custom"+procs.id(owner,op,a)+"("+input+"); if (over) return;";break;
         }
+        case "saveSlot":line="remember("+saveSlots.indexOf(a)+", "+y()+");";break;
         case "led":line="light = "+rgb[a]+"; // "+a;break;
         case "set":line="counter = "+x()+";";break;
         case "add":line="counter = safe(counter + "+x()+");";break;
@@ -218,9 +221,16 @@ export function makeCompiler() {
       "  void on" + phase + "() {\n" +
       groups.filter(g=>g.phase===phase).map(g=>g.code).join("") + "  }\n").join("\n")+(pose?"\n  void applyPose() {\n"+pose+"  }\n":"");
     const art = game.art.map(rows=>"{" + rows.join(",") + "}").join(", ");
+    let saving=false,aux=false;
+    for(const stack of game.stacks)walk(stack.code,([op])=>{
+      if(op==="saveSlot"||op==="saved")saving=true;
+      if(op==="auxButton")aux=true;
+    });
     const sketch = "// Pocket Blocks | Seeed XIAO RP2040 | Arduino-Pico\n" +
       "#include <Arduino.h>\n#include <initializer_list>\n#include <math.h>\n" +
       (handheld ? "#include <hardware/i2c.h>\n#include <hardware/gpio.h>\n" : "") +
+      (saving?"#include <EEPROM.h>\n#define PB_SAVES 1\n":"")+
+      (aux?"#define PB_AUX 1\nstatic_assert(D9==4, \"Check the XIAO RP2040 variant before enabling D9\");\n":"")+
       "#define PB_HANDHELD " + Number(handheld) + "\n" +
       "static const uint8_t art["+game.art.length+"][8] = {" + art + "};\n" +
       runtime.replace("PB_COUNT",String(game.art.length))
@@ -230,6 +240,6 @@ export function makeCompiler() {
           "      Body &a=sprite(i);\n      if(!a.visible)continue;")
         .replace("art[i]",game.order?"art[order[i]]":"art[i]").replace("  // EVENTS",events)
         .replace("    onStart();",pose?"    onStart();\n    applyPose();":"    onStart();");
-    return { events, sketch, work:procs.work, loose: game.stacks.length - groups.length };
+    return { events, sketch, saving,aux, work:procs.work, loose: game.stacks.length - groups.length };
   };
 }

@@ -65,11 +65,11 @@ node tests/browser.mjs bundle
 
 ## Known limitations and next work
 
-- The visible catalogue depends on toolbox level and the XIAO filter. The audited registry has 201 entries including a legacy form, with 90 native defaults. See [BLOCK_SUPPORT.md](BLOCK_SUPPORT.md) for individual constraints. Custom sheets, animation, sprite-local operations and opt-in physics currently require the simulator.
+- The visible catalogue depends on toolbox level and the XIAO filter. The audited registry has 266 entries including a legacy form, with 93 native defaults. See [BLOCK_SUPPORT.md](BLOCK_SUPPORT.md) for individual constraints. Custom sheets, animation, sprite-local operations and opt-in physics currently require the simulator.
 - Physics processes bodies sequentially. Solid and one-way surfaces are kinematic. Test opposing moving bodies and stationary sensors separately before claiming continuous collision coverage. Sprite selection uses rectangles. Overlapping transparent artwork can select the front rectangle.
-- A busy project can reach the active-job limit and miss new handlers. Preserve the warning and add stress cartridges before changing scheduling. Local lists, multiple custom inputs and reporter procedures remain roadmap work.
+- A busy project can reach the active-job limit and miss new handlers. Preserve the warning and add stress cartridges before changing scheduling. Lists are project-wide. Three-input reporter procedures have their own bounded synchronous evaluator.
 - Physical USB recovery, runtime stack and heap headroom, worst-case frame time, OLED and piezo behavior, tablet input and classroom trials remain unverified. CI establishes build and simulated behavior only.
-- For Phase 5, first write deterministic pixel fixtures for clipping at each edge, overlapping layers and clones, transformed artwork, and HUD ordering. Use a bounded framebuffer reference, test both browser builds and retain the existing game replays. Keep unsupported drawing operations behind native diagnostics until device tests justify enabling them.
+- Keep deterministic pixel fixtures for clipping at each edge, overlapping layers and clones, transformed artwork, and HUD ordering. Use a bounded framebuffer reference, test both browser builds and retain the existing game replays. Keep unsupported drawing operations behind native diagnostics until device tests justify enabling them.
 
 ## Before opening or updating a PR
 
