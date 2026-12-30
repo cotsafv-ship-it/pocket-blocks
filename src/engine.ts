@@ -17,7 +17,8 @@ function selectFrame(a:Actor,clip=a.clip,index=0,playing=false){
     width:a.sheet.width,height:a.sheet.height,box:a.sheet.box});
 }
 type Value=number|string|boolean;
-type Context={actor:Actor;input:Value;depth:number};
+type Context={actor:Actor;input:Value;depth:number;args?:Value[];temps?:Map<string,Value>;
+  loop?:Map<string,Value>;signal?:"break"|"continue"|"return";command?:boolean};
 type Job={actor:Actor;code:Instruction[];run:Generator<void>;waiting?:Job[]};
 export type Cue={hz:number;duration:number;volume:number;pan:number;shape:OscillatorType;stop?:boolean};
 const clip=(v:number,max:number,min=0)=>Math.max(min,Math.min(max,v));
@@ -47,6 +48,8 @@ export class Machine {
   private contactGroups?:Map<Actor,string>;
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
+  constants=new Map<string,number>();
+  private functionBudget=1500;
   vars=new Map<string,Value>(); lists=new Map<string,string[]>(); monitors=new Set<string>();
   mouse={x:0,y:0,down:false,click:false};
   keyboard=new Set<string>(); previousKeys=new Set<string>();
@@ -150,9 +153,41 @@ export class Machine {
   }
   get timer() {return finite((this.frame-this.timerStart)/30);}
   inspect(line:Instruction,actorId="Pilot") {
-    const seed=this.seed;
+    const seed=this.seed,budget=this.functionBudget;this.functionBudget=1500;
     try {return this.value(line,{actor:this.byId.get(actorId)??this.pilot,input:"",depth:0});}
-    finally {this.seed=seed;}
+    finally {this.seed=seed;this.functionBudget=budget;}
+  }
+  // Synchronous reporters can only touch their own call frame. They cannot
+  // yield, alter the scheduler or run an unbounded script during inspection.
+  private result(kind:string,name:string,args:Value[],parent:Context):Value {
+    const fallback=kind==="condition"?false:0;
+    const fn=this.handlers.find(code=>code[0][0]==="function3"&&code[0][1]===kind&&code[0][2]===name&&this.owners.get(code)?.id===parent.actor.id);
+    if(!fn){this.warnings.add("Define "+name+" as a "+kind+" function on this sprite.");return fallback;}
+    if(parent.depth>=8||--this.functionBudget<0){
+      this.warnings.add("Function limit reached. Check recursive calls or use fewer repeats.");return fallback;
+    }
+    const ctx:Context={actor:parent.actor,input:args[0],args,temps:new Map(),depth:parent.depth+1};
+    const read=(v:unknown)=>this.value(v,ctx);
+    const run=(lines:Instruction[]):Value|undefined=>{
+      for(const [op,a,b,d] of lines){
+        if(--this.functionBudget<0){this.warnings.add("Too much function work this frame. Try fewer calls.");return fallback;}
+        if(op==="giveBack"&&kind==="number")return finite(Number(read(a)));
+        if(op==="giveTruth"&&kind==="condition")return truth(read(a));
+        if(op==="letTemp")ctx.temps!.set(a,read(b));
+        else if(op==="if"||op==="branch"){
+          const v=run(truth(read(a))?b:d??[]);if(v!==undefined)return v;
+        }else if(op==="repeat"){
+          const n=clip(Math.round(Number(read(a))),16,1);
+          for(let i=0;i<n;i++){const v=run(b);if(v!==undefined)return v;}
+        }else{
+          this.warnings.add(name+" needs temporary values, If, Repeat and a matching Return. Put actions outside the function.");
+          return fallback;
+        }
+      }
+    };
+    const result=run(fn.slice(1));
+    if(result===undefined)this.warnings.add("Add a return to every path in "+name+".");
+    return result??fallback;
   }
   // Values are evaluated left to right. Only arithmetic is rounded to float32.
   value(v:unknown,c:Context={actor:this.pilot,input:"",depth:0}):number|string|boolean {
@@ -166,6 +201,11 @@ export class Machine {
       return op==="gt"?diff>0:op==="lt"?diff<0:op==="gte"?diff>=0:op==="lte"?diff<=0:op==="ne"?diff!==0:diff===0;
     }
     switch(op){
+      case "result3":case "test3":return this.result(op==="result3"?"number":"condition",a,v.slice(2).map(x=>this.value(x,c)),c);
+      case "parameter":return c.args?.["ABC".indexOf(a)]??0;
+      case "temp":return c.temps?.get(a)??0;
+      case "constant":return this.constants.get(a)??0;
+      case "loopValue":return c.loop?.get(a)??0;
       case "tileAt":return this.world.cell(Math.floor(num(b)),Math.floor(num(v[3])),a==="base"?0:1);
       case "tileKind":return this.world.type(Math.floor(num(a)),Math.floor(num(b)));
       case "onTile":return this.world.touches(p,a);
@@ -387,7 +427,7 @@ export class Machine {
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     const w=this.world,g=this.graphics, X=(n:unknown)=>g.x(num(n)),Y=(n:unknown)=>g.y(num(n)),N=(n:unknown)=>Math.round(num(n));
     for(const [op,a,b,d,e,f,h] of code){
-      if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
+      if(ctx.signal||this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
       if(--this.budget<=0){
         this.warnings.add("A long script continued on the next frame. Try fewer repeats.");
         yield;
@@ -445,12 +485,40 @@ export class Machine {
         case "screenFx":g.effect=a;g.remaining=g.duration=clip(N(b),900,1);break;
         case "sparks":g.burst(N(a),X(b),Y(d));break;
         case "flicker":p.flickerUntil=this.frame+clip(N(a),900);break;
+        case "freeze":
+          if(this.constants.has(a))this.warnings.add("Constant "+a+" already has a value. Use a variable to change it.");
+          else this.constants.set(a,num(b));
+          break;
+        case "letTemp":(ctx.temps??=new Map()).set(a,this.value(b,ctx));break;
+        case "finishCall":
+          if(ctx.command)ctx.signal="return";else this.warnings.add("Use Leave inside a custom command.");
+          break;
+        case "giveBack":case "giveTruth":this.warnings.add("Use Return inside a number or condition function.");break;
+        case "loopExit":
+          if(ctx.loop)ctx.signal=a;else this.warnings.add("Use Break or Continue inside a loop.");
+          break;
         case "if":case "branch":yield* this.script(truth(this.value(a,ctx))?b:d??[],ctx);break;
-        case "repeat":{const n=clip(Math.round(num(a)),16,1);for(let i=0;i<n&&!this.over;i++)yield* this.script(b,ctx);break;}
-        case "forever":case "until":
-          while(!this.over && (op==="forever"||!truth(this.value(a,ctx)))){
-            yield* this.script(op==="forever"?a:b,ctx);yield;
-          }break;
+        case "repeat":case "whileTrue":case "forever":case "until":case "rangeLoop":case "eachItem":{
+          const outer=ctx.loop;ctx.loop=new Map(outer);
+          const range=op==="rangeLoop",list=op==="eachItem"?this.list(b).slice():undefined;
+          const start=range?num(b):0,end=range?num(d):0,step=range?num(e):1;
+          const count=range?(step?Math.floor((end-start)/step)+1:0):list?list.length:
+            op==="repeat"?clip(Math.round(num(a)),16,1):Infinity;
+          if(!step)this.warnings.add("For needs a step above or below zero.");
+          const body=range?f:list?d:op==="forever"?a:b;
+          for(let i=0;i<count&&!this.over&&!this.stopped&&this.active&&this.jobs.has(this.active);i++){
+            if(op==="until"&&truth(this.value(a,ctx))||op==="whileTrue"&&!truth(this.value(a,ctx)))break;
+            if(range||list)ctx.loop.set(a,list?list[i]:finite(start+i*step));
+            if(range&&--this.budget<=0)yield;
+            yield* this.script(body,ctx);
+            const signal=ctx.signal as Context["signal"];
+            if(signal==="return")return;
+            ctx.signal=undefined;if(signal==="break")break;
+            if(op==="forever"||op==="until"||op==="whileTrue")yield;
+          }
+          ctx.loop=outer;
+          break;
+        }
         case "waitUntil":while(!truth(this.value(a,ctx)))yield;break;
         case "wait":for(let n=frames(a);n>0;n--)yield;break;
         case "stop":
@@ -463,7 +531,7 @@ export class Machine {
           const fn=this.handlers.find(s=>s[0][0]===type&&s[0][1]===a&&this.owners.get(s)?.id===p.id);
           if(!fn)this.warnings.add("Define the missing custom block on this sprite.");
           else if(ctx.depth>=8)this.warnings.add("A custom block called too many other blocks. Check for recursion.");
-          else yield* this.script(fn.slice(1),{actor:p,input:op==='callSimple'?'':op==='callBool'?truth(this.value(b,ctx)):this.value(b,ctx),depth:ctx.depth+1});
+          else yield* this.script(fn.slice(1),{actor:p,command:true,input:op==='callSimple'?'':op==='callBool'?truth(this.value(b,ctx)):this.value(b,ctx),depth:ctx.depth+1});
           break;
         }
         case "broadcast":case "sendWait":{
@@ -626,6 +694,7 @@ export class Machine {
   }
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
+    this.functionBudget=profile.frameWork;
     const w=this.world;
     if(w.pending){
       this.budget=profile.frameWork;this.keys=keys;this.previous=new Set(keys);this.audio=[];this.sound="";

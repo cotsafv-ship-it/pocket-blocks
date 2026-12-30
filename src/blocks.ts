@@ -25,6 +25,7 @@ export function configure(game:Game,actor:string) {
   for(const stack of game.stacks){
     const [op,name]=stack.code[0];
     if((stack.actor??"Pilot")===actor){
+      if(op==="function3")calls.push([name==="number"?"result3":"test3",stack.code[0][2],1,2,3]);
       if(op==="define")calls.push(["call",name,1]);
       if(op==="defineSimple")calls.push(["callSimple",name]);
       if(op==="defineBool")calls.push(["callBool",name,null]);

@@ -42,3 +42,7 @@ Drawing adds clipped lines, shapes, stamps, text, bars, two persistent planes an
 ## Phase 6 · Worlds and Keylight
 
 The grid icon opens Worlds. Paint, fill, copy, resize, edit tiles, place actors and undo. Two layers per scene share one tile palette. Camera, scene variables, checkpoints and tile physics work in the simulator. Simulator only. Up to eight 64 × 64 maps and 16 eight-pixel tile designs. Checkpoints keep one copy of tiles, scene numbers and variables, and original actor poses during this run. Clones, playback state and pending scripts are not restored.
+
+## Phase 7 · Programming
+
+My Blocks adds numeric and Boolean functions with A, B and C, temporary values and early returns. Tools → Manage names rewrites references, protects used names and supports undo. Added constants, for, while, list iteration, break and continue. Three-input functions and the new control blocks run in the simulator. Synchronous reporters have a separate 1,500-operation allowance per tick and a call depth of eight. Loops in action scripts can yield. Existing simple numeric commands retain their native checks.

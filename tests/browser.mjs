@@ -556,6 +556,20 @@ try {
   await page.keyboard.down("ArrowRight");
   await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
   await page.keyboard.up("ArrowRight");await click("stop");
+  await action("manageData");
+  await $("#content input[aria-label='Rename key']").fill("token");
+  await $("#content button").filter({hasText:"Rename"}).first().click();await saved();
+  assert.ok(JSON.stringify((await downloadProject()).stacks).includes('"token"'));
+  await click("undo");await saved();
+  for(const [name,file] of [["Ribbon Run","trail"],["Beacon Guard","beacon"]]){
+    await click("new");await $("#content button").filter({hasText:name}).click();
+    await saved();await click("run");
+    if(file==="beacon")await page.keyboard.down("KeyZ");
+    await page.waitForFunction(()=>Number(document.querySelector("#screen").dataset.score)>0);
+    await page.keyboard.up("KeyZ");await click("stop");
+    assert.deepEqual(program(await downloadProject()),program(JSON.parse(await readFile("examples/"+file+".pocket","utf8"))));
+  }
+  console.log("PASS: scoped name changes, growing trail and function-based clone waves");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

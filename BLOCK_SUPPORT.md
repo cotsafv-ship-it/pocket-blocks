@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 241 entries including legacy import. 90 have a native default.
+The catalogue has 257 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 209 · Advanced 240.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 216 · Advanced 256.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -239,6 +239,22 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | includes | Lists | … contains … ? | Standard | Yes | No | Default | Round trip | No | 128 items |
 | showList | Lists | show list … | Standard | Yes | No | Default | Round trip | No | 128 items |
 | hideList | Lists | hide list … | Standard | Yes | No | Default | Round trip | No | 128 items |
+| function3 | My Blocks | define … … with A B C | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| result3 | My Blocks | … of … … … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| test3 | My Blocks | … of … … … ? | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| parameter | My Blocks | input … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| temp | My Blocks | temporary … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| letTemp | My Blocks | set temporary … to … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| giveBack | My Blocks | return … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| giveTruth | My Blocks | return condition … | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| finishCall | My Blocks | leave this command | Advanced | Yes | No | Default | Round trip | No | Depth 8 |
+| freeze | Variables | define constant … as … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| constant | Variables | constant … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| whileTrue | Control | while … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| rangeLoop | Control | for … from … to … step … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| eachItem | Lists | for each … in … | Standard | Yes | No | Default | Round trip | No | 128 items |
+| loopValue | Control | loop value … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| loopExit | Control | … loop | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | define | My Blocks | define … with input | Advanced | Yes | C++ | Default | Round trip | No | Depth 8 |
 | call | My Blocks | run … with … | Advanced | Yes | C++ | Default | Round trip | No | Single numeric input on board |
 | argument | My Blocks | input | Advanced | Yes | C++ | Default | Round trip | No | One input |

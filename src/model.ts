@@ -277,6 +277,22 @@ export const specs = {
   includes: ["Lists","%1 contains %2 ?",["@items","thing"],"Boolean",false],
   showList: ["Lists","show list %1",["@items"],"",false],
   hideList: ["Lists","hide list %1",["@items"],"",false],
+  function3: ["My Blocks","define %1 %2 with A B C",[["number","condition"],"@calculate"],"hat",false],
+  result3: ["My Blocks","%1 of %2 %3 %4",["@calculate",1,2,3],"Number",false],
+  test3: ["My Blocks","%1 of %2 %3 %4 ?",["@calculate",1,2,3],"Boolean",false],
+  parameter: ["My Blocks","input %1",[["A","B","C"]],"Number",false],
+  temp: ["My Blocks","temporary %1",["@total"],"Number",false],
+  letTemp: ["My Blocks","set temporary %1 to %2",["@total",0],"",false],
+  giveBack: ["My Blocks","return %1",[0],"",false],
+  giveTruth: ["My Blocks","return condition %1",["?"],"",false],
+  finishCall: ["My Blocks","leave this command",[],"",false],
+  freeze: ["Variables","define constant %1 as %2",["@limit",10],"",false],
+  constant: ["Variables","constant %1",["@limit"],"Number",false],
+  whileTrue: ["Control","while %1",["?","{}"],"",false],
+  rangeLoop: ["Control","for %1 from %2 to %3 step %4",["@i",1,10,1,"{}"],"",false],
+  eachItem: ["Lists","for each %1 in %2",["@entry","@items","{}"],"",false],
+  loopValue: ["Control","loop value %1",["@i"],"Number",false],
+  loopExit: ["Control","%1 loop",[["break","continue"]],"",false],
   define: ["My Blocks","define %1 with input",["@jump"],"hat",true],
   call: ["My Blocks","run %1 with %2",["@jump",1],"",true],
   argument: ["My Blocks","input",[],"Number",true],
@@ -309,11 +325,11 @@ export function output(op:Op) { return event(op) ? "" : spec(op)[3]; }
 export const numeric=(slot:Slot)=>typeof slot==="number" || (typeof slot==="object" && "min" in slot);
 export const nameField=(slot:Slot)=>typeof slot==="string" && slot.startsWith("@");
 // Blockly and the cartridge validator share one compatibility rule.
-export const flexible = (op:Op)=>op==="variable" || op==="local" || op==="argument" || op==="item";
+export const flexible = (op:Op)=>op==="variable" || op==="local" || op==="parameter" || op==="temp" || op==="loopValue" || op==="argument" || op==="item";
 export const compares = (op:Op)=>["gt","lt","eq","gte","lte","ne"].includes(op);
 export function checks(op:Op,slot:Slot):string[]|undefined {
   if(slot==="?")return ["Boolean","Flexible"];
-  if(compares(op)||op==="setLocal"||op==="assign"||op==="call")return undefined;
+  if(["result3","test3","letTemp"].includes(op)||compares(op)||op==="setLocal"||op==="assign"||op==="call")return undefined;
   if(numeric(slot)||slot==="~")return ["Number","String","Flexible"];
   return undefined;
 }
@@ -547,7 +563,7 @@ export function decode(input: unknown): Game {
           throw Error("Give “"+label+"” a name from 1 to 48 letters.");
       } else if(Array.isArray(value)) {
         check(value,depth+1,checks(op,slot)??"value");
-      } else if(typeof value==="string" && (op==="call"||op==="assign"||op==="setLocal"||compares(op))) {
+      } else if(typeof value==="string" && (["result3","test3","letTemp"].includes(op)||op==="call"||op==="assign"||op==="setLocal"||compares(op))) {
         if(value.length>256)fail();
       } else if(numeric(slot)) {
         if(!Number.isFinite(value) || Math.abs(value)>limit) fail();

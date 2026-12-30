@@ -94,3 +94,7 @@ With the classroom changes from PR 8 integrated, 80 local tests pass without ski
 ## Phase 6 · Worlds
 
 Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52711547446). 88 local tests now pass, including both endings of Keylight. Optional validated maps on v2 projects leave v1 untouched. See TESTING.md and the PR for browser checks. This feature requires the simulator. Next extend procedures and scoped variables.
+
+## Phase 7 · Programming
+
+[Phase 6 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52712442522) passed both Chrome packages, board builds and 88 tests. 93 local tests now pass. A missed drone originally failed to end play when touching the player. The cartridge now uses the unconditional exit event and a replay covers it. Reporter procedures are bounded and simulator-only. Next focus on debugging.

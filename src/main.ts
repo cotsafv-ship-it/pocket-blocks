@@ -1,4 +1,7 @@
 import {editWorlds} from "./worldEditor.ts";
+import {names,rename,type Scope} from "./names.ts";
+import trail from "../examples/trail.pocket?raw";
+import beacon from "../examples/beacon.pocket?raw";
 import keylight from "../examples/keylight.pocket?raw";
 import pulse from "../examples/pulse.pocket?raw";
 import rooftop from "../examples/rooftop.pocket?raw";
@@ -242,6 +245,26 @@ function choice(label: string, details: string, fn: () => void) {
   button.onclick = fn;
   content.append(button);
 }
+el("manageData").onclick=()=>{
+  synchronize();if(!previous)return;
+  modal("Manage names");
+  const scopes:Scope[]=["variables","local","scene","lists"];
+  for(const scope of scopes)for(const name of names(current,owner(),scope)){
+    const row=document.createElement("div"),input=document.createElement("input");
+    const submit=document.createElement("button"),remove=document.createElement("button");
+    input.value=name;input.maxLength=48;input.setAttribute("aria-label","Rename "+name);
+    row.append(scope+" ",input,submit,remove);content.append(row);
+    submit.textContent="Rename";remove.textContent="Delete";
+    const change=(next?:string)=>{
+      try{commitSprite(rename(current,owner(),scope,name,next),actor);dialog.close();}
+      catch(err){el("nameHelp").textContent=(err as Error).message;}
+    };
+    submit.onclick=()=>change(input.value);remove.onclick=()=>change();
+  }
+  const help=document.createElement("p");help.id="nameHelp";
+  help.textContent=content.children.length?"Renaming updates connected scripts too. Undo restores changes.":"Make a variable or list first.";
+  content.append(help);
+};
 el("worlds").onclick=()=>{
   synchronize();if(!previous)return;
   modal("Worlds · maps and scenes");
@@ -262,7 +285,7 @@ el("new").onclick = () => {
   choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
     create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
-  for(const source of [rooftop,prism,pulse,keylight]){
+  for(const source of [rooftop,prism,pulse,keylight,trail,beacon]){
     const game=JSON.parse(source);
     choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
   }

@@ -64,3 +64,7 @@ In New → Pulse Check wait for GO, then tap A. Try pressing early. Run starts o
 ## Phase 6 · Worlds and Keylight
 
 New → Keylight uses A to begin. Move with arrows, pick up a ring and find the door on each floor. Avoid spikes. A returns from either ending. In Worlds place spawn 1 on another square and Apply. Cells start at 0. Scenes and tiles count from 1. Tile 0 clears a cell. Front tiles determine the cell type when present. Use automatic motion for solid walls. Scene changes cancel old scripts after the end event starts. A paused scene listens for button presses.
+
+## Phase 7 · Programming
+
+New → Beacon Guard uses a function to choose drone positions. Hold A and steer left or right. Intercept four drones. Inspect Drone in Advanced → My Blocks. In Ribbon Run, turn with arrows and survive 24 steps. Reverse into the trail to lose. Run restarts either game. For a reporter, choose a type and name on the definition. Drag a variable into any input of the matching reporter. Use Return on every path. Conditions, Repeat and temporary assignments are allowed inside the function.

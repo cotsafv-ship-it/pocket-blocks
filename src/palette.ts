@@ -8,6 +8,12 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  function3:"Return a number or condition using A, B and C. Use temporary values, If, Repeat and Return. Other commands belong outside a reporter.",
+  result3:"Define a number function with the same name on this sprite. Drag variables into A, B and C.",
+  test3:"Drop this inside If. Use Return condition in a matching condition function.",
+  rangeLoop:"The end is included. Try a step of −1 to count down. Use loop value i inside.",
+  eachItem:"Visit a copy of the list in order. Set loop value to the same name as your item.",
+  freeze:"Give a number a name once at startup. Read it with constant.",
   loadMap:"Open Worlds to paint a map. This loads fresh tiles without firing scene events.",
   switchLevel:"Scene numbers are shown in Worlds. This starts fresh tiles, spawns and scene variables on the next frame.",
   tracking:"Larger smoothing makes the camera catch up gradually. Use 1 to follow immediately.",

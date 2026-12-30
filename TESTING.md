@@ -64,3 +64,7 @@ The graphics fixtures compare edge pixels, transformed clones, layers, transpare
 ## Phase 6 · Worlds and Keylight
 
 Run tests/worlds.test.mjs for invalid maps, sparse ownership, one-pixel substeps, camera bounds, save and restore, cancellation, pause and both Keylight endings. Browser coverage includes authoring, Undo, Redo, export and a Keylight pickup.
+
+## Phase 7 · Programming
+
+tests/functions.test.mjs covers nested operators, protected deletion, recursive calls, loops, early exit and winning and losing button replays. The browser tests check name changes, undo, cartridges and scoring.

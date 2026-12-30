@@ -37,3 +37,7 @@ Drawing adds clipped lines, shapes, stamps, text, bars, two persistent planes an
 ## Phase 6 · Worlds and Keylight
 
 The grid icon opens Worlds. Paint, fill, copy, resize, edit tiles, place actors and undo. Two layers per scene share one tile palette. Camera, scene variables, checkpoints and tile physics work in the simulator.
+
+## Phase 7 · Programming
+
+My Blocks adds numeric and Boolean functions with A, B and C, temporary values and early returns. Tools → Manage names rewrites references, protects used names and supports undo. Added constants, for, while, list iteration, break and continue.

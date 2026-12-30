@@ -44,3 +44,7 @@ Drawing requires the simulator. Each plane uses 8,192 bytes. World drawing uses 
 ## Phase 6 · Worlds and Keylight
 
 Simulator only. Up to eight 64 × 64 maps and 16 eight-pixel tile designs. Checkpoints keep one copy of tiles, scene numbers and variables, and original actor poses during this run. Clones, playback state and pending scripts are not restored.
+
+## Phase 7 · Programming
+
+Three-input functions and the new control blocks run in the simulator. Synchronous reporters have a separate 1,500-operation allowance per tick and a call depth of eight. Loops in action scripts can yield. Existing simple numeric commands retain their native checks.
