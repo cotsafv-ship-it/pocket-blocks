@@ -8,10 +8,10 @@ on:
 permissions:
   contents: read
 
-# A new push queues the latest build without interrupting a live deployment.
+# Supersede stale runs when a newer main commit arrives.
 concurrency:
   group: pocket-blocks-pages
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   build:
@@ -32,7 +32,8 @@ jobs:
       - name: Stage only the standalone editor and attribution
         run: |
           mkdir -p preview/pocket-blocks
-          cp dist/PocketBlocks.html preview/pocket-blocks/index.html
+          sed "s|</head>|<meta name=\"pocket-revision\" content=\"$GITHUB_SHA\"></head>|" dist/PocketBlocks.html > preview/pocket-blocks/index.html
+          echo "$GITHUB_SHA" > preview/pocket-blocks/revision.txt
           cp dist/THIRD-PARTY.txt preview/pocket-blocks/
       - name: Exercise the site under the GitHub Pages project path
         run: |
@@ -66,6 +67,8 @@ jobs:
 
   deploy:
     needs: build
+    outputs:
+      url: ${{ steps.deployment.outputs.page_url }}
     if: needs.build.outputs.pages == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -79,3 +82,26 @@ jobs:
       - name: Publish the tested editor
         id: deployment
         uses: actions/deploy-pages@v4
+
+  verify:
+    needs: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: Confirm the published revision and play in Chrome
+        env:
+          SITE_URL: ${{ needs.deploy.outputs.url }}
+        run: node tests/verify-pages.mjs
+      - name: Save proof of the live editor
+        uses: actions/upload-artifact@v7
+        with:
+          path: live-editor.png
+          archive: false
+          if-no-files-found: error
