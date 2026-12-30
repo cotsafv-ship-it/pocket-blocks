@@ -1,0 +1,32 @@
+name: Sync Byteblox
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: byteblox-production-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fast-forward the Netlify production branch to main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY/git"
+          tip=$(gh api "$repo/ref/heads/main" --jq .object.sha)
+          current=$(gh api "$repo/ref/heads/feature/local-tutor" --jq .object.sha)
+          if [ "$current" = "$tip" ]; then
+            echo "Already synced at $tip"
+            exit 0
+          fi
+          gh api --method PATCH "$repo/refs/heads/feature/local-tutor" -f sha="$tip" -F force=false --jq .object.sha

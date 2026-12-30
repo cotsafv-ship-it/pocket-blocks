@@ -135,6 +135,6 @@ The combined branch is feature/camera-recovery. See ROADMAP.md for the review or
 
 ## Byteblox classroom release
 
-See [AGENTS.md](AGENTS.md) for the two merge destinations. Netlify publishes feature/local-tutor to https://byteblox.netlify.app and main receives the integrated release. Check the production branch before each release.
+Merge releases into `main` from any working directory. The Sync Byteblox workflow fast-forwards `feature/local-tutor` for Netlify. See [AGENTS.md](AGENTS.md) for production verification and recovery.
 
 New classroom projects store the optional whole flag. They use whole-number inputs, quotient and remainder, bounded integer arithmetic, and an integer C++ runtime. Existing cartridges without this flag retain their numeric semantics. The editor hides pointer operations from new scripts. Starter opens on Events, expands Operators and groups game actions under Variables. See tests/whole.test.mjs for replay coverage. Physical timing and device memory use need hardware verification.
