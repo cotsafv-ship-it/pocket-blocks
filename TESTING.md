@@ -48,3 +48,11 @@ Run `node --test tests/physics.test.mjs tests/reliability.test.mjs tests/sprites
 - Click a clone directly over its source on the same layer. During play the last painted actor receives the click. During placement the original remains editable.
 
 In both Chrome runs, verify the single-actor Star costume after editing and exporting. At 513 nodes, opening Sprites must leave the invalid workspace in view. Undo, save and reload the valid 512-node project. Keep the existing Rooftop and Prism game replays as end-to-end checks.
+
+## Physics gates
+
+tests/physics.test.mjs covers one-pixel walls at 32 pixels per tick, relative moves, sensor crossing, grounded support on startup, one-way platforms, ceiling hits, jump gating, acceleration, friction, manual movement, screen wrap, rebound, masks, pixel sampling, clone cleanup and following. All eight behaviours expand into ordinary projects with history checks. Button-only replays win and lose both games and verify the initial state on restart.
+
+The Chrome runs exercise a Flying template, undo and redo, the Physics palette, Rooftop Relay jump and restart, a Prism Rally paddle return, and exports. The same catalogue tests check every new operation is simulator-only. Hardware regression gates cover previously supported projects.
+
+For additional stress testing, try eight tiled actors with many clones on the slowest classroom device. Fast moving targets and simultaneous animated transforms still need playtesting. A script teleport can cross solids intentionally.

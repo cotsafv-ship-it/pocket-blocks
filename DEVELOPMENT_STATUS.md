@@ -80,3 +80,9 @@ Added simulator-only physics, layers and masks, shared rendered pixel sampling, 
 - The final geometry change aligns pixel sensing for fractional anchors with rendered columns. See the [PR checks](https://github.com/cotsafv-ship-it/pocket-blocks/pull/8/checks) for the complete 79-test revision. [AGENTS.md](AGENTS.md) contains the workflow, constraints and follow-up instructions.
 
 Next write the Phase 5 clipping and layer fixtures before expanding drawing support. Hardware behavior, frame-time margins and classroom trials still need measurement. No physical device was flashed.
+
+## Phase 4 · Review handoff
+
+[Run 52605886046](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605886046) passed desktop and offline browser tests, 201 block round trips, native checks and five ARM builds. See docs/Physics.png. An additional local regression covers blank enlarged clones, which now skip unnecessary pixel scans. 66 tests pass locally. Moving solids do not carry riders, solid resolution uses boxes, and physical testing remains open. Continue with a separate graphics PR.
+
+With the classroom changes from PR 8 integrated, 80 local tests pass without skips. The review follow-up targets the current sprite branch and keeps the fractional-anchor and nearest-wall fixes. Any feature branch can now serve as a PR base for the two existing checks.

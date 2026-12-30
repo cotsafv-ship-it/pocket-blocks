@@ -42,3 +42,17 @@ The mode setting belongs to the browser. On shared machines choose the intended 
 Try New → Night Bloom. Open the Bud scripts. Find where the flower awards a point. Change how long it stays open. Ask whether this affects the time until the point appears.
 
 Variables → For this sprite creates a local name. Put different numbers in two sprites' local variables called speed. Use a global score to share their results.
+
+## Make a jumping game
+
+1. Choose Standard, open a Blank project and select Sprites. Choose Add a behaviour as editable blocks → Platformer → Add scripts.
+2. Run and let the character land. Press A or Z to jump. Try pressing it a second time in the air. Find the block that prevents a double jump.
+3. Change gravity from 0.25 to 0.15. Predict whether the character will travel further. Test with the same jump power.
+4. Add a second sprite. Draw a wide, thin platform. Place it at mid-height and snap Make me platform under its flag. Jump onto it from below. Change platform to solid and compare.
+5. Open Rooftop Relay. Look at Bridge and Thorns. The edge event brings each object back. Change one speed to see how the safe paths change.
+
+## Explore collisions
+
+In Prism Rally, choose Orb and find When first touches. Compare the single point for a return with a continuously repeating contact handler. For a mask exercise give two sprites layer 1 and layer 2. Set their masks to 2 and 1. Predict what changing the second mask to 0 will do.
+
+Movement templates leave existing scripts in place. If two scripts change the same speed, inspect both or undo the entire template. Projectile applies to the bullet sprite. Select a different sprite as the shooter, then press B or X to launch. In Advanced, explore the clone deletion block under the edge event.

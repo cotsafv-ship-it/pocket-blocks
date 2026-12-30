@@ -211,3 +211,10 @@ test("scaled pixel sensing tests the same columns the renderer paints at the lef
     assert.equal(m.value(["touching","Star"]),expected);
   }
 });
+test("sixteen enlarged empty tiled clones never make pixel contacts",()=>{
+  const g=starter(false);g.art[0].fill(0);
+  g.stacks=[stack("Pilot",["start"],["physics","automatic"],["tile","Pilot","right"],
+    ["pixelTest","pixels"],["sizeTo",500],["maxSpeed",32],["speedY",32],["edgeMode","bounce"],
+    ["repeat",16,[["clone","myself"]]]),stack("Pilot",["hit","Pilot","Pilot"],["score",1])];
+  const m=run(g);tick(m,5);assert.equal(m.score,0);assert.equal(m.clones.length,16);
+});

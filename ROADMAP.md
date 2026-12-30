@@ -32,5 +32,5 @@ Each phase gets its own PRs. A completed feature must have editor access, persis
 
 - Variables can be project-wide or sprite-local. Lists are project-wide. Custom blocks support up to one argument. Multiple inputs and reporter functions require an explicit scope design.
 - Picking uses rectangles. Optional pixel tests and swept automatic movement are available in the simulator. Solid response uses rectangles and sequential body updates. Heavy projects can miss events after the active-job warning.
-- The v1 slots Pilot and Star remain as compatibility IDs. New sprite-management work must migrate existing references and avoid making slot order into identity.
+- The v1 slots Pilot and Star remain as compatibility IDs. V2 uses independent IDs and explicit layer order.
 - Default opcode tests and browser round trips leave combinations untested. Expand semantic tests with each phase. A browser result never substitutes for bench tests.

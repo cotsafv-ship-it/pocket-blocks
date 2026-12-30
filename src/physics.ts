@@ -34,7 +34,9 @@ export function overlap(a:Actor,b:Actor,image:Image){
   const top=Math.max(p.top,q.top),bottom=Math.min(p.bottom,q.bottom);
   if(left>=right||top>=bottom)return !!(restingSide(a,b)||restingSide(b,a));
   if(!pixels)return true;
-  const pa=sampler(a,image(a)),pb=sampler(b,image(b));
+  const ra=image(a),rb=image(b);
+  if(!ra.some(Boolean)||!rb.some(Boolean))return false;
+  const pa=sampler(a,ra),pb=sampler(b,rb);
   for(let y=top;y<bottom;y++)
     for(let x=left;x<right;x++)
       if(pa(x,y)&&pb(x,y))return true;
