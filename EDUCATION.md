@@ -56,3 +56,7 @@ Variables → For this sprite creates a local name. Put different numbers in two
 In Prism Rally, choose Orb and find When first touches. Compare the single point for a return with a continuously repeating contact handler. For a mask exercise give two sprites layer 1 and layer 2. Set their masks to 2 and 1. Predict what changing the second mask to 0 will do.
 
 Movement templates leave existing scripts in place. If two scripts change the same speed, inspect both or undo the entire template. Projectile applies to the bullet sprite. Select a different sprite as the shooter, then press B or X to launch. In Advanced, explore the clone deletion block under the edge event.
+
+## Phase 5 · Drawing and Pulse Check
+
+In New → Pulse Check wait for GO, then tap A. Try pressing early. Run starts over. Change the circle radius and predict the time bar after half a second. Back sits below sprites, front above them. Score and lives are painted last. Pixel sensing reads ink on the selected plane. Display clear removes drawings and covers the backdrop with paper. For scrolling, repaint world points each frame. Text uses uppercase 3 × 5 glyphs.

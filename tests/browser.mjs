@@ -523,6 +523,18 @@ try {
     await click("stop");
   }
   console.log("PASS: editable flying scripts, one-step undo, rooftop jump and retry, paddle return and exports");
+  await click("new");await $("#content button").filter({hasText:"Pulse Check"}).click();
+  await saved();
+  await category("Drawing");
+  assert.ok(await names.filter({hasText:"rectangle"}).count());
+  assert.deepEqual(program(await downloadProject()),program(JSON.parse(await readFile("examples/pulse.pocket","utf8"))));
+  await click("run");
+  await page.waitForFunction(()=>document.querySelector("#screen").getContext("2d").getImageData(64,20,1,1).data[0]===24);
+  await screenshot("Drawing");
+  await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
+  await click("stop");
+  console.log("PASS: clipped drawing, reaction game and graphics export");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

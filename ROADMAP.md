@@ -34,3 +34,7 @@ Each phase gets its own PRs. A completed feature must have editor access, persis
 - Picking uses rectangles. Optional pixel tests and swept automatic movement are available in the simulator. Solid response uses rectangles and sequential body updates. Heavy projects can miss events after the active-job warning.
 - The v1 slots Pilot and Star remain as compatibility IDs. V2 uses independent IDs and explicit layer order.
 - Default opcode tests and browser round trips leave combinations untested. Expand semantic tests with each phase. A browser result never substitutes for bench tests.
+
+## Phase 5 · Drawing and Pulse Check
+
+Drawing adds clipped lines, shapes, stamps, text, bars, two persistent planes and timed effects. Pulse Check uses these blocks for a reaction game. Drawing requires the simulator. Each plane uses 8,192 bytes. World drawing uses the camera origin, initially zero. The limited alphabet replaces unsupported characters with a question mark. No physical tests.

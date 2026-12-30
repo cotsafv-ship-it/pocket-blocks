@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 201 entries including legacy import. 90 have a native default.
+The catalogue has 219 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 169 · Advanced 200.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 187 · Advanced 218.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -15,6 +15,24 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 
 | Opcode | Category | Block | Editor | Simulator | Board | Automated | Browser | Physical | Limit |
 |---|---|---|---|---|---|---|---|---|---|
+| pen | Drawing | draw in … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| plane | Drawing | drawing layer … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| space | Drawing | draw in … coordinates | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| erase | Drawing | clear … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| dot | Drawing | pixel x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| pixelAt | Drawing | ink at x … y … ? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| segment | Drawing | line from … … to … … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| rectangle | Drawing | … rectangle x … y … width … height … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| circle | Drawing | … circle x … y … radius … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| triangle | Drawing | triangle … … to … … to … … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| stamp | Drawing | stamp … at x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| printText | Drawing | print … at x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| printNumber | Drawing | show number … at x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| meter | Drawing | … bar … of … x … y … width … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| dither | Drawing | shading … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| screenFx | Drawing | … for … ticks | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| sparks | Drawing | scatter … sparks at x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| flicker | Drawing | flicker for … ticks | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | physics | Physics | motion … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | surface | Physics | make me … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | accel | Physics | acceleration x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |

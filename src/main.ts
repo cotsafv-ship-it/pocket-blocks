@@ -1,3 +1,4 @@
+import pulse from "../examples/pulse.pocket?raw";
 import rooftop from "../examples/rooftop.pocket?raw";
 import prism from "../examples/prism.pocket?raw";
 import {behaviours,addBehaviour} from "./behaviours.ts";
@@ -254,7 +255,7 @@ el("new").onclick = () => {
   choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
     create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
-  for(const source of [rooftop,prism]){
+  for(const source of [rooftop,prism,pulse]){
     const game=JSON.parse(source);
     choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
   }

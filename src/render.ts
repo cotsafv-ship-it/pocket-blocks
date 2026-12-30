@@ -30,7 +30,10 @@ export function draw(
   m: Machine,
   _art: Game["art"],
 ) {
-  const box = (x: number, y: number, w = 1, h = 1) => ctx.fillRect(x, y, w, h);
+  const g=m.graphics,shake=g.remaining>0&&g.effect==="shake";
+  const ox=shake?(m.frame%2?2:-2):0,oy=shake?m.frame%3-1:0;
+  const set=(on:boolean)=>{ctx.fillStyle=on?ink:sky;};
+  const box = (x: number, y: number, w = 1, h = 1) => ctx.fillRect(x+ox, y+oy, w, h);
   const bits = (
     x: number,
     y: number,
@@ -54,7 +57,7 @@ export function draw(
       ),
     );
   ctx.fillStyle = sky;
-  box(0, 0, profile.width, profile.height);
+  ctx.fillRect(0, 0, profile.width, profile.height);
   ctx.fillStyle = ink;
   if (m.scene === "Orbit") {
     for (let i = 0; i < 32; i++)
@@ -104,16 +107,17 @@ export function draw(
       }
     }
   }
+  g.paint(g.back,box,set);
   m.contacts.clear();
   for(const a of m.drawOrder()){
-    if(!a.visible)continue;
+    if(!a.visible||a.flickerUntil>m.frame&&m.frame%4<2)continue;
     const rows=m.image(a), fx=(key:string)=>a.fx.get(key)??0;
     const samples=new Set<string>();
     const {w,h,min,minY}=spriteLimits(a),filled=sampler(a,rows);
     const x0=Math.trunc(a.x)-min,y0=Math.trunc(a.y)-minY;
     const left=a.tile==="left"?0:x0, top=a.tile==="top"?0:y0;
     const right=a.tile==="right"?128:x0+w, bottom=a.tile==="bottom"?64:y0+h;
-    const under=m.senseColour?ctx.getImageData(left,top,right-left,bottom-top).data:null;
+    const under=m.senseColour?ctx.getImageData(left+ox,top+oy,right-left,bottom-top).data:null;
     ctx.save();
     ctx.fillStyle=fx("colour")||fx("brightness")?"hsl("+(218+fx("colour")*1.8)+" 46% "+Math.max(0,Math.min(100,18+fx("brightness")))+"%)":ink;
     ctx.globalAlpha=1-Math.max(0,Math.min(100,fx("ghost")))/100;
@@ -128,6 +132,13 @@ export function draw(
     }
     if(under)m.contacts.set(a,samples);
     ctx.restore();
+  }
+  g.paint(g.front,box,set);
+  for(const p of g.particles)box(Math.round(p.x),Math.round(p.y));
+  if(g.remaining>0&&g.effect!=="shake"){
+    if(g.effect==="flash"){set(false);ctx.fillRect(0,0,128,64);}
+    else ctx.fillRect(0,0,128,Math.ceil(64*(g.effect==="wipe in"?g.remaining:g.duration-g.remaining+1)/g.duration));
+    set(true);
   }
   if (m.hud) {
     if(m.scoreOnly){

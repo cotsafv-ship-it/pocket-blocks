@@ -1,3 +1,4 @@
+import {Graphics} from "./graphics.ts";
 import {dynamics,integrate,overlap,supports,type Pairs} from "./physics.ts";
 import {spriteLimits,extent} from "./geometry.ts";
 export {spriteLimits,extent} from "./geometry.ts";
@@ -6,7 +7,7 @@ import {layers} from "./sprites.ts";
 import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,motion:dynamics(),width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
+const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,motion:dynamics(),flickerUntil:0,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
   clip:sheet.clips.find(c=>c.id===sheet.initial)??sheet.clips[0],frameIndex:0,elapsed:0,playing:!!sheet.initial,finished:false,custom:true,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
   locals:new Map<string,Value>(),artIndex:6+index,costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 export type Actor=ReturnType<typeof body>;
@@ -32,6 +33,7 @@ const angle=(n:number)=>((n%360+540)%360)-180;
 const note:Record<string,number>={ping:880,bloop:220,chirp:600,pop:330,buzz:110,sweep:700};
 
 export class Machine {
+  graphics=new Graphics();
   sprites:Actor[];
   pilot:Actor; star:Actor; clones:Actor[]=[];
   private wardrobe:string[];
@@ -155,6 +157,7 @@ export class Machine {
       return op==="gt"?diff>0:op==="lt"?diff<0:op==="gte"?diff>=0:op==="lte"?diff<=0:op==="ne"?diff!==0:diff===0;
     }
     switch(op){
+      case "pixelAt":return this.graphics.read(this.graphics.x(num(a)),this.graphics.y(num(b)));
       case "truth":return a==="true";
       case "text":return str(a);
       case "pressed":return this.keys.has(a);
@@ -362,13 +365,38 @@ export class Machine {
       t.x=x;t.y=y;
     }
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
-    for(const [op,a,b,d] of code){
+    const g=this.graphics, X=(n:unknown)=>g.x(num(n)),Y=(n:unknown)=>g.y(num(n)),N=(n:unknown)=>Math.round(num(n));
+    for(const [op,a,b,d,e,f,h] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
       if(--this.budget<=0){
         this.warnings.add("A long script continued on the next frame. Try fewer repeats.");
         yield;
       }
       switch(op){
+        case "pen":g.ink=a;break;
+        case "plane":g.layer=a==="front"?g.front:g.back;break;
+        case "space":g.world=a==="world";break;
+        case "erase":
+          if(a==="display"){g.front.fill(0);g.back.fill(2);g.particles=[];}
+          else g.layer.fill(0);
+          break;
+        case "dot":g.point(X(a),Y(b));break;
+        case "segment":g.line(X(a),Y(b),X(d),Y(e));break;
+        case "rectangle":g.rect(X(b),Y(d),N(e),N(f),a==="filled");break;
+        case "circle":g.circle(X(b),Y(d),N(e),a==="filled");break;
+        case "triangle":{
+          const x=X(a),y=Y(b),u=X(d),v=Y(e),i=X(f),j=Y(h);
+          g.line(x,y,u,v,true);g.line(u,v,i,j,true);g.line(i,j,x,y,true);break;
+        }
+        case "stamp":{const t=dest(a);g.bitmap(X(b),Y(d),this.image(t),t.width);break;}
+        case "printText":case "printNumber":{
+          const value=op==="printText"?str(a):String(num(a));g.print(X(b),Y(d),value);break;
+        }
+        case "meter":g.bar(a==="health",num(b),num(d),X(e),Y(f),N(h));break;
+        case "dither":g.shading=a;break;
+        case "screenFx":g.effect=a;g.remaining=g.duration=clip(N(b),900,1);break;
+        case "sparks":g.burst(N(a),X(b),Y(d));break;
+        case "flicker":p.flickerUntil=this.frame+clip(N(a),900);break;
         case "if":case "branch":yield* this.script(truth(this.value(a,ctx))?b:d??[],ctx);break;
         case "repeat":{const n=clip(Math.round(num(a)),16,1);for(let i=0;i<n&&!this.over;i++)yield* this.script(b,ctx);break;}
         case "forever":case "until":
@@ -550,6 +578,7 @@ export class Machine {
   }
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
+    this.graphics.tick();
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     const pending=[...this.jobs];
     const atStart=[...this.sprites,...this.clones];

@@ -36,3 +36,7 @@ V2 IDs and sprite order compile with the existing 8×8 images. Sparse IDs are re
 ## Motion modes
 
 The Physics category, new first-contact and separation events, and motion templates require the simulator. The XIAO filter hides the new operations. The compiler rejects incompatible files with actor, stack and block details. Previously supported D-pad, velocity, bounce, positional movement, rectangle contacts and edge events retain their native paths. The five ARM examples exercise these existing capabilities. They do not measure the performance of automatic physics.
+
+## Phase 5 · Drawing and Pulse Check
+
+Drawing requires the simulator. Each plane uses 8,192 bytes. World drawing uses the camera origin, initially zero. The limited alphabet replaces unsupported characters with a question mark. No physical tests.

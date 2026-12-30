@@ -113,8 +113,8 @@ function chain(code:Instruction[]) {
   }
   return next;
 }
-const groups=["Start","Events","Motion","Looks","Sound","Control","Physics","Game","Sensing","Variables","Operators","Lists","My Blocks","Board","Favourites","Recent"];
-const icons:Record<string,string>={Start:"play",Events:"flag",Motion:"arrow",Physics:"loop",Looks:"art",Sound:"volume",Control:"loop",Game:"pad",
+const groups=["Start","Events","Motion","Looks","Sound","Control","Physics","Drawing","Game","Sensing","Variables","Operators","Lists","My Blocks","Board","Favourites","Recent"];
+const icons:Record<string,string>={Start:"play",Events:"flag",Motion:"arrow",Physics:"loop",Drawing:"art",Looks:"art",Sound:"volume",Control:"loop",Game:"pad",
   Sensing:"eye",Variables:"pen",Operators:"plus",Lists:"panel","My Blocks":"blocks",Board:"chip",Favourites:"star",Recent:"clock"};
 const storageKey="pocket.toolbox";
 let saved:string|null=null;

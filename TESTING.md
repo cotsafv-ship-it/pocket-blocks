@@ -56,3 +56,7 @@ tests/physics.test.mjs covers one-pixel walls at 32 pixels per tick, relative mo
 The Chrome runs exercise a Flying template, undo and redo, the Physics palette, Rooftop Relay jump and restart, a Prism Rally paddle return, and exports. The same catalogue tests check every new operation is simulator-only. Hardware regression gates cover previously supported projects.
 
 For additional stress testing, try eight tiled actors with many clones on the slowest classroom device. Fast moving targets and simultaneous animated transforms still need playtesting. A script teleport can cross solids intentionally.
+
+## Phase 5 · Drawing and Pulse Check
+
+The graphics fixtures compare edge pixels, transformed clones, layers, transparency, HUD, 64 particles and reaction timing. Browser tests open Drawing, round-trip Pulse Check, read a canvas pixel and tap A after GO.

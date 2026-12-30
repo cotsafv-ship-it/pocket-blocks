@@ -86,3 +86,7 @@ Next write the Phase 5 clipping and layer fixtures before expanding drawing supp
 [Run 52605886046](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605886046) passed desktop and offline browser tests, 201 block round trips, native checks and five ARM builds. See docs/Physics.png. An additional local regression covers blank enlarged clones, which now skip unnecessary pixel scans. 66 tests pass locally. Moving solids do not carry riders, solid resolution uses boxes, and physical testing remains open. Continue with a separate graphics PR.
 
 With the classroom changes from PR 8 integrated, 80 local tests pass without skips. The review follow-up targets the current sprite branch and keeps the fractional-anchor and nearest-wall fixes. Any feature branch can now serve as a PR base for the two existing checks.
+
+## Phase 5 · Drawing
+
+84 local tests passed, zero skips. The new screen fixtures cover both planes and the resolution limits. Pulse Check is editable through New. This revision uses the sprite and classroom fixes with the blank bitmap guard. CI covers both browser packages, native defaults and ARM fixtures. Drawing is flagged as simulator only. Next add worlds, scenes and camera controls.

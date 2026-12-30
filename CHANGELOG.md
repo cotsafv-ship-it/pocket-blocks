@@ -29,3 +29,7 @@
 ## Baseline
 
 PRs 1–3 added the XIAO toolchain, nested expressions, sprite-specific workspaces and the Firefly Pass game.
+
+## Phase 5 · Drawing and Pulse Check
+
+Drawing adds clipped lines, shapes, stamps, text, bars, two persistent planes and timed effects. Pulse Check uses these blocks for a reaction game.

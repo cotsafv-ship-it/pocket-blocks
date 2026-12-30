@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "profile": "mono128",
+ "name": "Pulse Check",
+ "art": [
+  [
+   24,
+   60,
+   126,
+   255,
+   255,
+   126,
+   60,
+   24
+  ],
+  [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ ],
+ "names": [
+  "Signal",
+  "Marker"
+ ],
+ "variables": [
+  "ready",
+  "ms"
+ ],
+ "hint": "Wait for GO, then tap A as fast as possible. Press Run for another try.",
+ "stacks": [
+  {
+   "x": 20,
+   "y": 20,
+   "code": [
+    [
+     "start"
+    ],
+    [
+     "hide"
+    ],
+    [
+     "rectangle",
+     "outline",
+     2,
+     2,
+     124,
+     60
+    ],
+    [
+     "printText",
+     "PULSE CHECK",
+     42,
+     9
+    ],
+    [
+     "printText",
+     "WAIT...",
+     50,
+     32
+    ],
+    [
+     "wait",
+     [
+      "random",
+      1,
+      3
+     ]
+    ],
+    [
+     "erase",
+     "drawing layer"
+    ],
+    [
+     "circle",
+     "filled",
+     64,
+     31,
+     23
+    ],
+    [
+     "pen",
+     "paper"
+    ],
+    [
+     "printText",
+     "GO!",
+     58,
+     29
+    ],
+    [
+     "pen",
+     "ink"
+    ],
+    [
+     "resetTimer"
+    ],
+    [
+     "assign",
+     "ready",
+     1
+    ]
+   ]
+  },
+  {
+   "x": 480,
+   "y": 20,
+   "code": [
+    [
+     "press",
+     "A"
+    ],
+    [
+     "erase",
+     "drawing layer"
+    ],
+    [
+     "branch",
+     [
+      "eq",
+      [
+       "variable",
+       "ready"
+      ],
+      1
+     ],
+     [
+      [
+       "assign",
+       "ms",
+       [
+        "round",
+        [
+         "times",
+         [
+          "timer"
+         ],
+         1000
+        ]
+       ]
+      ],
+      [
+       "score",
+       1
+      ],
+      [
+       "printText",
+       "YOUR TIME",
+       46,
+       10
+      ],
+      [
+       "printNumber",
+       [
+        "variable",
+        "ms"
+       ],
+       52,
+       27
+      ],
+      [
+       "printText",
+       "MS",
+       73,
+       27
+      ],
+      [
+       "meter",
+       "progress",
+       [
+        "variable",
+        "ms"
+       ],
+       1000,
+       30,
+       43,
+       68
+      ]
+     ],
+     [
+      [
+       "printText",
+       "TOO SOON!",
+       46,
+       27
+      ]
+     ]
+    ],
+    [
+     "printText",
+     "RUN TO RETRY",
+     40,
+     55
+    ],
+    [
+     "stop",
+     "all"
+    ]
+   ]
+  }
+ ]
+}
