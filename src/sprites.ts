@@ -1,4 +1,4 @@
-import {decode,idsOf,spriteIds,spec,walk,type Game,type Instruction} from "./model.ts";
+import {decode,idsOf,spriteIds,spriteReference,spec,walk,type Game,type Instruction} from "./model.ts";
 
 // IDs are independent of storage indices. Old games keep their initial z-order.
 export function layers(g:Game){
@@ -15,16 +15,12 @@ function references(code:Instruction[],id:string,replace?:string){
     spec(line[0])[2].forEach((slot,i)=>{
       if(!Array.isArray(slot))return;
       const v=line[i+1];
-      if(v===id){
-        count++;
-        if(replace)line[i+1]=replace;
-      }else if(v===id+" art"||v===id+" x"||v===id+" y"){
-        count++;
-        if(replace) {
-          if(v.endsWith(" art"))line[i+1]="my art";
-          else line.splice(0,line.length,v.endsWith(" x")?"x":"y");
-        }
-      }
+      if(spriteReference(line[0],v)!==id)return;
+      count++;
+      if(!replace)return;
+      if(v===id)line[i+1]=replace;
+      else if(v.endsWith(" art"))line[i+1]="my art";
+      else line.splice(0,line.length,v.endsWith(" x")?"x":"y");
     });
   });
   return count;

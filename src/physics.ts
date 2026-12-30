@@ -11,20 +11,27 @@ type Image=(a:Actor)=>readonly number[];
 export function eligible(a:Actor,b:Actor){
   return a!==b&&a.visible&&b.visible&&!!(a.motion.layer&b.motion.mask)&&!!(b.motion.layer&a.motion.mask);
 }
-function resting(a:Actor,b:Actor){
-  if(a.motion.mode!=="automatic"||b.motion.surface==="sensor")return false;
+// A face snapped in double precision may move by one float32 rounding
+// when the position is stored. Use the same tolerance as the axis sweep.
+const epsilon=1e-5;
+function restingSide(a:Actor,b:Actor){
+  if(a.motion.mode!=="automatic"||b.motion.surface==="sensor")return;
   const p=extent(a),q=extent(b);
   const horizontal=p.left<q.right&&p.right>q.left;
-  if(horizontal&&p.bottom===q.top)return true;
-  if(b.motion.surface==="platform")return false;
-  return (horizontal&&p.top===q.bottom)||(p.top<q.bottom&&p.bottom>q.top&&(p.right===q.left||p.left===q.right));
+  if(horizontal&&Math.abs(p.bottom-q.top)<=epsilon)return "grounded";
+  if(b.motion.surface==="platform")return;
+  if(horizontal&&Math.abs(p.top-q.bottom)<=epsilon)return "ceiling";
+  if(p.top<q.bottom&&p.bottom>q.top){
+    if(Math.abs(p.right-q.left)<=epsilon)return "right";
+    if(Math.abs(p.left-q.right)<=epsilon)return "left";
+  }
 }
 export function overlap(a:Actor,b:Actor,image:Image){
   if(!eligible(a,b))return false;
   const p=extent(a),q=extent(b);
   const left=Math.max(p.left,q.left),right=Math.min(p.right,q.right);
   const top=Math.max(p.top,q.top),bottom=Math.min(p.bottom,q.bottom);
-  if(left>=right||top>=bottom)return resting(a,b)||resting(b,a);
+  if(left>=right||top>=bottom)return !!(restingSide(a,b)||restingSide(b,a));
   if(!a.motion.pixels&&!b.motion.pixels)return true;
   const pa=sampler(a,image(a)),pb=sampler(b,image(b));
   for(let y=Math.trunc(top);y<Math.trunc(bottom);y++)
@@ -55,11 +62,12 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
   const steps=Math.max(1,Math.ceil(Math.max(Math.abs(amountX),Math.abs(amountY))));
   let dx=amountX/steps,dy=amountY/steps;
   function sweep(axis:"x"|"y",delta:number,lo:number,hi:number){
-    if(!delta)return 0;
+    if(!delta&&a[axis]>=lo&&a[axis]<=hi)return 0;
     const positive=delta>0,old=a[axis],before=extent(a);
     a[axis]=old+delta;
-    let blocked=false,screen=false;
+    let blocked=false;
     for(const b of actors){
+      if(!delta)break;
       if(!eligible(a,b))continue;
       const surface=b.motion.surface;
       if(surface==="sensor")continue;
@@ -68,17 +76,27 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
       if(!across)continue;
       const face=axis==="x"?(positive?wall.left:wall.right):(positive?wall.top:wall.bottom);
       const side=axis==="x"?(positive?"right":"left"):(positive?"bottom":"top");
-      if(surface==="platform"&&(axis==="x"||!positive||before.bottom>wall.top+1e-5))continue;
-      if(positive?before[side]>face+1e-5||next[side]<face:before[side]<face-1e-5||next[side]>face)continue;
+      if(surface==="platform"&&(axis==="x"||!positive||before.bottom>wall.top+epsilon))continue;
+      if(positive?before[side]>face+epsilon||next[side]<face:before[side]<face-epsilon||next[side]>face)continue;
       a[axis]+=face-next[side];record(hits,a,b);blocked=true;
     }
     if(a[axis]<lo||a[axis]>hi){
-      edges.add(axis==="x"?(positive?"right":"left"):(positive?"bottom":"top"));
-      if(m.edge==="wrap")a[axis]=positive?lo:hi;
-      else{a[axis]=positive?hi:lo;screen=blocked=true;}
+      // A teleport or resize can leave the body outside while it is
+      // travelling inward. The position determines which edge it crossed.
+      const high=a[axis]>hi;
+      edges.add(axis==="x"?(high?"right":"left"):(high?"bottom":"top"));
+      if(m.edge==="wrap"){
+        a[axis]=high?lo:hi;
+        return delta;
+      }
+      a[axis]=high?hi:lo;
+      const velocity=axis==="x"?"vx":"vy",v=a[velocity];
+      block(a,axis,high,m.edge==="bounce"?1:0);
+      if(high?v<0:v>0)a[velocity]=v;
+      return 0;
     }
     if(blocked){
-      block(a,axis,positive,screen?(m.edge==="bounce"?1:0):m.rebound);
+      block(a,axis,positive,m.rebound);
       return 0;
     }
     return delta;
@@ -89,7 +107,6 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
     if(!dx&&!dy)break;
   }
   a.x=finite(a.x);a.y=finite(a.y);
-  supports(a,actors,hits);
 }
 export function supports(a:Actor,actors:Actor[],hits?:Pairs){
   if(a.motion.mode!=="automatic")return;
@@ -98,17 +115,14 @@ export function supports(a:Actor,actors:Actor[],hits?:Pairs){
     m.grounded||=a.y===maxY&&a.vy>=0;m.ceiling||=a.y===minY&&a.vy<=0;
     m.left||=a.x===min&&a.vx<=0;m.right||=a.x===maxX&&a.vx>=0;
   }
-  // A resting body keeps its contacts even when gravity is zero.
-  const p=extent(a);
+  // Evaluate support only once all actors have moved and been bounded.
   for(const b of actors){
-    if(b.motion.surface==="sensor"||!eligible(a,b))continue;
-    const q=extent(b);
-    const horiz=p.left<q.right&&p.right>q.left,vert=p.top<q.bottom&&p.bottom>q.top;
-    if(horiz&&p.bottom===q.top){m.grounded=true;if(hits)record(hits,a,b);}
-    if(b.motion.surface==="platform")continue;
-    if(horiz&&p.top===q.bottom){m.ceiling=true;if(hits)record(hits,a,b);}
-    if(vert&&p.left===q.right){m.left=true;if(hits)record(hits,a,b);}
-    if(vert&&p.right===q.left){m.right=true;if(hits)record(hits,a,b);}
+    if(!eligible(a,b))continue;
+    const side=restingSide(a,b);
+    if(side){
+      m[side]=true;
+      if(hits)record(hits,a,b);
+    }
   }
 }
 export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>,image:Image){
