@@ -28,14 +28,15 @@ function restingSide(a:Actor,b:Actor){
 }
 export function overlap(a:Actor,b:Actor,image:Image){
   if(!eligible(a,b))return false;
-  const p=extent(a),q=extent(b);
+  const pixels=a.motion.pixels||b.motion.pixels;
+  const p=extent(a,pixels),q=extent(b,pixels);
   const left=Math.max(p.left,q.left),right=Math.min(p.right,q.right);
   const top=Math.max(p.top,q.top),bottom=Math.min(p.bottom,q.bottom);
   if(left>=right||top>=bottom)return !!(restingSide(a,b)||restingSide(b,a));
-  if(!a.motion.pixels&&!b.motion.pixels)return true;
+  if(!pixels)return true;
   const pa=sampler(a,image(a)),pb=sampler(b,image(b));
-  for(let y=Math.trunc(top);y<Math.trunc(bottom);y++)
-    for(let x=Math.trunc(left);x<Math.trunc(right);x++)
+  for(let y=top;y<bottom;y++)
+    for(let x=left;x<right;x++)
       if(pa(x,y)&&pb(x,y))return true;
   return false;
 }

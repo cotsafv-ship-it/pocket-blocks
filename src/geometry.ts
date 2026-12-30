@@ -6,9 +6,12 @@ export function spriteLimits(a:Pick<Actor,"size"|"width"|"height">){
   const min=Math.floor(w/2)-Math.floor(a.width/2),minY=Math.floor(h/2)-Math.floor(a.height/2);
   return {min,minY,w,h,maxX:128+min-w,maxY:64+minY-h};
 }
-export function extent(a:Actor) {
+export function extent(a:Actor,snapToPixels=false) {
   const {min,minY,w,h}=spriteLimits(a);
-  const x=a.x-min,y=a.y-minY,b=a.box;
+  // The renderer truncates the anchor before applying the scale offset.
+  // For a small sprite near the edge the anchor itself can be negative.
+  const x=(snapToPixels?Math.trunc(a.x):a.x)-min;
+  const y=(snapToPixels?Math.trunc(a.y):a.y)-minY,b=a.box;
   return {
     left:a.tile==="left"?0:x+(b?Math.floor(b.x*w/a.width):0),
     right:a.tile==="right"?128:x+(b?Math.ceil((b.x+b.w)*w/a.width):w),

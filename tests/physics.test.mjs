@@ -200,3 +200,14 @@ test("zero-speed teleports and inward motion respect the chosen edge mode",()=>{
     assert.equal(m.pilot.vx,-1);
   }
 });
+
+test("scaled pixel sensing tests the same columns the renderer paints at the left edge",()=>{
+  const game=scene(0,10,0,10,"sensor",[["sizeTo",50],["goXY",-1.5,10],["pixelTest","pixels"]]);
+  // The rightmost source pixel is drawn at trunc(-1.5) + 2 + 3 = 4.
+  game.art[0]=Array(8).fill(1);
+  for(const [bit,expected] of [[128,false],[8,true]]){
+    game.art[1]=Array(8).fill(bit);
+    const m=run(game);tick(m);
+    assert.equal(m.value(["touching","Star"]),expected);
+  }
+});
