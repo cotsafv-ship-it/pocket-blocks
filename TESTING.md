@@ -88,3 +88,9 @@ tests/saves.test.mjs compiles the generated persistence logic against a host sto
 ## Phase 12 · Local project library
 
 tests/versions.test.mjs checks damaged revisions, retention, old records and metadata isolation. The browser suite tests a v1 IndexedDB upgrade, search, renaming, folders, a template remix, Trash and restore. Export important work before clearing browser data.
+
+## Cross-project replay
+
+The cartridge sweep plays 3,600 input samples for each example file and Star Catcher, twice, including periodic resets. It exercises undo, reimport, deterministic positions and scoring, resource bounds and native eligibility. A sample after game over can be a stopped frame. These are separate from the goal-specific winning and losing replays.
+
+[Board verification run](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714873129) linked Board Check at 79,872 bytes of payload and 14,412 static RAM. Save Check used 79,360 and 14,728 respectively. This does not measure the runtime heap, stack, flash endurance or display frequency.

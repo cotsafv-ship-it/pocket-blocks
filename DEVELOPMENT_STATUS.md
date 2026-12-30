@@ -118,3 +118,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 12 · Projects
 
 103 local tests passed. v1 IndexedDB storage upgrades to v2 with an additional history store. Templates are protected from autosave and recovery opens copies. The browser release gate covers upgrade, folders, deletion and template reuse. Check [Phase 11](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714873129) for board metrics. No physical upload was attempted. Only consider the optional tutor after the core checks pass.
+
+## Phase 12 · Core release checkpoint
+
+[Run 52715248504](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52715248504) passed all 103 tests, the standalone and bundled browser sessions, native replays, seven ARM builds and helper checks. Chrome exercised folders, version history, trash, recovery, template remix and a v1 IndexedDB migration. See Projects.png in the artifact. The new 104th local test also replays 3,600 samples per example against a freshly imported copy. Studio regressions are green through Phase 12. Proceed with the isolated optional tutor and keep all existing workflows available offline. Physical and classroom trials remain open.

@@ -74,3 +74,11 @@ physics.ts holds optional motion state per actor. Geometry and the renderer shar
 Layers range from 1 to 8. Mask bit 0 selects layer 1, bit 7 selects layer 8. Both objects must allow the other. A zero mask disables contacts. Masks and group membership are independent. Projectile launch clones the source sprite with isolated motion and local values, sharing immutable art. The existing 16-clone, 64-job and 1,500-statement budgets remain in force.
 
 behaviours.ts inserts normal stacks in a single history operation. It serializes no native preset code. A projectile uses stacks on the shooter and the projectile template. The others only modify the selected sprite. The templates validate all inserted stacks together before editing the project.
+
+## Simulation and teaching tools
+
+Graphics owns two fixed drawing planes. The renderer composes backdrop, base map, back drawing, sprites, foreground map, front drawing, particles, transition and HUD. The camera affects map tiles, actors and world drawing. World drawing stamps into the current viewport. The physics sweep uses the same 8-pixel cell size. Scene changes are queued for a tick boundary. A scene ending cancels jobs and clones, then the next map starts with fresh scene storage. The original project remains untouched.
+
+The interpreter gives action scripts cooperative ticks. Reporter functions execute in bounded private frames. Calls receive three evaluated values. Temporary names never enter the global map. The debug trace stores instruction references for the current frame. Blockly IDs stay outside portable files. A lesson observes a running machine. The editor can close the guide without changing the project.
+
+The IndexedDB v2 database retains games and adds a versions store. Browser project identity, trash, template protection, folder and history are separate from the portable cartridge. Each save writes the game and the previous revision in one transaction. History retains at most five snapshots within a 2 MiB target, keeping at least the immediate previous valid revision. Restore makes a new project. Trash is local and recoverable. A portable export is still needed to move between computers.

@@ -2,6 +2,25 @@
 
 Make a tiny monochrome game in a browser. Draw up to eight characters, snap together Blockly instructions and play with a virtual handheld. Start with a blank project or remix the editable games **Firefly Pass** and **Star Catcher**.
 
+## Find a game or lesson
+
+**Learn** offers 16 short activities. The first activity includes a repair challenge. Choose **New** for a fresh editable copy, **Projects** to return to saved games or make a reusable lesson, and **Export** to keep a portable file. The diagram button beside Sprites opens Worlds. Open Tools for the sound grid, explanations, breakpoints and data names.
+
+| Try | Controls | Concept | XIAO compiler |
+|---|---|---|---|
+| Star Catcher | Arrows, A and B | Collect and score | Handheld |
+| [Firefly Pass](examples/firefly.pocket) | Tap A to lift | Gravity and increasing speed | Handheld |
+| [Prism Rally](examples/prism.pocket) | A serves, arrows return | Bounce | Simulator |
+| [Ribbon Run](examples/trail.pocket) | Turn with arrows | Growing list | Simulator |
+| [Beacon Guard](examples/beacon.pocket) | Hold A and steer | Clones and functions | Simulator |
+| [Rooftop Relay](examples/rooftop.pocket) | A jumps | Gravity and platforms | Simulator |
+| [Night Bloom](examples/bloom.pocket) | Move, then A on a bud | Animation events | Simulator |
+| [Pulse Check](examples/pulse.pocket) | A after GO | Reaction timing | Simulator |
+| [Lantern Maze](examples/maze.pocket) | Arrows, B to regenerate | Procedural generation | Simulator |
+| [Keylight](examples/keylight.pocket) | A starts, arrows navigate | Dungeon, title, two rooms and both endings | Simulator |
+
+Run restarts every example. Handheld compatibility means compilation, without physical verification. For hardware testing see [Board Check](examples/boardcheck.pocket), [Save Check](examples/savecheck.pocket) and the [setup guide](XIAO.md).
+
 ## Choose your toolbox
 
 Start with **Starter** for 35 blocks. Use **Standard** for more motion, variables, lists and messages. Choose **Advanced** for custom blocks, clones and board controls. Existing scripts keep working when a category is hidden. **XIAO only** filters by native block support. The compiler still checks the inputs and the whole program.
