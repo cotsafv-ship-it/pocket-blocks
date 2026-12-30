@@ -84,3 +84,7 @@ Tap a square to place a note. Tap again to make a rest. Preview plays the patter
 ## Phase 11 · Board checks and saves
 
 Play Board Check on the simulator. Check colour changes for each key. Try Save Check with A, then stop and press Run. The counter survives locally. Open Simulator inputs to test the optional extra button.
+
+## Phase 12 · Local project library
+
+In Projects, choose Make template and add a goal. Opening a template creates a new project. Export an editable copy to share. Move creates a folder or moves an item out of one. Choose Trash in the filter to restore deleted projects. Earlier versions opens a recovered copy without altering the original.

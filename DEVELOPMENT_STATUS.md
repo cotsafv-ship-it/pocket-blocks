@@ -114,3 +114,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 11 · Device tools
 
 [Phase 10 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714249699) passed. 101 local tests passed with a compiled mock-store regression. The board job now includes Board Check and Save Check. Await the ARM result and measure real hardware before deployment. No firmware was uploaded. Next implement offline project recovery.
+
+## Phase 12 · Projects
+
+103 local tests passed. v1 IndexedDB storage upgrades to v2 with an additional history store. Templates are protected from autosave and recovery opens copies. The browser release gate covers upgrade, folders, deletion and template reuse. Check [Phase 11](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52714873129) for board metrics. No physical upload was attempted. Only consider the optional tutor after the core checks pass.

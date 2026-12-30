@@ -62,3 +62,7 @@ Tools → Sound studio adds a 12-row note editor with preview, tempo, 1–16 hal
 ## Phase 11 · Board checks and saves
 
 Board Check and Save Check exercise the device profile. Advanced adds one restricted input and eight save slots. The compiler reports work, pin and flash usage warnings. Serial prints step and display timing. D9 input only, with a variant assertion. No generic pin writes. See XIAO.md for timing scope and EEPROM limits. The simulator uses project-specific keys. Hardware shares all eight slots. No physical board or write endurance tests.
+
+## Phase 12 · Local project library
+
+Projects includes costume thumbnails, search, folders, rename, duplication, reusable templates, recoverable Trash and up to five earlier versions. A v2 IndexedDB upgrade adds history without rewriting v1 cartridges. Templates, folder names, progress, version history and trash stay in the browser. Portable files carry the game and instructions only. A browser storage quota failure aborts the write transaction and retains the previous committed copy.

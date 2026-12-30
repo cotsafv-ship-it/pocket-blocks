@@ -57,3 +57,7 @@ Tools → Sound studio adds a 12-row note editor with preview, tempo, 1–16 hal
 ## Phase 11 · Board checks and saves
 
 Board Check and Save Check exercise the device profile. Advanced adds one restricted input and eight save slots. The compiler reports work, pin and flash usage warnings. Serial prints step and display timing.
+
+## Phase 12 · Local project library
+
+Projects includes costume thumbnails, search, folders, rename, duplication, reusable templates, recoverable Trash and up to five earlier versions. A v2 IndexedDB upgrade adds history without rewriting v1 cartridges.

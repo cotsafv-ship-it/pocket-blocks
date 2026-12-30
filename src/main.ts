@@ -29,6 +29,8 @@ import { setArt, thumbnails } from "./art.ts";
 import { updateBoard } from "./board.ts";
 import { blockCount, profile, decode, lightLesson, soundLesson, starter, event, spriteIds, idsOf, type Game, type Project } from "./model.ts";
 import { preview, pause, inspectValue } from "./simulator.ts";
+import {library} from "./library.ts";
+import {record} from "./versions.ts";
 import { projects, save } from "./storage.ts";
 import { el, notice } from "./ui.ts";
 
@@ -365,16 +367,8 @@ el("files").onclick = async () => {
     el("import").click(),
   );
   try {
-    const rows = await projects();
-    if (!dialog.open || el("title").textContent !== "My projects") return;
-    for (const p of rows)
-      choice(p.name, new Date(p.updated).toLocaleString(), () => {
-        try {
-          open({ ...p, ...decode(p) });
-        } catch {
-          el("title").textContent = "Cannot open this version";
-        }
-      });
+    await library(current,p=>open(record(p)),(p,name)=>create(decode(p),name),
+      ()=>create(starter(false),"Untitled"),name=>{title.value=current.name=name;});
   } catch {
     el("title").textContent = "Local storage unavailable";
   }
@@ -479,8 +473,7 @@ async function boot() {
   try {
     for(const candidate of await projects()){
       try {
-        const {id,name,updated}=candidate;
-        latest={...decode(candidate),id,name,updated};
+        latest=record(candidate);
         break;
       } catch { /* Preserve damaged records and try the previous valid project. */ }
     }

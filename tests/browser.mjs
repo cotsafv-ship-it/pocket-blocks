@@ -1,3 +1,4 @@
+import {starter} from "../src/model.ts";
 import {catalogue} from "./catalogue.mjs";
 import { createRequire } from "node:module";
 import { resolve } from "node:path";
@@ -32,6 +33,13 @@ try {
       });
     });
   }
+  if(process.argv[2]==="bundle")await page.addInitScript(fixture=>{
+    if(sessionStorage.getItem("migration"))return;
+    sessionStorage.setItem("migration","1");
+    const req=indexedDB.open("pocket-blocks",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("games",{keyPath:"id"}).put(fixture);
+    req.onsuccess=()=>req.result.close();
+  },{...starter(true),id:"legacy-example",name:"Star Catcher",updated:1});
   await page.addInitScript(()=>{
     window.played=[];
     const start=OscillatorNode.prototype.start;
@@ -56,6 +64,16 @@ try {
     );
   await saved();
   assert.equal(await $("#name").inputValue(), "Star Catcher");
+  if(process.argv[2]==="bundle"){
+    const migrated=await page.evaluate(()=>new Promise(resolve=>{
+      const req=indexedDB.open("pocket-blocks");
+      req.onsuccess=()=>{
+        const db=req.result,get=db.transaction("games").objectStore("games").get("legacy-example");
+        get.onsuccess=()=>{resolve([db.version,get.result?.name]);db.close();};
+      };
+    }));
+    assert.deepEqual(migrated,[2,"Star Catcher"]);
+  }
   assert.equal(await $("#levelMode").inputValue(),"Starter");
   const screenshot=async name=>{
     await page.setViewportSize({width:1610,height:1050});
@@ -609,6 +627,32 @@ try {
   await click("chipTab");assert.match(await $("#boardExtras").textContent(),/D9/);
   await click("simTab");
   console.log("PASS: save slot round trip, native board profile and extension warning");
+  await click("files");
+  await $("#projectSearch").fill("Save Check");
+  const card=$("#cards article").first();
+  await card.locator("button").filter({hasText:"Rename"}).waitFor();
+  page.once("dialog",d=>d.accept("My saves"));await card.getByText("Rename").click();
+  await page.waitForFunction(()=>document.querySelector("#name").value==="My saves");
+  await $("#projectSearch").fill("My saves");
+  page.once("dialog",d=>d.accept("Workshop"));await card.getByText("Move",{exact:true}).click();
+  await page.waitForFunction(()=>document.querySelector("#folder").options.length>1);
+  await $("#folder").selectOption("Workshop");await screenshot("Projects");
+  await card.getByText("Earlier versions").click();await $(".earlier button").first().waitFor();
+  await card.getByText("Trash",{exact:true}).click();await page.waitForFunction(()=>!document.querySelector("#dialog").open);
+  await saved();await click("files");await $("#libraryView").selectOption("Trash");
+  await $("#cards button").filter({hasText:"Restore"}).first().click();
+  await page.waitForFunction(()=>document.querySelector("#libraryNote").textContent.includes("Restored"));
+  await $("#libraryView").selectOption("All");await $("#projectSearch").fill("My saves");
+  await $(".projectCard").first().click();await saved();assert.equal(await $("#name").inputValue(),"My saves");
+  await click("files");
+  const templatePrompt=async d=>{await d.accept(d.message().startsWith("Template")?"Workshop kit":"Reach the flag.");};
+  page.on("dialog",templatePrompt);await click("saveTemplate");
+  await page.waitForFunction(()=>document.querySelector("#libraryNote").textContent.includes("editable copy"));
+  page.off("dialog",templatePrompt);
+  await $(".projectCard").filter({hasText:"Workshop kit"}).first().click();await saved();
+  assert.equal(await $("#name").inputValue(),"Workshop kit");
+  assert.equal(await $("#hint").textContent(),"Reach the flag.");
+  console.log("PASS: folder, search, rename, template remix, version history, trash and restore");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

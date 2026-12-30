@@ -64,3 +64,7 @@ The grid, notes and beat scheduling are simulator-only. Existing native tone and
 ## Phase 11 · Board checks and saves
 
 D9 input only, with a variant assertion. No generic pin writes. See XIAO.md for timing scope and EEPROM limits. The simulator uses project-specific keys. Hardware shares all eight slots. No physical board or write endurance tests.
+
+## Phase 12 · Local project library
+
+Templates, folder names, progress, version history and trash stay in the browser. Portable files carry the game and instructions only. A browser storage quota failure aborts the write transaction and retains the previous committed copy.

@@ -84,3 +84,7 @@ Audio tests check 440 Hz, non-blocking playback, fractional beat timing, cancell
 ## Phase 11 · Board checks and saves
 
 tests/saves.test.mjs compiles the generated persistence logic against a host store, checks corruption, occupied storage, commit throttling and reboot. The board pipeline builds seven UF2 files. Follow XIAO.md separately for physical tests.
+
+## Phase 12 · Local project library
+
+tests/versions.test.mjs checks damaged revisions, retention, old records and metadata isolation. The browser suite tests a v1 IndexedDB upgrade, search, renaming, folders, a template remix, Trash and restore. Export important work before clearing browser data.
