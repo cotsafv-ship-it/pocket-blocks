@@ -1,0 +1,81 @@
+name: Publish Pocket Blocks
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push queues the latest build without interrupting a live deployment.
+concurrency:
+  group: pocket-blocks-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      pages: ${{ steps.site.outputs.enabled }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - run: npm run build
+      - name: Stage only the standalone editor and attribution
+        run: |
+          mkdir -p preview/pocket-blocks
+          cp dist/PocketBlocks.html preview/pocket-blocks/index.html
+          cp dist/THIRD-PARTY.txt preview/pocket-blocks/
+      - name: Exercise the site under the GitHub Pages project path
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory preview &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          url=http://127.0.0.1:4173/pocket-blocks/
+          curl -fsS --retry 5 --retry-connrefused "$url" -o /dev/null
+          node tests/browser.mjs "$url"
+      - name: Offer a single HTML download without a ZIP
+        uses: actions/upload-artifact@v7
+        with:
+          path: dist/PocketBlocks.html
+          archive: false
+          if-no-files-found: error
+      - name: Check Pages availability
+        id: site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          enabled=$(gh api "repos/$GITHUB_REPOSITORY" --jq '.has_pages')
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
+          if [ "$enabled" != true ]; then
+            echo "::warning::The editor passed its checks. Enable GitHub Actions in Settings > Pages and run this workflow again to publish it."
+            echo "Pages is off. Choose **GitHub Actions** in [Pages settings]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/settings/pages), then run this workflow again on main." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-pages-artifact@v4
+        if: steps.site.outputs.enabled == 'true'
+        with:
+          path: preview/pocket-blocks
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.pages == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publish the tested editor
+        id: deployment
+        uses: actions/deploy-pages@v4
