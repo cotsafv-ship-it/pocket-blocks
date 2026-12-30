@@ -1,5 +1,8 @@
 import {editWorlds} from "./worldEditor.ts";
 import {names,rename,type Scope} from "./names.ts";
+import {chosen,isChosen} from "./blocks.ts";
+import {expand,explain,replaceLine} from "./debug.ts";
+import {walk,type Instruction} from "./model.ts";
 import trail from "../examples/trail.pocket?raw";
 import beacon from "../examples/beacon.pocket?raw";
 import keylight from "../examples/keylight.pocket?raw";
@@ -245,6 +248,20 @@ function choice(label: string, details: string, fn: () => void) {
   button.onclick = fn;
   content.append(button);
 }
+el("explainBlock").onclick=()=>{
+  synchronize();if(!previous)return;
+  const line=chosen();if(!line)return notice("Choose a block in your script first.");
+  modal("How does this work?");
+  const p=document.createElement("p");p.textContent=explain(line);content.append(p);
+  const parts=expand(line);
+  if(!parts)return;
+  const stacks=allStacks();let target:Instruction|undefined;
+  for(const stack of stacks)if(mine(stack))walk(stack.code,l=>{if(isChosen(l))target=l;});
+  if(target)choice("Expand into button checks","Replace this movement block. Undo restores it.",()=>{
+    try{commitSprite(replaceLine({...current,stacks},target!,parts),actor);dialog.close();}
+    catch(err){p.textContent=(err as Error).message;}
+  });
+};
 el("manageData").onclick=()=>{
   synchronize();if(!previous)return;
   modal("Manage names");

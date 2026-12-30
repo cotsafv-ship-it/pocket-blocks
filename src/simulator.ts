@@ -1,3 +1,5 @@
+import {overlay} from "./debug.ts";
+import {trace,matchesBreakpoint} from "./blocks.ts";
 import {stageState,grab,move,drop} from "./stage.ts";
 import { spriteLimits, Machine, type Cue } from "./engine.ts";
 import { draw } from "./render.ts";
@@ -26,8 +28,39 @@ el("askForm").onsubmit=e=>{
   e.preventDefault();
   machine.answer=answer.value;machine.question=null;answer.value="";refresh();
 };
+const panel=el<HTMLDetailsElement>("debugger");
+let watching:{line:Instruction;actor?:string}|undefined;
+const checked=(id:string)=>el<HTMLInputElement>(id).checked;
+function inspectFrame(){
+  if(!panel.open)return;
+  overlay(ctx,machine,checked("gridView"),checked("boundsView"),checked("arrowsView"));
+  trace(machine.executed);
+  const label=(id:string)=>game.names?.[machine.sprites.findIndex(a=>a.id===id)]??id;
+  const g=machine.graphics;
+  const rows=["Frame "+machine.frame+" · Camera "+g.cameraX+", "+g.cameraY,
+    "Score "+machine.score+" · Lives "+machine.lives+" · Scene "+machine.world.scene];
+  if(watching)rows.push(watching.line[0]+" = "+machine.inspect(watching.line,watching.actor));
+  for(const a of machine.drawOrder()){
+    rows.push(label(a.id)+(machine.clones.includes(a)?" copy":"")+" ("+a.x.toFixed(1)+", "+a.y.toFixed(1)+") v "+a.vx.toFixed(1)+", "+a.vy.toFixed(1));
+    for(const [name,value] of a.locals)rows.push("  "+name+" = "+value);
+  }
+  for(const values of [machine.vars,machine.constants,machine.world.values,machine.lists])
+    for(const [k,v] of values)rows.push(k+" = "+String(v).slice(0,180));
+  rows.push("Recent events",...machine.events.slice(-6).map(s=>s.replace(/ · (\w+) · /,(_,id)=>" · "+label(id)+" · ")));
+  el("inspection").textContent=rows.join("\n");
+}
+panel.ontoggle=()=>{if(machine){if(!panel.open)trace(new Set());refresh();}};
+panel.onchange=()=>{if(machine)refresh();};
+el("clearWatch").onclick=()=>{watching=undefined;refresh();};
+el("stepFrame").onclick=()=>{
+  if(!machine||machine.over)return;
+  if(state!=="Paused"){stopVoices();change("Paused");}
+  machine.step(new Set([...held.values(),...taps]));taps.clear();machine.audio=[];
+  if(machine.over)change("Game over");refresh();
+};
 export function inspectValue(line:Instruction,actor?:string) {
   if(!machine)return;
+  watching={line,actor};inspectFrame();
   const toast=el("result");
   toast.textContent="= "+String(machine.inspect(line,actor));
   toast.hidden=false;
@@ -67,6 +100,7 @@ function refresh() {
   led.style.boxShadow = machine.led === "off" ? "none" : "0 0 12px 3px " + colour;
   led.title = "RGB light · " + machine.led + " · Counter " + machine.counter;
   draw(ctx, machine, game.art);
+  inspectFrame();
   ctx.canvas.dataset.pilot = machine.pilot.x + "," + machine.pilot.y;
   ctx.canvas.dataset.score = String(machine.score);
 }
@@ -98,7 +132,7 @@ function restart(run: boolean) {
 }
 /** Load an immutable snapshot. Live edits restart a running game. */
 export function preview(next: Game, run = state === "Running") {
-  game = next;
+  watching=undefined;game = next;
   const bytes = (profile.width * profile.height) / 8 + next.art.length * 8+(next.sheets??[]).reduce((sum,s)=>sum+s.clips.reduce((n,c)=>n+c.frames.length*Math.ceil(s.width/8)*s.height,0),0);
   el("memory").textContent = bytes + " B graphics";
   el("memory").title =
@@ -162,7 +196,7 @@ function push(id: string, key: Button) {
     if(key==="Menu")restart(true);
     return;
   }
-  if (state === "Paused") return;
+  if (state === "Paused"&&!panel.open) return;
   if (state === "Ready"){ enableAudio();playCues();change("Running"); }
   held.set(id, key);
   taps.add(key);
@@ -218,7 +252,7 @@ window.addEventListener("blur", () => {
 });
 function loop(now: number) {
   if (state === "Running" && machine) {
-    elapsed += Math.max(0, Math.min(now - last, 200));
+    elapsed += Math.max(0, Math.min(now - last, 200))*Number(el<HTMLSelectElement>("slow").value);
     last = now;
     let changed = false;
     while (elapsed >= interval) {
@@ -228,6 +262,7 @@ function loop(now: number) {
       frames++;
       changed = true;
       playCues();
+      if(matchesBreakpoint(machine.executed)&&!machine.over){panel.open=true;pause();break;}
       if (machine.over) {
         change("Game over");
         break;

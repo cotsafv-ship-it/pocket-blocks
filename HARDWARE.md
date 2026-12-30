@@ -48,3 +48,7 @@ Simulator only. Up to eight 64 × 64 maps and 16 eight-pixel tile designs. Check
 ## Phase 7 · Programming
 
 Three-input functions and the new control blocks run in the simulator. Synchronous reporters have a separate 1,500-operation allowance per tick and a call depth of eight. Loops in action scripts can yield. Existing simple numeric commands retain their native checks.
+
+## Phase 8 · Visual debugging
+
+Debugging runs in the browser. The 32-event log, breakpoint and current watch are temporary. Only fixed-speed D-pad motion expands. A calculated speed may consume randomness and is explained without expansion.

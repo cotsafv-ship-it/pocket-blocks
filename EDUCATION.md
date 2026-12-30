@@ -68,3 +68,7 @@ New → Keylight uses A to begin. Move with arrows, pick up a ring and find the 
 ## Phase 7 · Programming
 
 New → Beacon Guard uses a function to choose drone positions. Hold A and steer left or right. Intercept four drones. Inspect Drone in Advanced → My Blocks. In Ribbon Run, turn with arrows and survive 24 steps. Reverse into the trail to lose. Run restarts either game. For a reporter, choose a type and name on the definition. Drag a variable into any input of the matching reporter. Use Return on every path. Conditions, Repeat and temporary assignments are allowed inside the function.
+
+## Phase 8 · Visual debugging
+
+Open Debug below the device and select Step. Watch position and speed as you move. Select a movement block in your script and open Tools → How does this work? Try expanding it, inspect the result and Undo. A breakpoint pauses at the end of its frame. Reset it after a workspace reload.

@@ -9,6 +9,27 @@ B.setLocale(en);
 const ops=Object.keys(specs) as Op[];
 const prefix="pocket_";
 type State=B.serialization.blocks.State;
+const blockIds=new WeakMap<Instruction,string>();
+let mainWorkspace:B.WorkspaceSvg|undefined;
+let breakpoint="";
+let selectedLine:(()=>Instruction|undefined)|undefined;
+export const chosen=()=>selectedLine?.();
+export function isChosen(line:Instruction){
+  const target=chosen();return !!target&&blockIds.get(target)===blockIds.get(line);
+}
+export function matchesBreakpoint(lines:Set<Instruction>){
+  if(breakpoint)for(const l of lines)if(blockIds.get(l)===breakpoint)return true;
+  return false;
+}
+const lit=new Set<B.BlockSvg>();
+export function trace(lines:Set<Instruction>){
+  for(const b of lit)if(!b.isDisposed())b.getSvgRoot().classList.remove("executed");
+  lit.clear();
+  for(const line of lines){
+    const id=blockIds.get(line),b=id&&mainWorkspace?.getBlockById(id);
+    if(b){b.getSvgRoot().classList.add("executed");lit.add(b);}
+  }
+}
 let clips:string[][]=[["Idle","clip"]],frames:string[][]=[["First","frame"]];
 let labels:string[]=["Pilot","Star"];
 let ids:string[]=["Pilot","Star"],locals:string[]=[];
@@ -222,7 +243,15 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
     move: { scrollbars: true, drag: true, wheel: true },
   });
   new ResizeObserver(() => B.svgResize(ws)).observe(host);
+  mainWorkspace=ws;
   let selected:B.BlockSvg|undefined;
+  selectedLine=()=>selected&&!selected.isDisposed()?instruction(selected):undefined;
+  el("breakBlock").onclick=()=>{
+    if(!selected||selected.isDisposed())return notice("Click a command or event block first.");
+    if(selected.outputConnection)return notice("Choose a command or event, then try again.");
+    breakpoint=breakpoint===selected.id?"":selected.id;
+    notice(breakpoint?"Run will pause after this block’s frame.":"Breakpoint cleared.");
+  };
   const star=el<HTMLButtonElement>("starBlock"),tip=el("blockTip");
   const showSelection=(b?:B.BlockSvg)=>{
     selected=b;
@@ -383,7 +412,7 @@ export function mount(host: HTMLElement, onEdit: () => void, inspect:(line:Instr
   document.addEventListener("pointerdown",e=>{if(e.target instanceof Node&&!menu.contains(e.target))menu.open=false;});
   document.addEventListener("keydown",e=>{if(e.key==="Escape")menu.open=false;});
   host.addEventListener("reloadPalette",()=>{showSelection();refresh();});
-  host.addEventListener("newProject",()=>{clipboard=undefined;});
+  host.addEventListener("newProject",()=>{breakpoint="";clipboard=undefined;});
   categories();
   return ws;
 }
@@ -399,7 +428,7 @@ function instruction(b:B.Block):Instruction {
     if(target.type==="pb_float"||target.type==="pb_text") return target.getFieldValue("value");
     return instruction(target);
   });
-  return [op,...values];
+  const line:Instruction=[op,...values];blockIds.set(line,b.id);return line;
 }
 function readChain(b:B.Block|null) {
   const code:Instruction[]=[];
@@ -422,7 +451,12 @@ export function load(ws:B.WorkspaceSvg,stacks:Stack[]) {
     ws.clear();
     for(const {x,y,code,note} of stacks) {
       const first=chain(code);
-      if(first) B.serialization.blocks.append({...first,x,y,data:note},ws);
+      if(first){
+        const root=B.serialization.blocks.append({...first,x,y,data:note},ws);
+        const bound:Instruction[]=[];
+        walk(readChain(root),l=>bound.push(l));
+        let i=0;walk(code,l=>{const id=blockIds.get(bound[i++]);if(id)blockIds.set(l,id);});
+      }
     }
     ws.clearUndo();
   } finally { B.Events.enable(); }

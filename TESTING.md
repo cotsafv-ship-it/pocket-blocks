@@ -68,3 +68,7 @@ Run tests/worlds.test.mjs for invalid maps, sparse ownership, one-pixel substeps
 ## Phase 7 · Programming
 
 tests/functions.test.mjs covers nested operators, protected deletion, recursive calls, loops, early exit and winning and losing button replays. The browser tests check name changes, undo, cartridges and scoring.
+
+## Phase 8 · Visual debugging
+
+tests/debug.test.mjs compares expanded movement with 1,536 simultaneous direction inputs. Chrome steps a frame, shows the overlays, expands a real block and undoes the change.

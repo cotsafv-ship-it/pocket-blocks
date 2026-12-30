@@ -41,3 +41,7 @@ The grid icon opens Worlds. Paint, fill, copy, resize, edit tiles, place actors 
 ## Phase 7 · Programming
 
 My Blocks adds numeric and Boolean functions with A, B and C, temporary values and early returns. Tools → Manage names rewrites references, protects used names and supports undo. Added constants, for, while, list iteration, break and continue.
+
+## Phase 8 · Visual debugging
+
+Step one frame, run at half or quarter speed, watch the last clicked expression, view sprite and list state, show boxes, velocity and a grid, trace recent events and pause after a selected action. Tools can expand fixed-speed D-pad commands.

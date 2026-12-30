@@ -40,6 +40,8 @@ export class Machine {
   sprites:Actor[];
   pilot:Actor; star:Actor; clones:Actor[]=[];
   private wardrobe:string[];
+  executed=new Set<Instruction>();
+  events:string[]=[];
   private owners=new Map<Instruction[],Actor>();
   private byId=new Map<string,Actor>();
   private exits=new Map<Actor,Set<string>>();
@@ -408,6 +410,9 @@ export class Machine {
           continue;
         }
         const j={code,actor,run:this.script(code.slice(1),{actor,input:"",depth})};
+        this.executed.add(code[0]);
+        this.events.push(this.frame+" · "+actor.id+" · "+op);
+        if(this.events.length>32)this.events.shift();
         started.push(j);this.jobs.add(j);this.resume(j);
       }
     }
@@ -426,12 +431,14 @@ export class Machine {
     }
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
     const w=this.world,g=this.graphics, X=(n:unknown)=>g.x(num(n)),Y=(n:unknown)=>g.y(num(n)),N=(n:unknown)=>Math.round(num(n));
-    for(const [op,a,b,d,e,f,h] of code){
+    for(const line of code){
+      const [op,a,b,d,e,f,h]=line;
       if(ctx.signal||this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
       if(--this.budget<=0){
         this.warnings.add("A long script continued on the next frame. Try fewer repeats.");
         yield;
       }
+      this.executed.add(line);
       switch(op){
         case "loadMap":
           if(!w.load(N(a),[...this.sprites,...this.clones]))this.warnings.add("Open Worlds and add that map number first.");
@@ -694,6 +701,7 @@ export class Machine {
   }
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
+    this.executed.clear();
     this.functionBudget=profile.frameWork;
     const w=this.world;
     if(w.pending){

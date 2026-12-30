@@ -899,3 +899,9 @@ dialog:has(.workshop) { width:min(860px,96vw); }
 #mapBoard { margin:auto; }
 #swatches canvas { width:24px; height:24px; }
 #tileBrush { width:72px; height:72px; }
+
+#debugger { margin:10px 0; padding:10px; border-radius:12px; background:var(--base); }
+#debugger summary { font-weight:700; cursor:pointer; }
+#debugger div { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:8px 0; }
+#inspection { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:185px; overflow:auto; }
+.executed>.blocklyPath { stroke:#ffcf33!important; stroke-width:4px!important; }

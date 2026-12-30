@@ -169,6 +169,19 @@ try {
     () => parseInt(document.querySelector("#screen").dataset.pilot) > 60,
   );
   await click("stop");
+  await $("#debugger summary").click();
+  await click("boundsView");await click("gridView");
+  await click("stepFrame");
+  assert.match(await $("#inspection").textContent(),/Frame 1 /);
+  assert.equal(await $("#state").textContent(),"Paused");
+  await screenshot("Debug");
+  await $("#debugger summary").click();await click("stop");
+  await every.locator("text").filter({hasText:/^move$/}).first().click();
+  await action("explainBlock");
+  await $("#content button").filter({hasText:"Expand into button checks"}).click();
+  assert.doesNotMatch(await every.textContent(),/D-pad/);
+  await click("undo");assert.match(await every.textContent(),/D-pad/);
+  console.log("PASS: step, grid, hitboxes, editable movement expansion and undo");
   const speed = every.locator("text").filter({ hasText: /^2$/ }).first();
   await speed.click();
   await $(".blocklyHtmlInput").fill("5");
