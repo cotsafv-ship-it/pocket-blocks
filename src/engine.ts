@@ -269,7 +269,7 @@ export class Machine {
       case "distance":return finite(Math.hypot(p.x-this.target(a).x,p.y-this.target(a).y));
       case "touching":{
         const box=extent(p);
-        return a==="edge"?box.left<=0||box.right>=128||box.top<=0||box.bottom>=64:
+        return a==="edge"?box.left<=0||box.right>=p.worldW||box.top<=0||box.bottom>=p.worldH:
         a==="mouse-pointer"?this.onMouse(p):this.touching(p,a);
       }
       case "colour":return this.touchColours(p,null,str(a));
@@ -486,7 +486,7 @@ export class Machine {
         case "pauseLevel":w.paused=a==="pause";break;
         case "checkpoint":
           if(!w.map||a==="restore"&&!w.mark)this.warnings.add("Load a map and save a checkpoint before restoring.");
-          else if(a==="save")w.save(this.sprites);
+          else if(a==="save")w.save(this.sprites,g);
           else w.pending={id:w.mark!.scene,effect:"cut",restore:true};
           break;
         case "switchLevel":case "resetLevel":{
@@ -583,6 +583,7 @@ export class Machine {
           this.clones.push(child);this.dispatch("cloneStart","",child,ctx.depth+1);
         }break;
         case "removeClone":if(this.clones.includes(p)){
+          if(this.world.follow===p)this.world.follow=undefined;
           this.clones.splice(this.clones.indexOf(p),1);
           this.edges.delete(p);
           for(const j of this.jobs)if(j.actor===p)this.cancel(j);
@@ -754,8 +755,11 @@ export class Machine {
       this.graphics=new Graphics();
       this.graphics.effect=next.effect;
       if(next.effect!=="cut")this.graphics.duration=this.graphics.remaining=9;
-      if(!next.restore)this.dispatch("levelStart",String(w.scene));
-      this.bounds();w.update(this.graphics);
+      if(next.restore&&w.mark){
+        w.follow=this.sprites.find(a=>a.id===w.mark?.follow);w.smoothing=w.mark.smoothing;
+        w.camera(this.graphics,w.mark.cameraX,w.mark.cameraY);
+      }else this.dispatch("levelStart",String(w.scene));
+      this.bounds();if(!next.restore)w.update(this.graphics);
       for(const a of this.sprites){
         a.motion.grounded=a.motion.ceiling=a.motion.left=a.motion.right=false;
         supports(a,this.sprites,undefined,w);

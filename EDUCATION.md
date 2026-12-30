@@ -92,3 +92,5 @@ In Projects, choose Make template and add a goal. Opening a template creates a n
 ## Phase 13 · Optional tutor
 
 Select Move, choose Tools → Tutor and predict what a larger speed will do. Check the preview, apply it, play once and Undo. Use a local hint if AI is unavailable. Treat generated advice as a suggestion to test.
+
+In a scrolling level, touching an edge means the edge of the world. Compare **my screen x** to the display width to detect when a sprite scrolls off the display. A checkpoint remembers the camera and the original sprite it followed. Transient clones are removed when restoring a checkpoint.

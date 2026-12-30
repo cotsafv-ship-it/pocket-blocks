@@ -12,10 +12,12 @@ export class World {
   follow?:Actor;
   smoothing=1;
   pending?:{id:number;effect:string;restore?:boolean};
-  mark?:{map:Level;scene:number;values:Map<string,number>;poses:{x:number;y:number;vx:number;vy:number;visible:boolean}[]};
+  mark?:{cameraX:number;cameraY:number;follow?:string;smoothing:number;map:Level;scene:number;values:Map<string,number>;poses:{x:number;y:number;vx:number;vy:number;visible:boolean}[]};
   constructor(maps?:Atlas){this.library=maps;}
-  save(actors:Actor[]){
+  save(actors:Actor[],g:Graphics){
     if(this.map)this.mark=structuredClone({map:this.map,scene:this.scene,values:this.values,
+      cameraX:g.cameraX,cameraY:g.cameraY,smoothing:this.smoothing,
+      follow:this.follow&&actors.includes(this.follow)?this.follow.id:undefined,
       poses:actors.map(({x,y,vx,vy,visible})=>({x,y,vx,vy,visible}))});
   }
   load(id:number,actors:Actor[],restore=false){

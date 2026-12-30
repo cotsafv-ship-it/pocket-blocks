@@ -670,6 +670,25 @@ try {
   assert.equal(await $("#name").inputValue(),"Workshop kit");
   assert.equal(await $("#hint").textContent(),"Reach the flag.");
   console.log("PASS: folder, search, rename, template remix, version history, trash and restore");
+  const scrolling=JSON.parse(await readFile("examples/keylight.pocket","utf8"));
+  scrolling.name="Camera check";
+  scrolling.maps.levels=[scrolling.maps.levels[2]];
+  scrolling.maps.levels[0].spawns[0].x=20;
+  scrolling.stacks=[
+    {x:16,y:20,code:[["start"],["tracking","Pilot",1]]},
+    {x:16,y:180,code:[["tick"],["if",["touching","edge"],[["score",1]]]]},
+    {x:480,y:20,code:[["press","A"],["checkpoint","save"],["camera",0,0],["goXY",0,0],["checkpoint","restore"]]},
+    {x:480,y:380,code:[["press","B"],["score",["screenPos","x"]]]}
+  ];
+  await click("files");
+  await $("#import").setInputFiles({name:"camera.pocket",mimeType:"application/json",buffer:Buffer.from(JSON.stringify(scrolling))});
+  await page.waitForFunction(()=>document.querySelector("#name").value==="Camera check");await saved();
+  await click("run");await page.keyboard.press("KeyZ");await page.waitForTimeout(220);
+  assert.equal(await $("#screen").getAttribute("data-pilot"),"160,16");
+  assert.equal(await $("#screen").getAttribute("data-score"),"0");
+  await page.keyboard.press("KeyX");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="96");
+  await click("stop");console.log("PASS: restored camera and world edge sensor after import");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

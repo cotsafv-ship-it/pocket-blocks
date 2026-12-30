@@ -98,3 +98,5 @@ The cartridge sweep plays 3,600 input samples for each example file and Star Cat
 ## Phase 13 · Optional tutor
 
 Tests cover bounds, hint-only guided work, untrusted output, absent models, data minimisation and destroyed sessions. Chrome applies an offline preview and undoes it. The bundled browser run uses a simulated provider for the optional AI path. A real installed model needs a separate check.
+
+The post-integration tests in tests/worlds.test.mjs reproduced three failures before the fix. A sprite crossing the old screen boundary, a spawn beyond x = 128 in the second scene and a restored camera gave incorrect edge or position results. Verify all three, then use the Chromium camera fixture to save with A and inspect the restored screen coordinate with B.
