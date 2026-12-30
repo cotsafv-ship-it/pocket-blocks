@@ -171,6 +171,12 @@ export const specs = {
   backdrop: ["Looks","backdrop %1",[["number","name"]],"String",false],
   size: ["Looks","size",[],"Number",false],
   soundWait: ["Sound","play sound %1 until done",[["ping","bloop","chirp","pop","buzz","sweep"]],"",false],
+  sequence: ["Sound","play steps %1 at %2 bpm %3",["@A...",120,["once","loop"]],"",false],
+  noteBeat: ["Sound","play MIDI note %1 for %2 beats",[60,1],"",false],
+  restBeat: ["Sound","rest %1 beats",[1],"",false],
+  tempoTo: ["Sound","set tempo to %1 bpm",[120],"",false],
+  tempo: ["Sound","tempo",[],"Number",false],
+  soundEnd: ["Events","when sound ends",[],"hat",false],
   tone: ["Sound","start sound %1",[["ping","bloop","chirp","pop","buzz","sweep"]],"",true],
   beep: ["Sound","play %1 Hz for %2 seconds",[440,0.25],"",true],
   silence: ["Sound","stop all sounds",[],"",true],
@@ -559,6 +565,8 @@ export function decode(input: unknown): Game {
       } else if(slot==="?" || slot==="~") {
         if(value!==null) check(value,depth+1,checks(op,slot)??"value");
       } else if(nameField(slot)) {
+        if(op==="sequence"&&(typeof value!=="string"||!/^[A-L.]{1,16}$/.test(value)))
+          throw Error("Use Tools → Sound studio to enter 1–16 steps. A through L are notes and a dot is a rest.");
         if(typeof value!=="string" || value.length>48 || !value.trim())
           throw Error("Give “"+label+"” a name from 1 to 48 letters.");
       } else if(Array.isArray(value)) {

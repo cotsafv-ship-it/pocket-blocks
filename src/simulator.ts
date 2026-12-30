@@ -170,6 +170,9 @@ function playCues(){
   for(const cue of machine.audio)beep(cue);
   machine.audio=[];
 }
+export function previewNote(n:number,duration:number){
+  enableAudio();beep({hz:440*2**((n-69)/12),shape:"square",volume:50,duration,pan:0});
+}
 function beep(cue:Cue) {
   if(cue.stop){stopVoices();return;}
   if(!audio||!sound||!cue.volume||voices.size>=12)return;

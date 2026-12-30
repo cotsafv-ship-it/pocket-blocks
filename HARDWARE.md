@@ -56,3 +56,7 @@ Debugging runs in the browser. The 32-event log, breakpoint and current watch ar
 ## Phase 9 · Learn
 
 Lessons run locally. The final goal verifies the virtual LED, with manual guidance for a supervised hardware upload. No device is flashed and no account is needed. The checks are introductory, with one main behaviour per lesson.
+
+## Phase 10 · Sound studio
+
+The grid, notes and beat scheduling are simulator-only. Existing native tone and frequency commands use one buzzer voice. Volume is not calibrated on a physical board.

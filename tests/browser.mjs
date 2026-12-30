@@ -596,6 +596,12 @@ try {
   assert.match(await $("#challenge").textContent(),/Goal reached/);
   await click("skipLesson");await $("#findBlock").fill("");
   console.log("PASS: Learn movement, behaviour goal and local resume");
+  await action("openSound");
+  await $("#noteGrid [aria-label='C step 2']").click();await $("#bpm").fill("100");
+  await click("hearSteps");await screenshot("Sound");await click("applySteps");await saved();
+  assert.ok((await downloadProject()).stacks.some(s=>s.code[1]?.[0]==="sequence"&&s.code[1][1]==="AA......"&&s.code[1][2]===100));
+  await click("undo");await saved();assert.ok(!(await downloadProject()).stacks.some(s=>s.code[1]?.[0]==="sequence"));
+  console.log("PASS: note grid, sound preview, sequence export and undo");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

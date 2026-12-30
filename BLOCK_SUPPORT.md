@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 257 entries including legacy import. 90 have a native default.
+The catalogue has 263 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 216 · Advanced 256.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 222 · Advanced 262.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -133,6 +133,12 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 | backdrop | Looks | backdrop … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | size | Looks | size | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | soundWait | Sound | play sound … until done | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| sequence | Sound | play steps … at … bpm … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| noteBeat | Sound | play MIDI note … for … beats | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| restBeat | Sound | rest … beats | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| tempoTo | Sound | set tempo to … bpm | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| tempo | Sound | tempo | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| soundEnd | Events | when sound ends | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | tone | Sound | start sound … | Starter | Yes | C++ | Default | Round trip | No | One voice on device |
 | beep | Sound | play … Hz for … seconds | Standard | Yes | C++ | Default | Round trip | No | 100 to 8000 Hz |
 | silence | Sound | stop all sounds | Starter | Yes | C++ | Default | Round trip | No | See budgets |

@@ -76,3 +76,7 @@ Open Debug below the device and select Step. Watch position and speed as you mov
 ## Phase 9 · Learn
 
 Try Learn → Move on purpose, then the repair version. Students can reach the goal with buttons or any other script. In Lantern Maze, B creates another connected layout. Ask why moving only north or west in the generator cannot form a cycle. Use the teacher notes in each activity.
+
+## Phase 10 · Sound studio
+
+Tap a square to place a note. Tap again to make a rest. Preview plays the pattern once. Apply and press A to play it. Use Stop all sounds to cancel a loop. When sound ends runs only on natural completion. The simulator mute also silences the editor.

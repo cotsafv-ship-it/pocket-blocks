@@ -76,3 +76,7 @@ tests/debug.test.mjs compares expanded movement with 1,536 simultaneous directio
 ## Phase 9 · Learn
 
 Tests check all lesson targets, 20 connected maze generations and a complete button-only escape. Chrome covers example creation, hint, search, movement, goal detection and resume.
+
+## Phase 10 · Sound studio
+
+Audio tests check 440 Hz, non-blocking playback, fractional beat timing, cancellation, rest length and completion. Browser checks cover cells, preview, undo and export. Verify audio quality separately on speakers.

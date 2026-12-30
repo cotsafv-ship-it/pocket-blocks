@@ -106,3 +106,7 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 9 · Learn
 
 [Phase 8 checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52713440111) passed. 96 tests pass locally, including maze connectivity and play. Progress links to local project copies. Lesson 16 does not infer a physical upload from a simulated LED. Next add a bounded visual sound sequencer.
+
+## Phase 10 · Sound studio
+
+98 tests passed locally. A new pitch fixture caught a reversed clamp on 440 Hz playback, now corrected. The browser suite checks creation and undo. Phase 9 checks are tracked in [run 52713938258](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52713938258). Next extend the hardware workflow.

@@ -49,6 +49,26 @@ export class Machine {
   private previousContacts:Pairs=new Map();
   private contactGroups?:Map<Actor,string>;
   led="off"; counter=0; score=0; lives=3; over=false; hud=false; scoreOnly=false; scene:typeof scenes[number]="Plain"; frame=0;
+  tempo=120;
+  private sequence?:{steps:string;loop:boolean;index:number;time:number};
+  private quietAt=0;
+  private emitNote(midi:number,duration:number){
+    const hz=clip(440*2**((midi-69)/12+this.pitch/120),8000,20);
+    if(this.audio.length<32)this.audio.push({hz,duration,volume:this.volume,pan:this.pan,shape:"square"});
+    this.quietAt=Math.max(this.quietAt,this.frame+Math.ceil(duration*30));
+  }
+  private playStep(){
+    const seq=this.sequence;
+    if(!seq||seq.time>this.frame)return;
+    if(seq.index===seq.steps.length){
+      if(!seq.loop){this.sequence=undefined;return;}
+      seq.index=0;
+    }
+    const step=seq.steps[seq.index++];
+    seq.time+=900/this.tempo;
+    if(step!==".")this.emitNote(60+step.charCodeAt(0)-65,Math.max(1,Math.ceil(seq.time)-this.frame)/30);
+    else this.quietAt=Math.max(this.quietAt,Math.ceil(seq.time));
+  }
   sound=""; volume=100; pitch=0; pan=0; audio:Cue[]=[];
   constants=new Map<string,number>();
   private functionBudget=1500;
@@ -235,7 +255,7 @@ export class Machine {
       case "variable":return this.vars.get(a)??0;
       case "number":return num(a);
       case "x":return p.x; case "y":return p.y; case "direction":return p.angle;
-      case "size":return p.size; case "volume":return this.volume;
+      case "size":return p.size; case "volume":return this.volume;case "tempo":return this.tempo;
       case "timer":return this.timer; case "loud":return this.loudness;
       case "key":return this.key(a);
       case "mouse":return this.mouse.down;case "mx":return this.mouse.x;case "my":return this.mouse.y;
@@ -685,10 +705,17 @@ export class Machine {
           this[prop]=clip((op==="effectBy"?this[prop]:0)+num(b),max,-max);break;
         }
         case "resetFx":this.pitch=this.pan=0;break;
-        case "silence":this.sound="";this.audio=[{stop:true,hz:0,duration:0,volume:0,pan:0,shape:"sine"}];break;
+        case "tempoTo":this.tempo=clip(num(a),300,30);break;
+        case "sequence":
+          this.tempo=clip(num(b),300,30);
+          this.sequence={steps:a,loop:d==="loop",index:0,time:this.frame};this.playStep();break;
+        case "noteBeat":this.emitNote(clip(num(a),127),clip(num(b)*60/this.tempo,5,1/30));break;
+        case "restBeat":for(let n=clip(Math.round(num(a)*1800/this.tempo),3600,1);n>0;n--)yield;break;
+        case "silence":this.sequence=undefined;this.quietAt=0;this.sound="";this.audio=[{stop:true,hz:0,duration:0,volume:0,pan:0,shape:"sine"}];break;
         case "beep":case "tone":case "soundWait":{
           const hz=clip(Math.round((op==="beep"?num(a):note[a])*2**(this.pitch/120)),8000,100);
           const duration=op==="beep"?clip(num(b),5,0.01):0.1;
+          this.quietAt=Math.max(this.quietAt,this.frame+Math.ceil(duration*30));
           this.sound=op==="beep"?"beep":a;
           if(this.audio.length<32)this.audio.push({hz,duration,pan:this.pan,volume:this.volume,
             shape:a==="buzz"?"sawtooth":a==="pop"?"sine":a==="sweep"?"triangle":"square"});
@@ -731,6 +758,10 @@ export class Machine {
     this.graphics.tick();
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     const pending=[...this.jobs];
+    this.playStep();
+    if(this.quietAt&&this.frame>=this.quietAt&&!this.sequence){
+      this.quietAt=0;this.dispatch("soundEnd");
+    }
     const atStart=[...this.sprites,...this.clones];
     for(const a of atStart)a.motion.travelX=a.motion.travelY=0;
     for(const a of atStart){

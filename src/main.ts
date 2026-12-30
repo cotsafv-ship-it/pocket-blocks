@@ -7,6 +7,8 @@ import {lessons,progress,rememberLesson} from "./lessons.ts";
 import {observeGame} from "./simulator.ts";
 import {spec} from "./model.ts";
 import maze from "../examples/maze.pocket?raw";
+import {soundEditor} from "./soundEditor.ts";
+import {previewNote} from "./simulator.ts";
 import trail from "../examples/trail.pocket?raw";
 import beacon from "../examples/beacon.pocket?raw";
 import keylight from "../examples/keylight.pocket?raw";
@@ -253,6 +255,17 @@ function choice(label: string, details: string, fn: () => void) {
   button.onclick = fn;
   content.append(button);
 }
+el("openSound").onclick=()=>{
+  synchronize();if(!previous)return;
+  const stacks=allStacks();let target:Instruction|undefined;
+  for(const stack of stacks)if(mine(stack))walk(stack.code,l=>{if(l[0]==="sequence"&&isChosen(l))target=l;});
+  modal("Sound studio · simulator");
+  soundEditor(target,previewNote,line=>{
+    const next=target?replaceLine({...current,stacks},target,[line]):
+      decode({...current,stacks:[...stacks,{actor:owner(),x:32,y:Math.max(0,...stacks.filter(mine).map(s=>s.y))+360,code:[["press","A"],line]}]});
+    commitSprite(next,actor);dialog.close();center(ws);
+  });
+};
 el("explainBlock").onclick=()=>{
   synchronize();if(!previous)return;
   const line=chosen();if(!line)return notice("Choose a block in your script first.");

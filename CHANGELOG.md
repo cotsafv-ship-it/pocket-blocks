@@ -49,3 +49,7 @@ Step one frame, run at half or quarter speed, watch the last clicked expression,
 ## Phase 9 · Learn
 
 Sixteen offline lessons include editable examples, runtime goals, hints, challenges, block lookup, local progress, restart and resume. Two repair activities and a prediction question are included. Lantern Maze uses a north-west carving algorithm.
+
+## Phase 10 · Sound studio
+
+Tools → Sound studio adds a 12-row note editor with preview, tempo, 1–16 half-beat steps, rests and looping. A sequence is an editable command. Click it and reopen Sound studio to update it.

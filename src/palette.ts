@@ -8,6 +8,9 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  sequence:"Each step lasts half a beat. Use Tools → Sound studio to edit notes and rests. A through L are the twelve pitches starting at C4.",
+  noteBeat:"60 is middle C. This note starts immediately. Use rest to let it finish.",
+  soundEnd:"Runs when the last note or effect ends. Stop all sounds cancels it.",
   function3:"Return a number or condition using A, B and C. Use temporary values, If, Repeat and Return. Other commands belong outside a reporter.",
   result3:"Define a number function with the same name on this sprite. Drag variables into A, B and C.",
   test3:"Drop this inside If. Use Return condition in a matching condition function.",
