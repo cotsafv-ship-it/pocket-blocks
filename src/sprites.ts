@@ -65,6 +65,7 @@ export function removeSprite(input:Game,index:number){
       throw Error(other+" still uses "+game.names[index]+". Change its target or remove the referring block first.");
     }
   }
+  for(const map of game.maps?.levels??[])map.spawns=map.spawns.filter(p=>p.actor!==id);
   game.ids.splice(index,1);game.names.splice(index,1);game.art.splice(index,1);
   game.order=game.order.filter(key=>key!==id);
   game.starts=game.starts?.filter(p=>p.actor!==id);

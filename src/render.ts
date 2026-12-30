@@ -107,6 +107,7 @@ export function draw(
       }
     }
   }
+  m.world.draw(0,g,bits);
   g.paint(g.back,box,set);
   m.contacts.clear();
   for(const a of m.drawOrder()){
@@ -114,15 +115,16 @@ export function draw(
     const rows=m.image(a), fx=(key:string)=>a.fx.get(key)??0;
     const samples=new Set<string>();
     const {w,h,min,minY}=spriteLimits(a),filled=sampler(a,rows);
-    const x0=Math.trunc(a.x)-min,y0=Math.trunc(a.y)-minY;
-    const left=a.tile==="left"?0:x0, top=a.tile==="top"?0:y0;
-    const right=a.tile==="right"?128:x0+w, bottom=a.tile==="bottom"?64:y0+h;
+    const x0=Math.trunc(a.x)-min-g.cameraX,y0=Math.trunc(a.y)-minY-g.cameraY;
+    const left=a.tile==="left"?0:Math.max(0,x0), top=a.tile==="top"?0:Math.max(0,y0);
+    const right=a.tile==="right"?128:Math.min(128,x0+w), bottom=a.tile==="bottom"?64:Math.min(64,y0+h);
+    if(right<=left||bottom<=top)continue;
     const under=m.senseColour?ctx.getImageData(left+ox,top+oy,right-left,bottom-top).data:null;
     ctx.save();
     ctx.fillStyle=fx("colour")||fx("brightness")?"hsl("+(218+fx("colour")*1.8)+" 46% "+Math.max(0,Math.min(100,18+fx("brightness")))+"%)":ink;
     ctx.globalAlpha=1-Math.max(0,Math.min(100,fx("ghost")))/100;
     for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
-      if(x<0||x>=128||y<0||y>=64||!filled(x,y))continue;
+      if(x<0||x>=128||y<0||y>=64||!filled(x+g.cameraX,y+g.cameraY))continue;
       if(under){
         const offset=((y-top)*(right-left)+x-left)*4;
         const hex=Array.from(under.subarray(offset,offset+3),c=>c.toString(16).padStart(2,"0")).join("");
@@ -133,6 +135,7 @@ export function draw(
     if(under)m.contacts.set(a,samples);
     ctx.restore();
   }
+  m.world.draw(1,g,bits);
   g.paint(g.front,box,set);
   for(const p of g.particles)box(Math.round(p.x),Math.round(p.y));
   if(g.remaining>0&&g.effect!=="shake"){

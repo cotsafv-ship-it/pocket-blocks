@@ -40,3 +40,7 @@ The Physics category, new first-contact and separation events, and motion templa
 ## Phase 5 · Drawing and Pulse Check
 
 Drawing requires the simulator. Each plane uses 8,192 bytes. World drawing uses the camera origin, initially zero. The limited alphabet replaces unsupported characters with a question mark. No physical tests.
+
+## Phase 6 · Worlds and Keylight
+
+Simulator only. Up to eight 64 × 64 maps and 16 eight-pixel tile designs. Checkpoints keep one copy of tiles, scene numbers and variables, and original actor poses during this run. Clones, playback state and pending scripts are not restored.

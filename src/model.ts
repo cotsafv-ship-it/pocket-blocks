@@ -1,3 +1,4 @@
+import {checkMaps,kinds,type Atlas} from "./maps.ts";
 import {checkSheets,type Sheet} from "./assets.ts";
 /** Phase 1 cartridge format. Every operation has fixed arity and bounded fields. */
 export const profile = {
@@ -27,6 +28,7 @@ export const colors = {
   Events: "#e8a509",
   Motion: "#2763bd",
   Physics: "#116d77",
+  Worlds: "#1b617a",
   Drawing: "#914387",
   Looks: "#7440c6",
   Game: "#007866",
@@ -51,6 +53,28 @@ export const edges = ["bottom","top","left","right","any"] as const;
 export const scenes=["Plain","Orbit","Hills","Dusk"] as const;
 export const tileModes=["top","bottom","left","right","off"] as const;
 export const specs = {
+  loadMap: ["Worlds","load map %1",[1],"",false],
+  tileAt: ["Worlds","%1 tile at column %2 row %3",[["base","front"],0,0],"Number",false],
+  tileKind: ["Worlds","type at column %1 row %2",[0,0],"String",false],
+  writeTile: ["Worlds","on %1 set column %2 row %3 to tile %4",[["base","front"],0,0,1],"",false],
+  onTile: ["Worlds","touching a %1 tile?",[kinds],"Boolean",false],
+  toTile: ["Worlds","go to column %1 row %2",[1,1],"",false],
+  gridUnit: ["Worlds","%1 of %2",[["pixel to tile","tile to pixel"],8],"Number",false],
+  camera: ["Worlds","camera x %1 y %2",[0,0],"",false],
+  panBy: ["Worlds","move camera x %1 y %2",[8,0],"",false],
+  tracking: ["Worlds","follow %1 smoothing %2",[spriteIds,1],"",false],
+  viewport: ["Worlds","camera %1",[["x","y"]],"Number",false],
+  screenPos: ["Worlds","my screen %1",[["x","y"]],"Number",false],
+  switchLevel: ["Worlds","switch to scene %1 with %2",[1,["cut","wipe in","flash"]],"",false],
+  levelStart: ["Events","when scene %1 begins",[1],"hat",false],
+  levelEnd: ["Events","when scene %1 ends",[1],"hat",false],
+  levelNo: ["Worlds","scene number",[],"Number",false],
+  resetLevel: ["Worlds","restart this scene",[],"",false],
+  pauseLevel: ["Worlds","%1 scene",[["pause","resume"]],"",false],
+  scenePaused: ["Worlds","scene paused?",[],"Boolean",false],
+  checkpoint: ["Worlds","%1 checkpoint",[["save","restore"]],"",false],
+  sceneValue: ["Variables","scene variable %1",["@coins"],"Number",false],
+  sceneSet: ["Variables","set scene variable %1 to %2",["@coins",0],"",false],
   pen: ["Drawing","draw in %1",[["ink","paper","invert","transparent"]],"",false],
   plane: ["Drawing","drawing layer %1",[["front","back"]],"",false],
   space: ["Drawing","draw in %1 coordinates",[["screen","world"]],"",false],
@@ -326,6 +350,7 @@ export function nativeProblem([op,a,b]:Instruction):string|undefined{
 }
 export function nativeInfo(game:Game) {
   const unsupported=new Set<string>(), variables=new Set<string>();
+  if(game.maps)unsupported.add("Worlds · play tilemaps and scenes in the simulator.");
   for(const sheet of game.sheets??[]){
     const label=game.names?.[idsOf(game).indexOf(sheet.actor)]??sheet.actor;
     unsupported.add(label+" · custom artwork, animation or collision box. Use the simulator or restore a single 8×8 costume with the full box.");
@@ -367,6 +392,7 @@ export type Stack = { note?: string; actor?: string; x: number; y: number; code:
 export const stageFields=["x","y","vx","vy","angle"] as const;
 export type Placement={actor:string;visible?:boolean}&Partial<Record<typeof stageFields[number],number>>;
 export type Game = {
+  maps?:Atlas;
   starts?:Placement[];
   version: 1|2;
   sheets?:Sheet[];
@@ -454,7 +480,7 @@ export function starter(demo: boolean): Game {
 export function decode(input: unknown): Game {
   function fail():never { throw Error("Invalid or unsupported Pocket Blocks project"); }
   if(!input || typeof input!=="object") return fail();
-  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,ids,order,locals,sheets}=input as Partial<Game>;
+  const {profile:id,version,art,stacks,names,variables,lists,hint,starts,maps,ids,order,locals,sheets}=input as Partial<Game>;
   if(id!==profile.id || (version!==1&&version!==2) || !Array.isArray(art) || art.length<(version===1?2:1) || art.length>spriteIds.length ||
      !art.every(rows=>Array.isArray(rows)&&rows.length===8&&rows.every(v=>Number.isInteger(v)&&v>=0&&v<=255)) ||
      !Array.isArray(stacks)) return fail();
@@ -471,6 +497,7 @@ export function decode(input: unknown): Game {
     !ids.every(id=>spriteIds.some(key=>key===id))||!order||!validNames(order,8,16)||
     order.length!==ids.length||!order.every(id=>ids.includes(id))))return fail();
   const available:string[]=ids??spriteIds.slice(0,art.length);
+  if(maps!==undefined){if(version!==2)fail();checkMaps(maps,available);}
   if(sheets!==undefined)checkSheets(sheets,available);
   if(locals!==undefined&&(!Array.isArray(locals)||locals.length>art.length||
     !locals.every(p=>p&&available.includes(p.actor)&&validNames(p.names,64,48))||
@@ -487,7 +514,7 @@ export function decode(input: unknown): Game {
       for(const k of stageFields){
         if(!(k in item))continue;
         const v=item[k]!;
-        const [lo,hi]=k==="x"?[-16,128]:k==="y"?[-16,64]:k==="angle"?[-180,180]:[-8,8];
+        const [lo,hi]=k==="x"?[-16,maps?512:128]:k==="y"?[-16,maps?512:64]:k==="angle"?[-180,180]:[-8,8];
         if(!Number.isFinite(v)||v<lo||v>hi)throw Error("Choose "+k+" between "+lo+" and "+hi+" in Starting pose.");
       }
     }
@@ -534,7 +561,7 @@ export function decode(input: unknown): Game {
       } else if(typeof value!=="string"||value.length>256) fail();
     });
   }
-  return {version,profile:id,art,...(ids?{ids,order}:{}),...(sheets?.length?{sheets}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
+  return {version,profile:id,art,...(maps?{maps}:{}),...(ids?{ids,order}:{}),...(sheets?.length?{sheets}:{}),...(locals?.length?{locals}:{}),...(starts?.length?{starts}:{}),...(hint?{hint}:{}),...(names?{names}:{}),...(variables?{variables}:{}),...(lists?{lists}:{}),
     stacks:stacks.map(stack=>{
     if(!stack) return fail();
     const {x,y,actor,note}=stack;

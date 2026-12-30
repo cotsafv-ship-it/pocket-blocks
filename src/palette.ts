@@ -8,6 +8,11 @@ const starter=new Set<Op>([...quick,"hit","miss","place","drift","scatter","boun
 const advanced=new Set<Op>(["attribute","colour","colours","user","days","current","loud","pow","math","pi","cloneStart","clone","removeClone",
   "rotation","effectBy","soundFx","effect","changeEffect","layers","layer","stageInfo"]);
 const examples:Partial<Record<Op,string>>={
+  loadMap:"Open Worlds to paint a map. This loads fresh tiles without firing scene events.",
+  switchLevel:"Scene numbers are shown in Worlds. This starts fresh tiles, spawns and scene variables on the next frame.",
+  tracking:"Larger smoothing makes the camera catch up gradually. Use 1 to follow immediately.",
+  pauseLevel:"Pauses motion and scene time. Use a button event to resume.",
+  checkpoint:"Saves the tiles, scene variables and sprite positions in this run.",
   space:"World points are projected with the current camera. Redraw each frame when scrolling.",
   pixelAt:"Reads ink on the current drawing layer. Transparent pixels and paper both return false.",
   plane:"Back draws below sprites. Front draws above them, under the score.",

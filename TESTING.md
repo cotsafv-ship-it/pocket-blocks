@@ -60,3 +60,7 @@ For additional stress testing, try eight tiled actors with many clones on the sl
 ## Phase 5 · Drawing and Pulse Check
 
 The graphics fixtures compare edge pixels, transformed clones, layers, transparency, HUD, 64 particles and reaction timing. Browser tests open Drawing, round-trip Pulse Check, read a canvas pixel and tap A after GO.
+
+## Phase 6 · Worlds and Keylight
+
+Run tests/worlds.test.mjs for invalid maps, sparse ownership, one-pixel substeps, camera bounds, save and restore, cancellation, pause and both Keylight endings. Browser coverage includes authoring, Undo, Redo, export and a Keylight pickup.

@@ -90,3 +90,7 @@ With the classroom changes from PR 8 integrated, 80 local tests pass without ski
 ## Phase 5 · Drawing
 
 84 local tests passed, zero skips. The new screen fixtures cover both planes and the resolution limits. Pulse Check is editable through New. This revision uses the sprite and classroom fixes with the blank bitmap guard. CI covers both browser packages, native defaults and ARM fixtures. Drawing is flagged as simulator only. Next add worlds, scenes and camera controls.
+
+## Phase 6 · Worlds
+
+Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52711547446). 88 local tests now pass, including both endings of Keylight. Optional validated maps on v2 projects leave v1 untouched. See TESTING.md and the PR for browser checks. This feature requires the simulator. Next extend procedures and scoped variables.

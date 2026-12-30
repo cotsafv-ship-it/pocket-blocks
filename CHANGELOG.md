@@ -33,3 +33,7 @@ PRs 1–3 added the XIAO toolchain, nested expressions, sprite-specific workspac
 ## Phase 5 · Drawing and Pulse Check
 
 Drawing adds clipped lines, shapes, stamps, text, bars, two persistent planes and timed effects. Pulse Check uses these blocks for a reaction game.
+
+## Phase 6 · Worlds and Keylight
+
+The grid icon opens Worlds. Paint, fill, copy, resize, edit tiles, place actors and undo. Two layers per scene share one tile palette. Camera, scene variables, checkpoints and tile physics work in the simulator.

@@ -886,3 +886,16 @@ button:focus-visible,summary:focus-visible,select:focus-visible,input:focus-visi
 #behaviours summary {cursor:pointer;font-weight:650;color:var(--purple);padding:10px 0}
 #behaviours small {display:block;margin-bottom:12px}
 #behaviours select {max-width:100%}
+
+dialog:has(.workshop) { width:min(860px,96vw); }
+#content:has(.workshop) { max-height:78vh; }
+.workshop>div { display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:12px; }
+.workshop input,.workshop select { min-height:36px; max-width:145px; border-radius:8px; padding:5px; }
+.workshop input[type=number] { width:66px; }
+#content .workshop button { flex-direction:row; align-items:center; width:auto; padding:8px 12px; margin:0; min-height:38px; }
+#content .workshop button[aria-pressed=true] { background:#ede3ff; color:#402981; box-shadow:0 0 0 2px #7452c5 inset; }
+#worldStudio .pan { display:block; overflow:auto; max-height:39vh; padding:10px; background:#273758; border-radius:12px; }
+#worldStudio canvas { background:#c2fadd; image-rendering:pixelated; touch-action:none; cursor:crosshair; display:block; }
+#mapBoard { margin:auto; }
+#swatches canvas { width:24px; height:24px; }
+#tileBrush { width:72px; height:72px; }

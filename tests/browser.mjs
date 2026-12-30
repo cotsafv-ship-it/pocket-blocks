@@ -535,6 +535,27 @@ try {
   await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
   await click("stop");
   console.log("PASS: clipped drawing, reaction game and graphics export");
+  await click("worlds");
+  await $("#mapBoard").click({position:{x:10,y:12}});
+  await click("mapUndo");await click("mapRedo");await click("addMap");
+  await $("#mapName").fill("Castle");await $("#mapName").press("Tab");
+  await $("#mapTool").selectOption("Place spawn");
+  await $("#mapBoard").click({position:{x:39,y:80}});
+  await screenshot("Worlds");
+  await click("mapSave");await saved();
+  const atlas=(await downloadProject()).maps;
+  assert.equal(atlas.levels[0].layers[0][0],1);
+  assert.equal(atlas.levels[1].name,"Castle");
+  assert.equal(atlas.levels[1].spawns[0].x,1);
+  await click("undo");await saved();assert.equal((await downloadProject()).maps,undefined);
+  await click("redo");await saved();assert.deepEqual((await downloadProject()).maps,atlas);
+  console.log("PASS: map painting, spawn placement, scene rename, project undo and export");
+  await click("new");await $("#content button").filter({hasText:"Keylight"}).click();
+  await click("run");await page.keyboard.press("KeyZ");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.pilot==="8,16");
+  await page.keyboard.down("ArrowRight");
+  await page.waitForFunction(()=>document.querySelector("#screen").dataset.score==="1");
+  await page.keyboard.up("ArrowRight");await click("stop");
   // A second student path uses Chromium's touch input to build from blank.
   await click("new");
   await page.getByText("Blank project",{exact:false}).click();

@@ -1,3 +1,4 @@
+import {World} from "./world.ts";
 import {Graphics} from "./graphics.ts";
 import {dynamics,integrate,overlap,supports,type Pairs} from "./physics.ts";
 import {spriteLimits,extent} from "./geometry.ts";
@@ -7,7 +8,7 @@ import {layers} from "./sprites.ts";
 import { profile, artLibrary, event, finite, walk, idsOf, compares, scenes, type Button, type Game, type Instruction } from "./model.ts";
 
 export const costumes=[...Object.keys(artLibrary),"Pilot art","Star art"];
-const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,motion:dynamics(),flickerUntil:0,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
+const body=(id:string,index:number,sheet:Sheet)=>({id,sheet,worldW:128,worldH:64,motion:dynamics(),flickerUntil:0,width:sheet.width,height:sheet.height,box:sheet.box as Box|undefined,
   clip:sheet.clips.find(c=>c.id===sheet.initial)??sheet.clips[0],frameIndex:0,elapsed:0,playing:!!sheet.initial,finished:false,custom:true,tile:"off",draggable:false,x:60,y:28,vx:0,vy:0,visible:id==="Pilot",angle:90,rotation:"don't rotate",
   locals:new Map<string,Value>(),artIndex:6+index,costume:6+index,size:100,layer:index===0?1:index===1?0:index,fx:new Map<string,number>(),bubble:"",think:false});
 export type Actor=ReturnType<typeof body>;
@@ -33,6 +34,7 @@ const angle=(n:number)=>((n%360+540)%360)-180;
 const note:Record<string,number>={ping:880,bloop:220,chirp:600,pop:330,buzz:110,sweep:700};
 
 export class Machine {
+  world:World;
   graphics=new Graphics();
   sprites:Actor[];
   pilot:Actor; star:Actor; clones:Actor[]=[];
@@ -78,6 +80,7 @@ export class Machine {
   }
   senseColour=false;
   constructor(game:Game,inputs?:{username:string;loudness:number}) {
+    this.world=new World(game.maps);
     const order=layers(game);
     this.sprites=idsOf(game).map((id,i)=>({...body(id,i,sheetFor(game,id,i)),layer:order.indexOf(id)}));
     this.pilot=this.sprites.find(s=>s.id==="Pilot")??this.sprites[0];
@@ -88,7 +91,12 @@ export class Machine {
     if(inputs){this.username=inputs.username;this.loudness=inputs.loudness;}
     for(const s of game.stacks) walk(s.code,([op])=>{if(op==="colour"||op==="colours")this.senseColour=true;});
     this.handlers=game.stacks.map(s=>s.code).filter(c=>event(c[0][0]));
+    if(game.maps){
+      this.world.scene=game.maps.levels[0].id;
+      this.world.load(this.world.scene,this.sprites);
+    }
     this.dispatch("start");
+    if(this.world.scene)this.dispatch("levelStart",String(this.world.scene));
     for(const {actor,...values} of game.starts??[]){
       const sprite=this.byId.get(actor)!;
       Object.assign(sprite,values);
@@ -96,7 +104,8 @@ export class Machine {
     }
     this.bounds();
     const actors=[...this.sprites,...this.clones];
-    for(const a of actors)supports(a,actors);
+    for(const a of actors)supports(a,actors,undefined,this.world);
+    this.world.update(this.graphics);
   }
   image(a:Actor){
     if(a.custom)return a.clip.frames[a.frameIndex].rows;
@@ -157,6 +166,15 @@ export class Machine {
       return op==="gt"?diff>0:op==="lt"?diff<0:op==="gte"?diff>=0:op==="lte"?diff<=0:op==="ne"?diff!==0:diff===0;
     }
     switch(op){
+      case "tileAt":return this.world.cell(Math.floor(num(b)),Math.floor(num(v[3])),a==="base"?0:1);
+      case "tileKind":return this.world.type(Math.floor(num(a)),Math.floor(num(b)));
+      case "onTile":return this.world.touches(p,a);
+      case "gridUnit":return a==="pixel to tile"?Math.floor(num(b)/8):num(b)*8;
+      case "viewport":return a==="x"?this.graphics.cameraX:this.graphics.cameraY;
+      case "screenPos":return a==="x"?p.x-this.graphics.cameraX:p.y-this.graphics.cameraY;
+      case "levelNo":return this.world.scene;
+      case "scenePaused":return this.world.paused;
+      case "sceneValue":return this.world.values.get(a)??0;
       case "pixelAt":return this.graphics.read(this.graphics.x(num(a)),this.graphics.y(num(b)));
       case "truth":return a==="true";
       case "text":return str(a);
@@ -340,6 +358,8 @@ export class Machine {
             if(high)edges.add(code);else edges.delete(code);
           }
         }
+        if(phase==="pausedInput")match=op==="press"&&this.keys.has(a)&&!this.previous.has(a);
+        if((phase==="levelStart"||phase==="levelEnd")&&match)match=Number(value(a))===Number(name);
         if(!match || ((phase==="receive"||phase==="sceneEvent")&&a!==name))continue;
         const busy=[...this.jobs].find(j=>j.code===code&&j.actor===actor);
         if(busy){started.push(busy);continue;}
@@ -365,7 +385,7 @@ export class Machine {
       t.x=x;t.y=y;
     }
     const delta=(a:Button,b:Button)=>Number(this.keys.has(a))-Number(this.keys.has(b));
-    const g=this.graphics, X=(n:unknown)=>g.x(num(n)),Y=(n:unknown)=>g.y(num(n)),N=(n:unknown)=>Math.round(num(n));
+    const w=this.world,g=this.graphics, X=(n:unknown)=>g.x(num(n)),Y=(n:unknown)=>g.y(num(n)),N=(n:unknown)=>Math.round(num(n));
     for(const [op,a,b,d,e,f,h] of code){
       if(this.over||this.stopped||!this.active||!this.jobs.has(this.active))return;
       if(--this.budget<=0){
@@ -373,6 +393,34 @@ export class Machine {
         yield;
       }
       switch(op){
+        case "loadMap":
+          if(!w.load(N(a),[...this.sprites,...this.clones]))this.warnings.add("Open Worlds and add that map number first.");
+          else w.camera(g,0,0);
+          break;
+        case "writeTile":{
+          const x=Math.floor(num(b)),y=Math.floor(num(d)),id=N(e);
+          if(!w.map||x<0||x>=w.map.w||y<0||y>=w.map.h||id<0||id>w.library!.tiles.length)
+            this.warnings.add("Choose a tile and a cell inside the current map. Rows and columns start at 0.");
+          else w.cell(x,y,a==="base"?0:1,id);
+          break;
+        }
+        case "toTile":p.x=N(a)*8;p.y=N(b)*8;p.motion.travelX=p.motion.travelY=0;break;
+        case "camera":case "panBy":
+          w.follow=undefined;w.camera(g,num(a)+(op==="panBy"?g.cameraX:0),num(b)+(op==="panBy"?g.cameraY:0));break;
+        case "tracking":w.follow=dest(a);w.smoothing=clip(N(b),60,1);break;
+        case "sceneSet":w.values.set(a,num(b));break;
+        case "pauseLevel":w.paused=a==="pause";break;
+        case "checkpoint":
+          if(!w.map||a==="restore"&&!w.mark)this.warnings.add("Load a map and save a checkpoint before restoring.");
+          else if(a==="save")w.save(this.sprites);
+          else w.pending={id:w.mark!.scene,effect:"cut",restore:true};
+          break;
+        case "switchLevel":case "resetLevel":{
+          const id=op==="resetLevel"?w.scene:N(a);
+          if(!w.library?.levels.some(m=>m.id===id))this.warnings.add("Open Worlds and create the target scene first.");
+          else w.pending={id,effect:b??"cut"};
+          break;
+        }
         case "pen":g.ink=a;break;
         case "plane":g.layer=a==="front"?g.front:g.back;break;
         case "space":g.world=a==="world";break;
@@ -578,6 +626,31 @@ export class Machine {
   }
   step(keys:Set<Button>) {
     if(this.over||this.stopped)return;
+    const w=this.world;
+    if(w.pending){
+      this.budget=profile.frameWork;this.keys=keys;this.previous=new Set(keys);this.audio=[];this.sound="";
+      const next=w.pending;w.pending=undefined;
+      this.dispatch("levelEnd",String(w.scene));
+      for(const job of this.jobs)this.cancel(job);
+      this.clones=[];this.edges.clear();this.contactsAtStep.clear();this.previousContacts.clear();
+      w.scene=next.id;w.values.clear();w.paused=false;w.follow=undefined;
+      w.load(next.id,this.sprites,next.restore);
+      this.graphics=new Graphics();
+      this.graphics.effect=next.effect;
+      if(next.effect!=="cut")this.graphics.duration=this.graphics.remaining=9;
+      if(!next.restore)this.dispatch("levelStart",String(w.scene));
+      this.bounds();w.update(this.graphics);
+      for(const a of this.sprites){
+        a.motion.grounded=a.motion.ceiling=a.motion.left=a.motion.right=false;
+        supports(a,this.sprites,undefined,w);
+      }
+      return;
+    }
+    if(w.paused){
+      this.audio=[];this.sound="";
+      this.keys=keys;this.budget=profile.frameWork;
+      this.dispatch("pausedInput");this.previous=new Set(keys);this.mouse.click=false;return;
+    }
     this.graphics.tick();
     this.frame++;this.keys=keys;this.budget=profile.frameWork;this.sound="";this.audio=[];
     const pending=[...this.jobs];
@@ -596,9 +669,9 @@ export class Machine {
     const actors=[...this.sprites,...this.clones];
     this.previousContacts=this.contactsAtStep;
     this.contactsAtStep=new Map();
-    integrate(actors,this.contactsAtStep,this.exits,a=>this.image(a));
+    integrate(actors,this.contactsAtStep,this.exits,a=>this.image(a),w);
     this.bounds();
-    for(const a of actors)supports(a,actors,this.contactsAtStep);
+    for(const a of actors)supports(a,actors,this.contactsAtStep,w);
     for(let i=0;i<actors.length;i++)for(let j=i+1;j<actors.length;j++){
       const a=actors[i],b=actors[j];
       if(overlap(a,b,t=>this.image(t))){
@@ -607,6 +680,6 @@ export class Machine {
     }
     this.contactGroups=new Map(actors.map(a=>[a,a.motion.group]));
     try{this.dispatch("contacts");}finally{this.contactGroups=undefined;}
-    this.bounds();
+    this.bounds();w.update(this.graphics);
   }
 }

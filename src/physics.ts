@@ -1,3 +1,4 @@
+import type {World} from "./world.ts";
 import {finite} from "./model.ts";
 import type {Actor} from "./engine.ts";
 import {extent,spriteLimits,sampler} from "./geometry.ts";
@@ -51,7 +52,7 @@ function respond(a:Actor,axis:"x"|"y",bounce:number){
 }
 // Sequential, stable actor order. Solid bodies are kinematic, not impulse pairs.
 // A swept axis moves at most one pixel per substep, even at the 32 px/tick cap.
-function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<string>){
+function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<string>,world?:World){
   const m=a.motion,{min,minY,maxX,maxY}=spriteLimits(a);
   const limit=(v:number)=>finite(Math.min(m.limit,Math.max(-m.limit,v)));
   a.vx=limit((a.vx+m.ax)*(1-m.friction));a.vy=limit(a.vy+m.ay+m.gravity);
@@ -82,6 +83,12 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
         correction=offset;
         walls=[b];
       }else if(offset===correction)walls.push(b);
+    }
+    if(delta&&world?.map){
+      const tile=world.wall(a,axis,delta);
+      if(tile!==undefined&&(!walls||(positive?tile<correction:tile>correction))){
+        correction=tile;walls=[];
+      }
     }
     a[axis]+=correction;
     if(a[axis]<lo||a[axis]>hi){
@@ -116,12 +123,18 @@ function advanceActor(a:Actor,actors:Actor[],hits:Pairs,image:Image,edges:Set<st
   }
   a.x=finite(a.x);a.y=finite(a.y);
 }
-export function supports(a:Actor,actors:Actor[],hits?:Pairs){
+export function supports(a:Actor,actors:Actor[],hits?:Pairs,world?:World){
   if(a.motion.mode!=="automatic")return;
   const m=a.motion,{min,minY,maxX,maxY}=spriteLimits(a);
   if(m.edge!=="wrap"){
     m.grounded||=a.y===maxY&&a.vy>=0;m.ceiling||=a.y===minY&&a.vy<=0;
     m.left||=a.x===min&&a.vx<=0;m.right||=a.x===maxX&&a.vx>=0;
+  }
+  if(world?.map){
+    m.grounded||=world.wall(a,"y",1e-6)!==undefined;
+    m.ceiling||=world.wall(a,"y",-1e-6)!==undefined;
+    m.left||=world.wall(a,"x",-1e-6)!==undefined;
+    m.right||=world.wall(a,"x",1e-6)!==undefined;
   }
   // Evaluate support only once all actors have moved and been bounded.
   for(const b of actors){
@@ -133,7 +146,7 @@ export function supports(a:Actor,actors:Actor[],hits?:Pairs){
     }
   }
 }
-export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>,image:Image){
+export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>,image:Image,world?:World){
   exits.clear();
   for(const a of actors){
     hits.set(a,new Set());exits.set(a,new Set());
@@ -144,7 +157,7 @@ export function integrate(actors:Actor[],hits:Pairs,exits:Map<Actor,Set<string>>
   for(const a of actors){
     const edges=exits.get(a)!;
     const {min,minY,maxX,maxY}=spriteLimits(a);
-    if(a.motion.mode==="automatic")advanceActor(a,actors,hits,image,edges);
+    if(a.motion.mode==="automatic")advanceActor(a,actors,hits,image,edges,world);
     else if(a.motion.mode==="legacy"){
       a.x=finite(a.x+a.vx);a.y=finite(a.y+a.vy);
     }

@@ -1,10 +1,10 @@
 import type {Actor} from "./engine.ts";
 // Tiled artwork is one solid strip, including its partially visible end tile.
-export function spriteLimits(a:Pick<Actor,"size"|"width"|"height">){
+export function spriteLimits(a:Pick<Actor,"size"|"width"|"height"> & {worldW?:number;worldH?:number}){
   const ratio=Math.min(a.size/100,128/a.width,64/a.height);
   const w=Math.max(1,Math.round(a.width*ratio)),h=Math.max(1,Math.round(a.height*ratio));
   const min=Math.floor(w/2)-Math.floor(a.width/2),minY=Math.floor(h/2)-Math.floor(a.height/2);
-  return {min,minY,w,h,maxX:128+min-w,maxY:64+minY-h};
+  return {min,minY,w,h,maxX:(a.worldW??128)+min-w,maxY:(a.worldH??64)+minY-h};
 }
 export function extent(a:Actor,snapToPixels=false) {
   const {min,minY,w,h}=spriteLimits(a);
@@ -14,9 +14,9 @@ export function extent(a:Actor,snapToPixels=false) {
   const y=(snapToPixels?Math.trunc(a.y):a.y)-minY,b=a.box;
   return {
     left:a.tile==="left"?0:x+(b?Math.floor(b.x*w/a.width):0),
-    right:a.tile==="right"?128:x+(b?Math.ceil((b.x+b.w)*w/a.width):w),
+    right:a.tile==="right"?a.worldW:x+(b?Math.ceil((b.x+b.w)*w/a.width):w),
     top:a.tile==="top"?0:y+(b?Math.floor(b.y*h/a.height):0),
-    bottom:a.tile==="bottom"?64:y+(b?Math.ceil((b.y+b.h)*h/a.height):h)
+    bottom:a.tile==="bottom"?a.worldH:y+(b?Math.ceil((b.y+b.h)*h/a.height):h)
   };
 }
 

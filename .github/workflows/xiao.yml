@@ -33,6 +33,7 @@ jobs:
             src/assets.ts
             src/compiler.ts
             src/model.ts
+            src/maps.ts
             src/runtime.ts
             package.json
             README.md

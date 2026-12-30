@@ -1,9 +1,9 @@
 # Block support
 
 Generated from the editor registry with `node tests/support.mjs > BLOCK_SUPPORT.md`.
-The catalogue has 219 entries including legacy import. 90 have a native default.
+The catalogue has 241 entries including legacy import. 90 have a native default.
 
-The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 187 · Advanced 218.
+The editor column lists the first toolbox level that offers each block. Higher levels include the lower levels. Load means a legacy block can be opened and edited. Starter 35 · Standard 209 · Advanced 240.
 
 Default covers validation, simulation or reporter evaluation, and native acceptance or explicit rejection. Round trip covers Blockly import, an edit and export in Chrome. These labels describe test coverage. See DEVELOPMENT_STATUS.md for run results. They do not imply exhaustive gameplay testing.
 
@@ -15,6 +15,28 @@ The editor supports 512 nodes per project, 12 levels, up to eight sprites and tw
 
 | Opcode | Category | Block | Editor | Simulator | Board | Automated | Browser | Physical | Limit |
 |---|---|---|---|---|---|---|---|---|---|
+| loadMap | Worlds | load map … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| tileAt | Worlds | … tile at column … row … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| tileKind | Worlds | type at column … row … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| writeTile | Worlds | on … set column … row … to tile … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| onTile | Worlds | touching a … tile? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| toTile | Worlds | go to column … row … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| gridUnit | Worlds | … of … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| camera | Worlds | camera x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| panBy | Worlds | move camera x … y … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| tracking | Worlds | follow … smoothing … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| viewport | Worlds | camera … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| screenPos | Worlds | my screen … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| switchLevel | Worlds | switch to scene … with … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| levelStart | Events | when scene … begins | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| levelEnd | Events | when scene … ends | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| levelNo | Worlds | scene number | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| resetLevel | Worlds | restart this scene | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| pauseLevel | Worlds | … scene | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| scenePaused | Worlds | scene paused? | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| checkpoint | Worlds | … checkpoint | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| sceneValue | Variables | scene variable … | Standard | Yes | No | Default | Round trip | No | Simulator only |
+| sceneSet | Variables | set scene variable … to … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | pen | Drawing | draw in … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | plane | Drawing | drawing layer … | Standard | Yes | No | Default | Round trip | No | Simulator only |
 | space | Drawing | draw in … coordinates | Standard | Yes | No | Default | Round trip | No | Simulator only |

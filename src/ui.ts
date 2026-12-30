@@ -16,6 +16,7 @@ const paths: Record<string, string> = {
   moon: "M21 14a9 9 0 0 1-11-11 9 9 0 1 0 11 11z",
   help: "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 5 2l-2 2v1M12 17v.1",
   blocks: "M3 3h7v7H3zM14 4l6-2 2 6-6 2zM3 14h7v7H3zM14 14h7v7h-7z",
+  grid: "M3 3h18v18H3zM3 12h18M12 3v18",
   art: "M9 3h6v3h3v3h3v12h-6v-3H9v3H3V9h3V6h3zM9 11v2M15 11v2",
   undo: "M9 5L3 11l6 6M4 11h10q7 0 7 8",
   redo: "M15 5l6 6-6 6M20 11H10q-7 0-7 8",

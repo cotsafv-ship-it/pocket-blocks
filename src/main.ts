@@ -1,3 +1,5 @@
+import {editWorlds} from "./worldEditor.ts";
+import keylight from "../examples/keylight.pocket?raw";
 import pulse from "../examples/pulse.pocket?raw";
 import rooftop from "../examples/rooftop.pocket?raw";
 import prism from "../examples/prism.pocket?raw";
@@ -240,6 +242,11 @@ function choice(label: string, details: string, fn: () => void) {
   button.onclick = fn;
   content.append(button);
 }
+el("worlds").onclick=()=>{
+  synchronize();if(!previous)return;
+  modal("Worlds · maps and scenes");
+  editWorlds(current,game=>{commitSprite(game,actor);dialog.close();});
+};
 el("new").onclick = () => {
   modal("New project");
   choice("Blank project", "Start with a sprite and two event blocks.", () =>
@@ -255,7 +262,7 @@ el("new").onclick = () => {
   choice("Night Bloom","Animate a moth and open five flowers. Simulator only.",()=>{
     create(decode(JSON.parse(bloom)),"Night Bloom");el("simTab").click();
   });
-  for(const source of [rooftop,prism,pulse]){
+  for(const source of [rooftop,prism,pulse,keylight]){
     const game=JSON.parse(source);
     choice(game.name,game.hint+" Simulator only.",()=>{create(decode(game),game.name);el("simTab").click();});
   }

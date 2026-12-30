@@ -259,8 +259,8 @@ let dragging:Machine["pilot"]|undefined;
 function pointer(e:PointerEvent) {
   if(!machine)return;
   const r=screen.getBoundingClientRect();
-  machine.mouse.x=Math.floor(128*(e.clientX-r.left)/r.width);
-  machine.mouse.y=Math.floor(64*(e.clientY-r.top)/r.height);
+  machine.mouse.x=machine.graphics.cameraX+Math.floor(128*(e.clientX-r.left)/r.width);
+  machine.mouse.y=machine.graphics.cameraY+Math.floor(64*(e.clientY-r.top)/r.height);
   if(move(e.pointerId,machine)){refresh();return;}
   if(dragging?.draggable){
     const {min,minY,maxX,maxY}=spriteLimits(dragging);

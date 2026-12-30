@@ -60,3 +60,7 @@ Movement templates leave existing scripts in place. If two scripts change the sa
 ## Phase 5 · Drawing and Pulse Check
 
 In New → Pulse Check wait for GO, then tap A. Try pressing early. Run starts over. Change the circle radius and predict the time bar after half a second. Back sits below sprites, front above them. Score and lives are painted last. Pixel sensing reads ink on the selected plane. Display clear removes drawings and covers the backdrop with paper. For scrolling, repaint world points each frame. Text uses uppercase 3 × 5 glyphs.
+
+## Phase 6 · Worlds and Keylight
+
+New → Keylight uses A to begin. Move with arrows, pick up a ring and find the door on each floor. Avoid spikes. A returns from either ending. In Worlds place spawn 1 on another square and Apply. Cells start at 0. Scenes and tiles count from 1. Tile 0 clears a cell. Front tiles determine the cell type when present. Use automatic motion for solid walls. Scene changes cancel old scripts after the end event starts. A paused scene listens for button presses.
