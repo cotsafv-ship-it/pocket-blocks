@@ -15,6 +15,16 @@ Pocket Blocks is an offline-first Blockly editor for students. A validated `.poc
 - If Netlify switches to publishing `main` directly, remove the mirror workflow and update this section. Keep build settings at the repository root with `npm run build` and publish `dist`.
 - The site supports editing, simulation and C++ export. Firmware builds and USB upload still require the local helper. Keep API credentials out of the client bundle.
 
+## Continuous language and example maintenance
+
+For **every commit**, assess changes to the language, block registry and toolbox, engine semantics, compiler, hardware constraints and observable game behaviour. Record the impact in the PR. Contributors and agents follow the same rules.
+
+- For relevant changes, update [the language guide](ai/README.md), registry annotations and relevant teaching material. Run `npm run generate:language` and commit [language.json](ai/language.json) and [index.json](ai/index.json) together with the code. Never hand-edit generated files. Keep [SYSTEM_PROMPT.md](ai/SYSTEM_PROMPT.md) short, with only representative patterns. Retrieve examples via the index.
+- Add at least one meaningful validated example per new programming capability, including each new opcode. Exercise the change with observable replay assertions. Correct affected examples for changed behaviour. Add regression examples for significant bug fixes. Remove or replace obsolete and redundant cases without losing coverage. Styling, formatting and deployment alone do not need new examples.
+- Store one JSON record per unique ID in `ai/examples/`. Include request, description, difficulty, categories, tags, requiredOpcodes, initialProject (null for creation), expectedProject (full result for edits), expectedBehaviour, hardware and languageVersion. Use the existing decoder, Machine and compiler. Never treat student strings as executable code. Keep examples self-contained and free of student data.
+- Version changes to the specification contract in `ai/registry.mjs` and migrate all example version labels in the same PR. `ai/legacy-coverage.json` lists pre-existing coverage gaps, not a place to exempt new work. Only shrink this list as coverage increases or old blocks are retired.
+- Run `npm run validate:examples`, `npm run check:language`, and the release checks below. Investigate drift, missing opcodes, stale metadata, hardware mismatches or failing replays. Do not weaken the checks. GitHub and Netlify validate the language before publishing. Verify preview files under `/ai/`. No external AI service is needed.
+
 ## Starting work
 
 - Fetch the current branch tips and inspect open PRs, their bases and the actual diff. Use `main` for independent fixes. When work depends on an unmerged phase, branch from its latest tip, target that branch and explain the dependency. Recheck the base before pushing.
