@@ -34,3 +34,11 @@ Use the setup in XIAO.md and run `node hardware/build.mjs` and `node tests/helpe
 ## Sprite gates
 
 tests/sprites.test.mjs covers migration, sparse IDs, protected references, deep copies, deletion, local state and undo. tests/animation.test.mjs checks timing, completion, 32-bit rows, draw tools, rectilinear collision bounds, bad assets, ID continuity and a complete button-only Night Bloom run. The browser constructs an animation, edits a collision rectangle, imports an image, tests the lifecycle, reloads and checks the saved v2 file. The workflow includes SpriteStudio.png. Physical display and tablet results remain unverified.
+
+## Physics gates
+
+tests/physics.test.mjs covers one-pixel walls at 32 pixels per tick, relative moves, sensor crossing, grounded support on startup, one-way platforms, ceiling hits, jump gating, acceleration, friction, manual movement, screen wrap, rebound, masks, pixel sampling, clone cleanup and following. All eight behaviours expand into ordinary projects with history checks. Button-only replays win and lose both games and verify the initial state on restart.
+
+The Chrome runs exercise a Flying template, undo and redo, the Physics palette, Rooftop Relay jump and restart, a Prism Rally paddle return, and exports. The same catalogue tests check every new operation is simulator-only. Hardware regression gates cover previously supported projects.
+
+For additional stress testing, try eight tiled actors with many clones on the slowest classroom device. Fast moving targets and simultaneous animated transforms still need playtesting. A script teleport can cross solids intentionally.

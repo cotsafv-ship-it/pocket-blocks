@@ -32,3 +32,7 @@ The [Phase 2 ARM job](https://github.com/cotsafv-ship-it/pocket-blocks/actions/r
 ## Sprite studio
 
 V2 IDs and sprite order compile with the existing 8×8 images. Sparse IDs are resolved at compile time. The fifth ARM fixture exercises sparse indices and explicit order. No new pins or timing settings are used. Extended sheets, animation, custom collision rectangles and local variable operations currently require the simulator. Sketch export and upload explain the incompatibility. Keep one 8×8 frame can flatten an edited sheet with confirmation and undo. Remove or change referring animation blocks before flattening.
+
+## Motion modes
+
+The Physics category, new first-contact and separation events, and motion templates require the simulator. The XIAO filter hides the new operations. The compiler rejects incompatible files with actor, stack and block details. Previously supported D-pad, velocity, bounce, positional movement, rectangle contacts and edge events retain their native paths. The five ARM examples exercise these existing capabilities. They do not measure the performance of automatic physics.

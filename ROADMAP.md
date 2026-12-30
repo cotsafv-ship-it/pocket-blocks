@@ -25,11 +25,12 @@ Each phase gets its own PRs. A completed feature must have editor access, persis
 - [PR 4](https://github.com/cotsafv-ship-it/pocket-blocks/pull/4) covers Phase 1. The release checks passed for the first 42 tests, desktop Chrome, the standalone file, native replays and four ARM examples.
 - [PR 5](https://github.com/cotsafv-ship-it/pocket-blocks/pull/5) stacks Phase 2 on Phase 1. The studio now has three filtered palettes, direct placement, script tools and clearer diagnostics. The 47-test suite and the fifth ARM fixture passed. Chromium built a movement game from blank with both mouse and emulated touch.
 - [PR 6](https://github.com/cotsafv-ship-it/pocket-blocks/pull/6) covers Phase 3. The visual editor, bounded v2 assets, animation scheduler and sprite-local state are available in the simulator. Extended assets have explicit device diagnostics.
-- Next implement opt-in movement, collision filtering, one-way surfaces and fast projectiles in Phase 4. Keep v1 stepping and input replays intact. Bench tests and classroom trials remain open.
+- [PR 7](https://github.com/cotsafv-ship-it/pocket-blocks/pull/7) covers Phase 4. Automatic and manual motion, collision transitions, sensors and eight editable behaviours work in the simulator. Rooftop Relay and Prism Rally have winning and losing input replays.
+- Next add drawing and graphics with bounded storage and test pixel output. Bench tests and classroom trials remain open.
 
 ## Remaining audit findings
 
-- Scope is currently project-wide for variables and lists. Custom blocks use a single argument and return to the caller on completion. Multi-input and reporter functions require an explicit scope design.
-- Click and contact sensing use bounding rectangles. Pixel masks and continuous physics are later work. The runtime limits job concurrency, so heavy projects can miss events after a warning.
-- The v1 slots Pilot and Star remain as compatibility IDs. New sprite-management work must migrate existing references and avoid making slot order into identity.
+- Variables support sprite and project scopes. Lists remain project-wide. Custom blocks use a single argument and return to the caller on completion. Multi-input and reporter functions require an explicit scope design.
+- Solid response uses rectangles. Pixel overlap is opt-in. Moving surfaces do not carry riders. The runtime limits job concurrency, so heavy projects can miss events after a warning.
+- The v1 slots Pilot and Star remain as compatibility IDs. V2 uses independent IDs and explicit layer order.
 - Default opcode tests and browser round trips leave combinations untested. Expand semantic tests with each phase. A browser result never substitutes for bench tests.

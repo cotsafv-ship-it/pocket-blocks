@@ -1,5 +1,11 @@
 # Changes
 
+## Phase 4 · Physics
+
+- Added automatic, legacy and manual motion, ground and wall response, one-way surfaces, collision layers, masks, optional pixel sensors, groups and projectiles.
+- Added 24 operations, eight editable behaviour templates, Rooftop Relay and Prism Rally.
+- Shared pixel sampling between drawing and collision. Extended placement for custom small sprites. Preserved existing hardware programs.
+
 ## Phase 3 · Sprite studio
 
 - Separate stable sprite IDs from draw order. Added duplicate, protected deletion, layer changes, visual selection and local variables.

@@ -11,6 +11,17 @@ Start with **Starter** for 35 blocks. Use **Standard** for more motion, variable
 - Press **Stop** and drag a visible sprite on the handheld. **Starting pose** changes position, direction, speed or visibility after the flag blocks run. **Use script values** clears those changes. **Undo** also works across sprite switches.
 - See the [block matrix](BLOCK_SUPPORT.md), [workshop guide](EDUCATION.md) and [roadmap](ROADMAP.md).
 
+## Physics
+
+Choose Standard → Physics. Try Sprites → Add a behaviour as editable blocks to create a jumping character or a bouncing ball. Select Automatic motion before using gravity. Choose Advanced for clones. All eight presets expand into ordinary scripts and can be undone in one step.
+
+- [Rooftop Relay](examples/rooftop.pocket) uses A or Z to jump. Clear five patches of thorns. Try landing on the moving bridge.
+- [Prism Rally](examples/prism.pocket) uses A or Z to serve and Left or Right to move. Return eight shots before losing three lives.
+
+Play these simulator projects from New. Press Menu after a round to retry. Both are editable.
+
+![Physics blocks and Rooftop Relay](docs/Physics.png)
+
 ## Sprite studio
 
 Open **New → Night Bloom**. Use the D-pad to move the moth to a bud. Press A or Z to bloom. Collect five flowers, then press Menu to replay. This [editable cartridge](examples/bloom.pocket) demonstrates multiple animations, custom boxes and completion events. It runs in the simulator.

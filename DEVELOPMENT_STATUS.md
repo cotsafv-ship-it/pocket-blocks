@@ -69,3 +69,7 @@ Added simulator-only physics, layers and masks, shared rendered pixel sampling, 
 ## Phase 4 · Playable validation
 
 [Run 52605153627](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605153627) passed 60 tests and both browser and board jobs. Added eight optional script templates, a scrolling jumping challenge and a paddle game. Fixed placement for artwork shorter than eight pixels and swept relative block movement. Startup surfaces now support immediate jumps. All 65 local tests passed, including victory and defeat from button replays. New browser interactions cover adding a behaviour, undo/redo, both cartridges and replay. Check CI before final review.
+
+## Phase 4 · Review handoff
+
+[Run 52605886046](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52605886046) passed desktop and offline browser tests, 201 block round trips, native checks and five ARM builds. See docs/Physics.png. An additional local regression covers blank enlarged clones, which now skip unnecessary pixel scans. 66 tests pass locally. Moving solids do not carry riders, solid resolution uses boxes, and physical testing remains open. Continue with a separate graphics PR.
