@@ -126,3 +126,9 @@ Phase 5 passed [both checks](https://github.com/cotsafv-ship-it/pocket-blocks/ac
 ## Phase 13 · Optional tutor
 
 Core studio checks were green through Phase 12 before implementation. 107 local tests passed. Tools → Tutor includes offline hints, optional local model guidance and undoable single-number previews. No requests to an external model or browser credentials. A simulated provider covers the integration. Real model availability, classroom trials, hardware upload, display timing and flash endurance remain unverified. Inspect the PR head checks and retain the offline fallback.
+
+## Combined review · Scrolling-world regression
+
+[The tutor head](https://github.com/cotsafv-ship-it/pocket-blocks/actions/runs/52716062928) passed 107 tests, standalone and bundled Chrome, the helper and seven ARM builds. A separate audit reproduced three world failures. The edge reporter compared a world-space actor to the screen dimensions, and restoring an off-screen checkpoint forgot the previous camera. All 110 local tests now pass. A new public import and button replay checks camera recovery in both browser modes.
+
+The combined branch is feature/camera-recovery. See ROADMAP.md for the review order, README.md for games and XIAO.md for bench work. No physical tests or real on-device model evaluation have been performed.

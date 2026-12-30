@@ -70,3 +70,9 @@ Projects includes costume thumbnails, search, folders, rename, duplication, reus
 ## Phase 13 · Optional tutor
 
 Tools → Tutor gives fixed offline hints and optional on-device AI help. Proposals adjust a single numeric literal on eight supported commands with preview, validation and Undo. Guided lessons allow hints only. The tutor only changes project data after explicit confirmation. It cannot compile, flash, select ports or alter device profiles. Core features remain available with no AI.
+
+## Integrated review
+
+All thirteen phases have review branches. PRs 4–6 contain the foundation, with 7 and 8 merged into the sprite branch. Continue from PRs 9–18 in order. Each PR targets the preceding feature branch. The camera follow-up includes the combined implementation. Keep the full chain when reviewing. A merge into the first parent does not publish later branches.
+
+The next release gate is a supervised bench and classroom trial. Check actual OLED latency, save endurance and power interruption, controls, battery environment, serial recovery, student touch interaction and the quality of hints on a device with a local model. Native coverage should grow through measured, replayed subsets. Start with the games teachers need on the handheld.

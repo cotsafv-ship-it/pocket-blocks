@@ -51,3 +51,37 @@ test("Keylight plays from title to both endings and restarts",()=>{
     tick(m,1,"A");tick(m);assert.equal(m.world.scene,1);assert.equal(m.score,0);
   }
 });
+
+test("edge sensing follows the world, including a translated camera and the last cell",()=>{
+  const g=game(["goXY",140,70],["tracking","Pilot",1]);
+  g.maps.levels=[level(1,32,16)];
+  const m=new Machine(decode(g));
+  assert.equal(m.value(["screenPos","x"]),60);
+  assert.equal(m.value(["screenPos","y"]),28);
+  assert.equal(m.value(["touching","edge"]),false);
+  m.pilot.x=248;tick(m);assert.equal(m.value(["touching","edge"]),true);
+  assert.equal(m.value(["screenPos","x"]),120);
+  m.pilot.x=220;m.pilot.y=120;tick(m);assert.equal(m.value(["touching","edge"]),true);
+  m.pilot.y=110;tick(m);assert.equal(m.value(["touching","edge"]),false);
+});
+test("a visible spawn replaces a hidden actor at the correct position when entering a fresh room",()=>{
+  const g=game(["hide"],["speedX",3],["switchLevel",2,"cut"]);
+  const room=level(2,24,8);
+  room.spawns.push({actor:"Pilot",x:20,y:2});
+  g.maps.levels.push(room);
+  g.stacks.push(stack(["levelStart",2],["tracking","Pilot",1]));
+  const m=new Machine(decode(g));tick(m);
+  assert.deepEqual([m.pilot.x,m.pilot.y,m.pilot.vx,m.pilot.visible],[160,16,0,true]);
+  assert.equal(m.value(["screenPos","x"]),96);
+  assert.equal(m.value(["touching","edge"]),false);
+});
+test("restoring a checkpoint resumes a following camera on the correct side of the map",()=>{
+  const g=game(["goXY",200,16],["tracking","Pilot",1]);
+  g.maps.levels=[level(1,32,8)];
+  g.stacks.push(stack(["press","A"],["checkpoint","save"]),
+    stack(["press","B"],["camera",0,0],["toTile",0,0],["checkpoint","restore"]));
+  const m=new Machine(decode(g));tick(m,1,"A");tick(m,1,"B");tick(m);
+  assert.equal(m.pilot.x,200);assert.equal(m.value(["screenPos","x"]),72);
+  m.pilot.x=152;tick(m);
+  assert.equal(m.value(["screenPos","x"]),60);
+});

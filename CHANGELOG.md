@@ -65,3 +65,7 @@ Projects includes costume thumbnails, search, folders, rename, duplication, reus
 ## Phase 13 · Optional tutor
 
 Tools → Tutor gives fixed offline hints and optional on-device AI help. Proposals adjust a single numeric literal on eight supported commands with preview, validation and Undo. Guided lessons allow hints only.
+
+## Scrolling world fixes
+
+Touching edge now reports the world boundary. Checkpoints preserve the camera position, original follow target and smoothing. Removing a tracked clone releases the camera. An eight-pixel sprite at x = 160 on a 192-pixel map appears at screen x = 96 when the camera reaches its right limit.
