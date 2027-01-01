@@ -138,3 +138,7 @@ The combined branch is feature/camera-recovery. See ROADMAP.md for the review or
 Merge releases into `main` from any working directory. The Sync Byteblox workflow fast-forwards `feature/local-tutor` for Netlify. See [AGENTS.md](AGENTS.md) for production verification and recovery.
 
 New classroom projects store the optional whole flag. They use whole-number inputs, quotient and remainder, bounded integer arithmetic, and an integer C++ runtime. Existing cartridges without this flag retain their numeric semantics. The editor hides pointer operations from new scripts. Starter opens on Events, expands Operators and groups game actions under Variables. See tests/whole.test.mjs for replay coverage. Physical timing and device memory use need hardware verification.
+
+## Language corpus
+
+The versioned [AI guide](ai/README.md) describes the registry and source-derived JSON. The initial 20 examples include edits, integer motion regressions and playable outcomes. Netlify publishes checked static data under /ai/. Hardware labels test C++ eligibility only. No external model or backend is involved.

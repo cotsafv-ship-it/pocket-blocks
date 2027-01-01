@@ -1,0 +1,118 @@
+{
+  "id": "dpad",
+  "request": "Move my spaceship two pixels per frame with the D-pad.",
+  "description": "Steer along both axes, then release to stop.",
+  "difficulty": "beginner",
+  "categories": [
+    "Events",
+    "Motion"
+  ],
+  "tags": [
+    "movement",
+    "buttons",
+    "spaceship"
+  ],
+  "requiredOpcodes": [
+    "place",
+    "start",
+    "steer",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "steer",
+            "D-pad",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 0,
+      "buttons": [],
+      "expect": {
+        "x": 60,
+        "y": 28
+      }
+    },
+    {
+      "ticks": 3,
+      "buttons": [
+        "Right"
+      ],
+      "expect": {
+        "x": 66
+      }
+    },
+    {
+      "ticks": 2,
+      "buttons": [
+        "Up"
+      ],
+      "expect": {
+        "y": 24
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "x": 66,
+        "y": 24
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

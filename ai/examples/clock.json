@@ -1,0 +1,103 @@
+{
+  "id": "clock",
+  "request": "Count one point every second.",
+  "description": "At 30 frames per second the score changes only on multiples of 30.",
+  "difficulty": "beginner",
+  "categories": [
+    "Events",
+    "Variables"
+  ],
+  "tags": [
+    "time",
+    "score",
+    "interval"
+  ],
+  "requiredOpcodes": [
+    "every",
+    "hud",
+    "score",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "every",
+            30
+          ],
+          [
+            "score",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 29,
+      "buttons": [],
+      "expect": {
+        "score": 0
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "score": 1
+      }
+    },
+    {
+      "ticks": 30,
+      "buttons": [],
+      "expect": {
+        "score": 2
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

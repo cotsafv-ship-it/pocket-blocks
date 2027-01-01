@@ -1,0 +1,144 @@
+{
+  "id": "boost",
+  "request": "Give me a reusable boost that triples its input. A uses 2 and B uses 4.",
+  "description": "Call a sprite command with a numeric argument to change x.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Events",
+    "Motion",
+    "My Blocks",
+    "Operators"
+  ],
+  "tags": [
+    "procedure",
+    "argument",
+    "multiply"
+  ],
+  "requiredOpcodes": [
+    "argument",
+    "call",
+    "changex",
+    "define",
+    "place",
+    "press",
+    "start",
+    "times"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "define",
+            "boost"
+          ],
+          [
+            "changex",
+            [
+              "times",
+              [
+                "argument"
+              ],
+              3
+            ]
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "call",
+            "boost",
+            2
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 1412,
+        "code": [
+          [
+            "press",
+            "B"
+          ],
+          [
+            "call",
+            "boost",
+            4
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "x": 66
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "x": 78
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

@@ -1,3 +1,7 @@
-# Run the cartridge and host C++ checks before handing out a preview URL.
+# Validate production and PR snapshots. Publish only public learning files.
+[build]
+  publish = "dist"
+  command = "npm run check:language && npm run build && node ai/publish.mjs"
+
 [context.deploy-preview]
-  command = "npm test && npm run build"
+  command = "npm run check:language && npm test && npm run build && node ai/publish.mjs"

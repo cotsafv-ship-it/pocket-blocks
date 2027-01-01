@@ -1,0 +1,187 @@
+{
+  "id": "dash",
+  "request": "Keep my movement controls and add an eight-pixel dash on A.",
+  "description": "Edit the D-pad project. A held button produces one dash.",
+  "difficulty": "beginner",
+  "categories": [
+    "Events",
+    "Motion"
+  ],
+  "tags": [
+    "edit",
+    "dash",
+    "press",
+    "hold"
+  ],
+  "requiredOpcodes": [
+    "move",
+    "place",
+    "press",
+    "start",
+    "steer",
+    "tick"
+  ],
+  "initialProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "steer",
+            "D-pad",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "steer",
+            "D-pad",
+            2
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 952,
+        "code": [
+          [
+            "press",
+            "A"
+          ],
+          [
+            "move",
+            "Pilot",
+            8,
+            0
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 2,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "x": 68
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "Left"
+      ],
+      "expect": {
+        "x": 66
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "x": 74
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

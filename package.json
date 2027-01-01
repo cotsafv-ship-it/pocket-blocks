@@ -13,7 +13,10 @@
     "build": "tsc --noEmit && vite build && node offline.mjs",
     "test": "node --test tests/*.test.mjs",
     "test:browser": "node tests/browser.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "generate:language": "node ai/maintain.mjs generate",
+    "validate:examples": "node ai/maintain.mjs validate",
+    "check:language": "node ai/maintain.mjs check"
   },
   "dependencies": {
     "blockly": "12.3.1"

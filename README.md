@@ -128,3 +128,7 @@ The simulator targets the proposed 128 × 64 one-bit display and 30 ticks per se
 Choose a block on the canvas and open **Tools → Tutor**. Start with the explanation and prediction question. For supported commands with a fixed numeric input, preview an experiment and explicitly apply one change. Undo restores the previous script. Guided lessons show hints only.
 
 The optional AI button asks the browser for a model that is already available through the [Prompt API](https://developer.chrome.com/docs/ai/prompt-api). Pocket Blocks does not start a model download or send a network request. The model sees a fixed topic, block metadata, a general warning category and approved numeric options. The editor never interprets model text as code. When no model is available, the local tips and editing tools still work.
+
+## Byteblox language
+
+See the [cartridge guide](ai/README.md), [machine-readable specification](ai/language.json), [compact prompt](ai/SYSTEM_PROMPT.md) and [searchable examples](ai/index.json). Run `npm run generate:language`, `npm run validate:examples` and `npm run check:language` when changing language behaviour.

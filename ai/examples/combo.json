@@ -1,0 +1,122 @@
+{
+  "id": "combo",
+  "request": "Light up cyan only while A and B are held together.",
+  "description": "Combine two button reporters in a condition with an else path.",
+  "difficulty": "beginner",
+  "categories": [
+    "Board",
+    "Control",
+    "Events",
+    "Operators",
+    "Sensing"
+  ],
+  "tags": [
+    "boolean",
+    "chord",
+    "logic"
+  ],
+  "requiredOpcodes": [
+    "and",
+    "branch",
+    "led",
+    "pressed",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "branch",
+            [
+              "and",
+              [
+                "pressed",
+                "A"
+              ],
+              [
+                "pressed",
+                "B"
+              ]
+            ],
+            [
+              [
+                "led",
+                "cyan"
+              ]
+            ],
+            [
+              [
+                "led",
+                "off"
+              ]
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [
+        "A"
+      ],
+      "expect": {
+        "led": "off"
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "A",
+        "B"
+      ],
+      "expect": {
+        "led": "cyan"
+      }
+    },
+    {
+      "ticks": 1,
+      "buttons": [
+        "B"
+      ],
+      "expect": {
+        "led": "off"
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}

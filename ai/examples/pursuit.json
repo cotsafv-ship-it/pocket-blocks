@@ -1,0 +1,123 @@
+{
+  "id": "pursuit",
+  "request": "Make a ship follow a stationary star diagonally at speed one and stop on it.",
+  "description": "Regression for a following enemy that used to freeze on diagonals.",
+  "difficulty": "intermediate",
+  "categories": [
+    "Events",
+    "Motion",
+    "Physics"
+  ],
+  "tags": [
+    "physics",
+    "regression",
+    "chase",
+    "speed"
+  ],
+  "requiredOpcodes": [
+    "follow",
+    "physics",
+    "place",
+    "start",
+    "tick"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "place",
+            "Pilot",
+            60,
+            28
+          ],
+          [
+            "place",
+            "Star",
+            65,
+            33
+          ],
+          [
+            "physics",
+            "automatic"
+          ]
+        ]
+      },
+      {
+        "x": 32,
+        "y": 492,
+        "code": [
+          [
+            "tick"
+          ],
+          [
+            "follow",
+            "Star",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 1,
+      "buttons": [],
+      "expect": {
+        "x": 61,
+        "y": 29
+      }
+    },
+    {
+      "ticks": 4,
+      "buttons": [],
+      "expect": {
+        "x": 65,
+        "y": 33
+      }
+    },
+    {
+      "ticks": 2,
+      "buttons": [],
+      "expect": {
+        "x": 65,
+        "y": 33,
+        "vx": 0,
+        "vy": 0
+      }
+    }
+  ],
+  "hardware": "simulator",
+  "languageVersion": "1.0.0"
+}

@@ -1,0 +1,95 @@
+{
+  "id": "sharing",
+  "request": "Share 17 stars across 5 teams. Put each share in the counter and leftovers in the score.",
+  "description": "Demonstrate whole-number division and remainder.",
+  "difficulty": "beginner",
+  "categories": [
+    "Events",
+    "Operators",
+    "Variables"
+  ],
+  "tags": [
+    "math",
+    "quotient",
+    "remainder"
+  ],
+  "requiredOpcodes": [
+    "divide",
+    "hud",
+    "mod",
+    "score",
+    "set",
+    "start"
+  ],
+  "initialProject": null,
+  "expectedProject": {
+    "version": 1,
+    "profile": "mono128",
+    "whole": true,
+    "art": [
+      [
+        24,
+        24,
+        60,
+        60,
+        126,
+        219,
+        153,
+        36
+      ],
+      [
+        24,
+        24,
+        255,
+        126,
+        60,
+        126,
+        102,
+        66
+      ]
+    ],
+    "stacks": [
+      {
+        "x": 32,
+        "y": 32,
+        "code": [
+          [
+            "start"
+          ],
+          [
+            "hud",
+            "on"
+          ],
+          [
+            "set",
+            [
+              "divide",
+              17,
+              5
+            ]
+          ],
+          [
+            "score",
+            [
+              "mod",
+              17,
+              5
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  "expectedBehaviour": [
+    {
+      "ticks": 0,
+      "buttons": [],
+      "expect": {
+        "counter": 3,
+        "score": 2
+      }
+    }
+  ],
+  "hardware": "xiao",
+  "languageVersion": "1.0.0"
+}
