@@ -1,0 +1,161 @@
+{
+  "name": "Star Catcher workshop",
+  "version": 1,
+  "profile": "mono128",
+  "whole": true,
+  "names": [
+    "Sprite 1",
+    "Sprite 2"
+  ],
+  "hint": "Catch stars with Left and Right. Press Z or X to dash. You have three lives.",
+  "art": [
+    [
+      24,
+      24,
+      60,
+      60,
+      126,
+      219,
+      153,
+      36
+    ],
+    [
+      24,
+      24,
+      255,
+      126,
+      60,
+      126,
+      102,
+      66
+    ]
+  ],
+  "stacks": [
+    {
+      "x": 36,
+      "y": 32,
+      "code": [
+        [
+          "start"
+        ],
+        [
+          "scene",
+          "Orbit"
+        ],
+        [
+          "place",
+          "Pilot",
+          60,
+          54
+        ],
+        [
+          "place",
+          "Star",
+          60,
+          12
+        ],
+        [
+          "drift",
+          "Star",
+          0,
+          1
+        ],
+        [
+          "hud",
+          "on"
+        ]
+      ]
+    },
+    {
+      "x": 36,
+      "y": 430,
+      "code": [
+        [
+          "tick"
+        ],
+        [
+          "steer",
+          "← →",
+          3
+        ]
+      ]
+    },
+    {
+      "x": 36,
+      "y": 620,
+      "code": [
+        [
+          "hit",
+          "Pilot",
+          "Star"
+        ],
+        [
+          "score",
+          1
+        ],
+        [
+          "scatter",
+          "Star",
+          "top"
+        ],
+        [
+          "tone",
+          "ping"
+        ]
+      ]
+    },
+    {
+      "x": 474,
+      "y": 32,
+      "code": [
+        [
+          "miss",
+          "Star",
+          "bottom",
+          "unless touching"
+        ],
+        [
+          "life",
+          -1
+        ],
+        [
+          "scatter",
+          "Star",
+          "top"
+        ]
+      ]
+    },
+    {
+      "x": 474,
+      "y": 312,
+      "code": [
+        [
+          "press",
+          "A"
+        ],
+        [
+          "move",
+          "Pilot",
+          -10,
+          0
+        ]
+      ]
+    },
+    {
+      "x": 474,
+      "y": 504,
+      "code": [
+        [
+          "press",
+          "B"
+        ],
+        [
+          "move",
+          "Pilot",
+          10,
+          0
+        ]
+      ]
+    }
+  ]
+}

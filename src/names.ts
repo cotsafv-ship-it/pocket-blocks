@@ -20,7 +20,7 @@ export function names(g:Game,actor:string,scope:Scope){
 export function rename(g:Game,actor:string,scope:Scope,old:string,next?:string){
   const copy=structuredClone(g),collection=declarations(copy,actor,scope),at=collection.indexOf(old);
   const value=next?.trim();
-  if(next!==undefined&&(!value||value.length>48||names(g,actor,scope).some(n=>n!==old&&n.toLowerCase()===value.toLowerCase())))
+  if(next!==undefined&&(!value||value.length>48||names(g,actor,scope).some(n=>n!==old&&n.trim().toLowerCase()===value.toLowerCase())))
     throw Error("Use a unique name from 1 to 48 characters.");
   visit(copy,actor,scope,(line,i)=>{
     if(line[i]!==old)return;

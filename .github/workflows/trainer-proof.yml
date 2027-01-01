@@ -1,0 +1,33 @@
+name: Proof the Star Catcher guide
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'teaching/**'
+      - '.github/workflows/trainer-proof.yml'
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Render and check the four pages
+        working-directory: teaching/star-catcher
+        run: |
+          python3 -m pip install --quiet reportlab==4.4.3 pymupdf==1.26.4
+          mv Star-Catcher.pdf committed.pdf
+          python3 render.py
+          python3 - <<'PY'
+          import pymupdf
+          published = pymupdf.open("committed.pdf")
+          rendered = pymupdf.open("Star-Catcher.pdf")
+          assert len(published)==len(rendered)==4
+          for a,b in zip(published,rendered):
+              assert len(a.get_text())>640
+              assert all(a.rect.contains(block[:4]) for block in a.get_text("blocks"))
+              assert a.get_pixmap().samples==b.get_pixmap().samples, "Regenerate Star-Catcher.pdf"
+          PY
