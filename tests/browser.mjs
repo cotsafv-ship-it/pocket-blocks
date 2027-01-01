@@ -1,3 +1,4 @@
+import {stressEditor} from "./limits-browser.mjs";
 import {starter} from "../src/model.ts";
 import {catalogue} from "./catalogue.mjs";
 import { createRequire } from "node:module";
@@ -774,6 +775,7 @@ try {
   assert.equal((await downloadProject()).stacks.length,8);
   console.log("PASS: 512 blocks, overflow recovery, undo across sprite switches and IndexedDB reload");
   console.log("PASS: Firefly controls, retry, export and "+catalogue.length+" Blockly round trips");
+  await stressEditor(page);
   assert.deepEqual(errors, []);
   console.log(
     "PASS: demo, pause, new project, art, Blockly drag and edit, virtual and keyboard input, IndexedDB reload, export, project switching, import",
