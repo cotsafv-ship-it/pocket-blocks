@@ -40,6 +40,7 @@ const title = el<HTMLInputElement>("name"),
   content = el("content");
 let current: Project,
   revision = 0,
+  importRevision = 0,
   previous = "";
 const picker=el<HTMLSelectElement>("actor");
 let actor=0,history=new History();
@@ -68,13 +69,13 @@ function declare(kind:"variables"|"lists"|"local",name:string){
     let group=next.locals.find(p=>p.actor===owner());
     if(!group){group={actor:owner(),names:[]};next.locals.push(group);}
     if(group.names.length>=64)return notice("One sprite can have up to 64 named local variables.");
-    if(group.names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That local name already exists.");
+    if(group.names.some(n=>n.trim().toLowerCase()===name.trim().toLowerCase()))return notice("That local name already exists.");
     group.names.unshift(name);
     commitSprite(decode(next),actor);
     return;
   }
   const names=current[kind]??[];
-  if(names.some(n=>n.toLowerCase()===name.toLowerCase()))return notice("That name already exists.");
+  if(names.some(n=>n.trim().toLowerCase()===name.trim().toLowerCase()))return notice("That name already exists.");
   if(names.length>=profile.maxBlocks)return notice("This project has reached the name limit.");
   remember();
   current[kind]=[name,...names];
@@ -172,7 +173,7 @@ function editSprite(action:string){
       if(!name)return;
       if(rename){
         names[actor]=name;
-        if(names.some((n,i)=>i!==actor&&n.toLowerCase()===name.toLowerCase()))return artworkError("Choose a different sprite name.");
+        if(names.some((n,i)=>i!==actor&&n.trim().toLowerCase()===name.trim().toLowerCase()))return artworkError("Choose a different sprite name.");
         commitSprite(decode({...current,names}),actor);
       }else commitSprite(insertSprite(current,name,duplicate?actor:undefined),names.length);
     }
@@ -192,6 +193,7 @@ async function persist() {
     await save(structuredClone(current));
     if (rev === revision) el("status").textContent = previous?"Saved locally":"Last valid version saved";
   } catch {
+    if(rev!==revision)return;
     el("status").textContent = "Save failed";
     notice("Storage unavailable. Export a copy before leaving.");
   }
@@ -246,6 +248,8 @@ function create(game: Game, name: string) {
   open({ ...game, id: crypto.randomUUID(), name, updated: Date.now() });
 }
 function modal(heading: string) {
+  // A new dialog supersedes outstanding file reads, even if the old one was cancelled.
+  importRevision++;
   if (el("state").textContent === "Running") pause();
   content.replaceChildren();
   el("title").textContent = heading;
@@ -394,9 +398,13 @@ input.onchange = async () => {
   const file = input.files?.[0];
   input.value = "";
   if (!file) return;
+  const ticket=++importRevision;
+  const active=()=>dialog.open&&ticket===importRevision;
   try {
     if (file.size > profile.maxFileBytes) throw Error("Choose a .pocket file under 2 MiB.");
-    const data = JSON.parse(await file.text());
+    const source=await file.text();
+    if(!active())return;
+    const data = JSON.parse(source);
     create(
       decode(data),
       typeof data.name === "string"
@@ -404,6 +412,7 @@ input.onchange = async () => {
         : "Imported",
     );
   } catch (err) {
+    if(!active())return;
     el("title").textContent = err instanceof SyntaxError?"This file is not a Pocket Blocks project.":(err as Error).message;
   }
 };

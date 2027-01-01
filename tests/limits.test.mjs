@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 import {classroom,decode,profile,blockCount,spriteIds,walk} from "../src/model.ts";
 import {matching} from "../src/palette.ts";
+import {insertSprite} from "../src/sprites.ts";
+import {rename} from "../src/names.ts";
 import {Machine} from "../src/engine.ts";
 import {makeCompiler} from "../src/compiler.ts";
 
@@ -63,4 +65,11 @@ test("busy scripts, clones and burst work stay bounded and recover",()=>{
   assert.ok(burst.counter<4096);
   tick(burst,5);assert.equal(burst.counter,4096);
   assert.match([...burst.warnings].join(" "),/continued/);
+});
+
+test("padded names in imported projects cannot create ambiguous edits",()=>{
+  const game=decode({...classroom(false),names:[" Ship ","Star"],variables:[" Speed ","height"]});
+  assert.throws(()=>insertSprite(game,"ship"),/different sprite name/);
+  assert.throws(()=>rename(game,"Pilot","variables","height","speed"),/unique name/);
+  assert.deepEqual(decode(game),game);
 });

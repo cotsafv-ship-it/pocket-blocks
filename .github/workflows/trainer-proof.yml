@@ -19,18 +19,15 @@ jobs:
         working-directory: teaching/star-catcher
         run: |
           python3 -m pip install --quiet reportlab==4.4.3 pymupdf==1.26.4
+          mv Star-Catcher.pdf committed.pdf
           python3 render.py
           python3 - <<'PY'
-          import pymupdf,base64
-          def emit(key,data):
-              encoded=base64.b64encode(data).decode()
-              for i in range(0,len(encoded),1000):
-                  print(key+"@"+encoded[i:i+1000])
-          doc=pymupdf.open("Star-Catcher.pdf")
-          assert len(doc)==4
-          for i,page in enumerate(doc):
-              assert len(page.get_text())>640
-              assert all(page.rect.contains(b[:4]) for b in page.get_text("blocks"))
-              emit("PAGE"+str(i),page.get_pixmap(matrix=pymupdf.Matrix(.7,.7)).tobytes("jpeg",jpg_quality=70))
-          emit("GUIDE",open("Star-Catcher.pdf","rb").read())
+          import pymupdf
+          published = pymupdf.open("committed.pdf")
+          rendered = pymupdf.open("Star-Catcher.pdf")
+          assert len(published)==len(rendered)==4
+          for a,b in zip(published,rendered):
+              assert len(a.get_text())>640
+              assert all(a.rect.contains(block[:4]) for block in a.get_text("blocks"))
+              assert a.get_pixmap().samples==b.get_pixmap().samples, "Regenerate Star-Catcher.pdf"
           PY

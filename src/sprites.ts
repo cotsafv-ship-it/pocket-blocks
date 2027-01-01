@@ -28,7 +28,7 @@ function references(code:Instruction[],id:string,replace?:string){
 export function insertSprite(input:Game,name:string,copy?:number){
   const game=editable(input),id=spriteIds.find(key=>!game.ids.includes(key));
   if(!id)throw Error("Eight sprites are in use. Remove one or use a clone.");
-  if(!name.trim()||game.names.some(n=>n.toLowerCase()===name.trim().toLowerCase()))
+  if(!name.trim()||game.names.some(n=>n.trim().toLowerCase()===name.trim().toLowerCase()))
     throw Error("Choose a different sprite name.");
   const index=game.ids.length;
   if(copy===undefined){
